@@ -794,9 +794,11 @@ function handleEtageUpdated() {
 onMounted(() => {
   if (!authStore.isAdmin) {
     router.replace({ path: '/', query: { reason: 'admin_forbidden' } })
+    return
   }
   plotsStore.getPlots()
   selectAdminHospital('CHUL')
+  authStore.fetchUsers()
 })
 
 const activeTab = ref('plots')

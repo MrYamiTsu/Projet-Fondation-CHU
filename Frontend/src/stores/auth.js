@@ -147,6 +147,50 @@ export const useAuthStore = defineStore('auth', () => {
     return { success: true, user: newUser }
   }
 
+  async function fetchUsers() {
+    if (!token.value) {
+      users.value = []
+      return { success: false, message: 'Token manquant' }
+    }
+
+    isLoading.value = true
+    try {
+      const res = await fetch(`${API_URL}/users`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token.value}`,
+        },
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        return {
+          success: false,
+          message: data.erreur || data.message || 'Impossible de récupérer les utilisateurs',
+        }
+      }
+
+      const rawList = data.data?.users || data.users || []
+      users.value = rawList.map((u) => ({
+        id: u.id,
+        prenom: u.prenom,
+        nom: u.nom,
+        name: u.name || `${u.prenom || ''} ${u.nom || ''}`.trim() || u.email,
+        email: u.email,
+        role: u.role || 'user',
+        admin: u.role === 'admin' || Boolean(u.admin),
+      }))
+
+      localStorage.setItem('chu_users', JSON.stringify(users.value))
+      return { success: true, users: users.value }
+    } catch (error) {
+      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   return {
     currentUser,
     token,
@@ -162,5 +206,6 @@ export const useAuthStore = defineStore('auth', () => {
     toggleUserAdmin,
     deleteUser,
     addUser,
+    fetchUsers
   }
 })

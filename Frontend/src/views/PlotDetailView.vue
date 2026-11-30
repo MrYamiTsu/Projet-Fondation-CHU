@@ -1,6 +1,4 @@
 <template>
-  <div v-if="plotsStore.isLoading && !plot"
-    class="min-h-screen flex flex-col items-center justify-center text-slate-500 gap-3">
   <div>
     <Header
       :current-user="authStore.currentUser"

@@ -193,6 +193,7 @@ function checkRouteAlerts() {
       message: 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
     }
     authStore.openLogin()
+    isAuthModalOpen.value = true
   } else if (route.query.reason === 'login_required' || route.query.authModal === '1') {
     accessAlert.value = {
       type: 'warning',

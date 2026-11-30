@@ -208,7 +208,6 @@ export async function findFacteurs() {
     totalSuperficieAjustee: Number(total.rows[0].total),
   };
 }
-
 export async function deletePlot(id) {
   const client = await pool.connect();
 

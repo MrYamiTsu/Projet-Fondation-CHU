@@ -7,6 +7,7 @@ import {
   updatePlot,
   findPlotById,
 } from '../../src/models/emplacement.mjs';
+import { deletePlot } from '../../src/models/emplacement.mjs';
 
 const client = { query: vi.fn(), release: vi.fn() };
 
@@ -112,6 +113,17 @@ describe('emplacement.model', () => {
       expect(resultat).toEqual({ supprime: false, reservationsActives: true });
       expect(requetes()).toEqual(['BEGIN', expect.stringContaining('SELECT id FROM reservation'), 'ROLLBACK']);
       expect(client.release).toHaveBeenCalledOnce();
+    });
+
+    it('retourne supprime: false si l’emplacement n’existe pas', async () => {
+      client.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rowCount: 0 })
+        .mockResolvedValueOnce({ rowCount: 0 })
+        .mockResolvedValueOnce({ rowCount: 0 })
+        .mockResolvedValueOnce({});
+
+      await expect(deletePlot(99)).resolves.toEqual({ supprime: false, reservationsActives: false });
     });
 
     it('annule la transaction et propage l’erreur si la base échoue', async () => {

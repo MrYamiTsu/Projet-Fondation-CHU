@@ -269,3 +269,69 @@ describe('GET /api/emplacements/facteurs', () => {
     expect(query).not.toHaveBeenCalled()
   })
 })
+
+describe('DELETE /api/emplacements/:id', () => {
+  const sql = () => query.mock.calls.map(([q]) => q.replace(/\s+/g, ' ').trim())
+
+  it('supprime l’emplacement et ses réservations annulées (200)', async () => {
+    query
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 0 })
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({})
+    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
+
+    expect(res.statusCode).toBe(200)
+    expect(sql()).toEqual([
+      'BEGIN',
+      expect.stringContaining("IS DISTINCT FROM 'cancelled'"),
+      'DELETE FROM reservation WHERE emplacement_id = $1',
+      'DELETE FROM emplacement WHERE id = $1',
+      'COMMIT',
+    ])
+    expect(release).toHaveBeenCalled()
+  })
+
+  it('409 s’il reste une réservation en attente ou confirmée, sans rien supprimer', async () => {
+    query
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({})
+    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
+
+    expect(res.statusCode).toBe(409)
+    expect(res.body.erreur).toContain('Annulez-les')
+    expect(sql().at(-1)).toBe('ROLLBACK')
+    expect(sql().some((q) => q.startsWith('DELETE'))).toBe(false)
+  })
+
+  it('404 si l’emplacement n’existe pas', async () => {
+    query
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 0 })
+      .mockResolvedValueOnce({ rowCount: 0 })
+      .mockResolvedValueOnce({ rowCount: 0 })
+      .mockResolvedValueOnce({})
+    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '99' }, token: tokenAdmin })
+    expect(res.statusCode).toBe(404)
+  })
+
+  it('409 si une réservation est créée pendant la suppression (23503)', async () => {
+    query
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ rowCount: 0 })
+      .mockResolvedValueOnce({ rowCount: 0 })
+      .mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }))
+      .mockResolvedValueOnce({})
+    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
+    expect(res.statusCode).toBe(409)
+    expect(sql().at(-1)).toBe('ROLLBACK')
+  })
+
+  it('401 sans jeton', async () => {
+    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' } })
+    expect(res.statusCode).toBe(401)
+    expect(query).not.toHaveBeenCalled()
+  })
+})

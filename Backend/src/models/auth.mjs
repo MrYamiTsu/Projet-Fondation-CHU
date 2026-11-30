@@ -49,3 +49,13 @@ export async function deleteUser(userId) {
   const result = await pool.query(requete, [userId]);
   return result.rows[0];
 }
+
+
+export async function getUsers() {
+  const result = await pool.query(
+    `SELECT id, prenom, nom, email, role
+     FROM utilisateur
+     ORDER BY id ASC`
+  );
+  return result.rows;
+}

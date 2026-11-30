@@ -101,10 +101,5 @@ export async function deleteUser(userId) {
 
 
 export async function getUsers() {
-  const result = await pool.query(
-    `SELECT id, prenom, nom, email, role
-     FROM utilisateur
-     ORDER BY id ASC`
-  );
-  return result.rows;
+  return await AuthRepository.getUsers();
 }

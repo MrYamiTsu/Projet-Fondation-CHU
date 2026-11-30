@@ -15,3 +15,7 @@ export async function updateProfile(userId, nom, prenom, email, passwordHash) {
 export async function deleteUser(userId) {
     return await Auth.deleteUser(userId);
 }
+
+export async function getUsers(){
+    return await Auth.getUsers();
+}

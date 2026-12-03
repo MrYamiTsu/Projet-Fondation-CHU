@@ -797,7 +797,8 @@ const emplacementsStore = useEmplacementsStore()
 
 const adminHospitals = [
   { code: 'CHUL', shortName: 'CHUL' },
-  { code: 'NCH', shortName: 'Nouveau Complexe' },
+  { code: 'HDQ', shortName: 'Hôtel-Dieu (HDQ)' },
+  { code: 'NCH', shortName: 'HEJ_NCH' },
   { code: 'HSFA', shortName: 'Saint-François' },
   { code: 'HSS', shortName: 'Saint-Sacrement' },
 ]

@@ -42,6 +42,7 @@
             <button
               type="button"
               class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-fchu-espoir/40 bg-white/5 px-3 py-1.5 text-xs font-semibold text-fchu-espoir transition-colors hover:bg-white/10"
+              :class="{ 'bg-white/15 ring-1 ring-fchu-espoir/50': adminOpen || surPageAdmin }"
               aria-haspopup="menu"
               :aria-expanded="adminOpen"
               @click="toggleAdminMenu"
@@ -53,8 +54,11 @@
             <div
               v-if="adminOpen"
               role="menu"
-              class="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+              class="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
             >
+              <p class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400" role="presentation">
+                Emplacements
+              </p>
               <RouterLink
                 to="/admin"
                 role="menuitem"
@@ -62,7 +66,19 @@
               >
                 Tableau de bord
               </RouterLink>
+              <RouterLink
+                :to="{ name: 'ajouter-emplacement' }"
+                role="menuitem"
+                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+              >
+                Ajouter un emplacement
+              </RouterLink>
 
+              <div class="my-1 border-t border-slate-100" role="separator"></div>
+
+              <p class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400" role="presentation">
+                Réservations
+              </p>
               <RouterLink
                 :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
                 role="menuitem"
@@ -70,7 +86,6 @@
               >
                 Réservations en attente
               </RouterLink>
-
               <RouterLink
                 :to="{ name: 'admin-reservations' }"
                 role="menuitem"
@@ -138,7 +153,7 @@
                 type="button"
                 role="menuitem"
                 class="block w-full cursor-pointer px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                @click="$emit('logout')"
+                @click="deconnecter"
               >
                 Se déconnecter
               </button>
@@ -147,18 +162,16 @@
         </template>
 
         <!-- Visiteur -->
-        <template v-else>
-          <div class="relative">
-            <button
-              type="button"
-              class="cursor-pointer whitespace-nowrap rounded-md bg-fchu-espoir px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-fchu-paisible transition-colors hover:bg-fchu-espoir/90"
-              @click.stop="$emit('open-auth')"
-            >
-              Connexion
-            </button>
-            <slot name="auth" />
-          </div>
-        </template>
+        <div v-else class="relative">
+          <button
+            type="button"
+            class="cursor-pointer whitespace-nowrap rounded-md bg-fchu-espoir px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-fchu-paisible transition-colors hover:bg-fchu-espoir/90"
+            @click.stop="authStore.openLogin()"
+          >
+            Connexion
+          </button>
+          <Auth :is-open="isLoginOpen" :users="authStore.users" @close="authStore.closeLogin()" />
+        </div>
 
         <!-- Bouton menu mobile -->
         <button
@@ -213,6 +226,12 @@
             Tableau de bord
           </RouterLink>
           <RouterLink
+            :to="{ name: 'ajouter-emplacement' }"
+            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+          >
+            Ajouter un emplacement
+          </RouterLink>
+          <RouterLink
             :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
             class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
           >
@@ -238,7 +257,7 @@
           <button
             type="button"
             class="cursor-pointer rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10"
-            @click="$emit('logout')"
+            @click="deconnecter"
           >
             Déconnexion
           </button>
@@ -249,30 +268,31 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
+import { routeRequiresAuth } from '../session.js'
+import Auth from './Auth.vue'
 import logoEspoir from '../assets/brand/FCHUQC_logo-Espoir-144.png'
 
-defineProps({
-  currentUser: {
-    type: Object,
-    default: null,
-  },
-})
-
-defineEmits(['open-auth', 'logout'])
-
 const authStore = useAuthStore()
-const { isAuthenticated, isAdmin } = storeToRefs(authStore)
+const { currentUser, isAuthenticated, isAdmin, isLoginOpen } = storeToRefs(authStore)
 
 const route = useRoute()
+const router = useRouter()
 const adminOpen = ref(false)
 const userMenuOpen = ref(false)
 const mobileMenuOpen = ref(false)
 const adminMenuRef = ref(null)
 const userMenuRef = ref(null)
+const surPageAdmin = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
+
+function deconnecter() {
+  const pageProtegee = routeRequiresAuth(route)
+  authStore.logout()
+  if (pageProtegee) router.push('/')
+}
 
 function toggleAdminMenu() {
   adminOpen.value = !adminOpen.value

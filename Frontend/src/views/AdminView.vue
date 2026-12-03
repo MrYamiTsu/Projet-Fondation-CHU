@@ -1,68 +1,5 @@
 <template>
   <div class="min-h-screen bg-slate-100/90 text-slate-800 flex flex-col font-sans">
-    <!-- Barre de navigation Institutionnelle Admin -->
-    <header
-      class="bg-fchu-paisible border-b border-white/10 sticky top-0 z-40">
-      <div class="h-[3px] w-full bg-fchu-espoir"></div>
-
-      <div class="max-w-[1700px] mx-auto px-4 lg:px-8 py-3 flex items-center justify-between gap-4">
-        <!-- Logo & Titre Admin (Version privilégiée : Logo Espoir sur fond Paisible) -->
-        <router-link to="/" class="flex items-center gap-4 group shrink-0">
-          <div class="py-1 pr-1 shrink-0">
-            <img
-              :src="logoEspoir"
-              alt="Fondation du CHU de Québec"
-              class="fchu-logo h-11 w-auto"
-            />
-          </div>
-
-          <div class="flex flex-col border-l border-white/15 pl-4">
-            <div class="flex items-center gap-2">
-              <span class="text-sm sm:text-base font-bold text-white tracking-tight leading-none">
-                Fondation du CHU de Québec
-              </span>
-              <span
-                class="inline-flex items-center text-[10px] font-bold text-fchu-espoir bg-fchu-espoir/15 border border-fchu-espoir/40 px-2 py-0.5 rounded tracking-wide">
-                Administration
-              </span>
-            </div>
-            <span class="text-xs text-white/70 font-medium leading-none mt-1">
-              Panneau de gestion
-            </span>
-          </div>
-        </router-link>
-
-        <!-- Actions de navigation & Utilisateur connecté -->
-        <div class="flex items-center gap-3 shrink-0">
-          <router-link to="/"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white/90 hover:text-white bg-white/10 hover:bg-white/20 rounded-lg border border-white/15 transition-colors">
-            <i class="fa-solid fa-arrow-left text-xs text-fchu-espoir"></i>
-            <span class="hidden sm:inline">Portail public</span>
-          </router-link>
-
-          <div v-if="authStore.currentUser" class="flex items-center gap-2.5 pl-3 border-l border-white/15">
-            <div
-              class="w-8 h-8 rounded-full bg-fchu-espoir/15 text-fchu-espoir border border-fchu-espoir/40 flex items-center justify-center font-bold text-xs shrink-0">
-              {{ authStore.currentUser.name.charAt(0).toUpperCase() }}
-            </div>
-            <div class="text-left leading-tight hidden md:block">
-              <span class="block text-xs font-bold text-white">
-                {{ authStore.currentUser.name }}
-              </span>
-              <span class="block text-[10px] text-white/70 mt-0.5">
-                {{ authStore.currentUser.email }}
-              </span>
-            </div>
-            <button @click="handleLogout"
-              class="text-xs text-white/70 hover:text-fchu-espoir p-1.5 rounded hover:bg-white/10 transition-colors cursor-pointer"
-              title="Déconnexion" aria-label="Déconnexion">
-              <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
-
     <!-- Notification Toast -->
     <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="opacity-0 translate-y-2"
       enter-to-class="opacity-100 translate-y-0" leave-active-class="transition duration-150 ease-in"
@@ -651,14 +588,72 @@
                   class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
               </div>
 
-              <!-- Prix / Valeur -->
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">
-                  Valeur philanthropique ($ CAD) *
+                <label for="superficie" class="block text-xs font-bold text-slate-700 mb-1">
+                  Superficie (m²)
                 </label>
-                <input v-model.number="plotForm.price" type="number" min="0" step="5000" required
-                  placeholder="Ex: 250000"
+                <input id="superficie" v-model="plotForm.superficie" type="number" min="0" step="any"
                   class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
+              </div>
+
+              <div>
+                <label for="fl_id" class="block text-xs font-bold text-slate-700 mb-1">
+                  Facteur de localisation (FL) *
+                </label>
+                <select id="fl_id" v-model="plotForm.fl_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible">
+                  <option value="" disabled>Choisir un facteur</option>
+                  <option v-for="f in emplacementsStore.facteurs.fl" :key="f.id" :value="f.id">
+                    {{ libelleFacteur('fl', f) }}
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label for="ff_id" class="block text-xs font-bold text-slate-700 mb-1">
+                  Facteur de fréquentation (FF) *
+                </label>
+                <select id="ff_id" v-model="plotForm.ff_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible">
+                  <option value="" disabled>Choisir un facteur</option>
+                  <option v-for="f in emplacementsStore.facteurs.ff" :key="f.id" :value="f.id">
+                    {{ libelleFacteur('ff', f) }}
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label for="superficie_ajuste" class="block text-xs font-bold text-slate-700 mb-1">
+                  Superficie ajustée
+                </label>
+                <ValeurCalculee id="superficie_ajuste" :valeur="valeursCalculees.superficie_ajuste"
+                  :formule="FORMULES.superficie_ajuste" />
+              </div>
+
+              <div>
+                <label for="poid_relatif" class="block text-xs font-bold text-slate-700 mb-1">
+                  Poids relatif
+                </label>
+                <ValeurCalculee id="poid_relatif" :valeur="valeursCalculees.poid_relatif"
+                  :formule="FORMULES.poid_relatif" />
+              </div>
+
+              <div>
+                <label for="valorisation_totale" class="block text-xs font-bold text-slate-700 mb-1">
+                  Valorisation totale ($)
+                </label>
+                <input id="valorisation_totale" v-model="plotForm.valorisation_totale" type="number" min="0"
+                  step="any" aria-describedby="valorisation_totale-aide" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
+                <p id="valorisation_totale-aide" class="mt-1 text-xs text-slate-500">
+                  Sert uniquement au calcul. Laisser vide pour garder la valeur actuelle.
+                </p>
+              </div>
+
+              <div>
+                <label for="valeur_toponymique" class="block text-xs font-bold text-slate-700 mb-1">
+                  Valeur toponymique
+                </label>
+                <ValeurCalculee id="valeur_toponymique" :valeur="valeursCalculees.valeur_toponymique"
+                  :formule="FORMULES.valeur_toponymique"
+                  :vide="`Inchangée : ${formatMontant.format(plotEnEdition?.price ?? 0)}`" />
               </div>
 
               <!-- Statut Disponibilité -->
@@ -783,14 +778,22 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
 import { usePlotsStore } from '../stores/plots.js'
 import { useEtagesStore } from '../stores/etages.js'
+import { useEmplacementsStore } from '../stores/emplacements.js'
 import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
-import logoEspoir from '../assets/brand/FCHUQC_logo-Espoir-144.png'
+import ValeurCalculee from '../components/ValeurCalculee.vue'
+import {
+  useCalculsEmplacement,
+  libelleFacteur,
+  FORMULES,
+  formatMontant,
+} from '../composables/useCalculsEmplacement'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const plotsStore = usePlotsStore()
 const etagesStore = useEtagesStore()
+const emplacementsStore = useEmplacementsStore()
 
 const adminHospitals = [
   { code: 'CHUL', shortName: 'CHUL' },
@@ -863,11 +866,6 @@ const filteredPlots = computed(() => {
   })
 })
 
-function handleLogout() {
-  authStore.logout()
-  router.push('/')
-}
-
 // TOGGLE DISPONIBILITÉ
 function toggleAvailability(plot) {
   const newStatus = plotsStore.toggleAvailability(plot.id)
@@ -916,7 +914,13 @@ const defaultPlotForm = {
     'Espace stratégique à fort achalandage offrant une reconnaissance durable pour un donateur majeur au sein du CHU de Québec.',
 }
 
-const plotForm = reactive({ ...defaultPlotForm })
+const plotForm = reactive({ ...defaultPlotForm, superficie: '', fl_id: '', ff_id: '', valorisation_totale: '' })
+const plotEnEdition = ref(null)
+const { affichage: valeursCalculees, valeurToponymique } = useCalculsEmplacement(
+  plotForm,
+  () => emplacementsStore.facteurs,
+  () => plotEnEdition.value?.superficie_ajuste,
+)
 
 function openAddModal() {
   editingPlotId.value = null
@@ -931,6 +935,7 @@ function saveTemplatePlot() {
 
 function openEditModal(plot) {
   editingPlotId.value = plot.id
+  plotEnEdition.value = plot
   Object.assign(plotForm, {
     name: plot.name,
     hospital: plot.hospital,
@@ -939,7 +944,12 @@ function openEditModal(plot) {
     available: plot.available,
     image: plot.image,
     description: plot.description || '',
+    superficie: plot.superficie ?? '',
+    fl_id: plot.fl_id ?? '',
+    ff_id: plot.ff_id ?? '',
+    valorisation_totale: '',
   })
+  emplacementsStore.fetchFacteurs()
   isPlotModalOpen.value = true
 }
 
@@ -953,7 +963,10 @@ async function savePlot() {
         ...originalPlot,
         lieu_specifique: plotForm.name,
         type_lieu: plotForm.sector,
-        valeur_toponymique: Number(plotForm.price),
+        superficie: plotForm.superficie === '' ? null : Number(plotForm.superficie),
+        fl_id: Number(plotForm.fl_id),
+        ff_id: Number(plotForm.ff_id),
+        valeur_toponymique: valeurToponymique.value ?? originalPlot.valeur_toponymique,
         statut: plotForm.available ? 'Disponible' : 'Réservé',
         description: plotForm.description,
         image: plotForm.image,

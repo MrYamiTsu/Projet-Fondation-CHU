@@ -1,38 +1,27 @@
 <template>
-  <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
-    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-      <div class="flex items-center gap-2">
-        <div
-          class="w-7 h-7 rounded-lg bg-teal-500/10 border border-teal-500/20 text-teal-600 flex items-center justify-center text-xs">
-          <i class="fa-solid fa-sliders"></i>
-        </div>
-        <h3 class="text-sm font-black text-slate-900 uppercase tracking-wider">
+  <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div class="flex items-center gap-2.5">
+        <h3 class="text-sm sm:text-base font-semibold text-fchu-paisible">
           Filtres de recherche
         </h3>
         <span v-if="resultCount !== undefined"
-          class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
-          {{ resultCount }} espace{{ resultCount > 1 ? 's' : '' }} trouvé{{
-            resultCount > 1 ? 's' : ''
-          }}
+          class="text-xs font-medium px-2 py-0.5 rounded bg-fchu-paisible-soft text-fchu-paisible">
+          {{ resultCount }} espace{{ resultCount > 1 ? 's' : '' }}
         </span>
       </div>
       <button @click="$emit('reset')"
-        class="text-xs font-bold text-slate-400 hover:text-red-500 transition-colors cursor-pointer flex items-center gap-1.5">
-        <i class="fa-solid fa-rotate-left text-[10px]"></i>
-        <span>Réinitialiser les filtres</span>
+        class="text-xs font-medium text-slate-500 hover:text-fchu-paisible underline-offset-2 hover:underline transition-colors cursor-pointer">
+        Réinitialiser
       </button>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div>
-        <label
-          class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 flex items-center justify-between">
-          <span class="flex items-center gap-1.5">
-            <i class="fa-regular fa-calendar-days text-teal-600 text-[10px]"></i>
-            <span>Dates souhaitées</span>
-          </span>
-          <span v-if="hasActiveDateFilter"
-            class="text-[9px] font-semibold text-teal-700 bg-teal-50 px-1.5 py-0.2 rounded border border-teal-200">
-            Période active
+        <label class="block text-xs font-medium text-slate-700 mb-1.5 flex items-center justify-between">
+          <span>Dates souhaitées</span>
+          <span v-if="hasActiveDateFilter" class="text-[11px] font-medium text-fchu-paisible">
+            Actif
           </span>
         </label>
         <div class="filter-datepicker-wrapper">
@@ -41,34 +30,31 @@
             :min-date="today" placeholder="Choisir des dates" auto-apply :clearable="true" />
         </div>
       </div>
+
       <div>
-        <label
-          class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 flex items-center gap-1.5">
-          <i class="fa-solid fa-stethoscope text-teal-600 text-[10px]"></i>
-          <span>Secteur</span>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">
+          Secteur
         </label>
         <div class="relative">
           <select :value="modelValue.sector" @change="updateFilter('sector', $event.target.value)"
-            class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500/20 font-medium cursor-pointer transition-colors pr-8 appearance-none">
+            class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg px-3 py-2 focus:outline-none focus:bg-white focus:border-fchu-paisible cursor-pointer transition-colors pr-8 appearance-none">
             <option value="">Tous les secteurs ({{ allPlotsCount }})</option>
             <option v-for="sec in availableSectors" :key="sec" :value="sec">
               {{ sec }} ({{ getSectorCount(sec) }})
             </option>
           </select>
-          <i
-            class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
+          <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
         </div>
       </div>
+
       <div>
-        <label
-          class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 flex items-center gap-1.5">
-          <i class="fa-solid fa-circle-check text-teal-600 text-[10px]"></i>
-          <span>Disponibilité</span>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">
+          Disponibilité
         </label>
         <div class="relative">
           <select :value="modelValue.availability" @change="updateFilter('availability', $event.target.value)"
             :disabled="hasActiveDateFilter"
-            class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500/20 font-medium cursor-pointer transition-colors pr-8 appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
+            class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-lg px-3 py-2 focus:outline-none focus:bg-white focus:border-fchu-paisible cursor-pointer transition-colors pr-8 appearance-none disabled:opacity-60 disabled:cursor-not-allowed">
             <option v-if="hasActiveDateFilter" value="">Disponibles sur ces dates</option>
             <template v-else>
               <option value="">Tous les statuts</option>
@@ -76,26 +62,25 @@
               <option value="reserved">Réservés / Occupés</option>
             </template>
           </select>
-          <i
-            class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
+          <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
         </div>
       </div>
+
       <div>
-        <div class="flex justify-between items-center mb-1">
-          <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        <div class="flex justify-between items-center mb-1.5">
+          <label class="text-xs font-medium text-slate-700">
             Prix maximum
           </label>
-          <span
-            class="text-xs font-black text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-mono">
+          <span class="text-xs font-semibold text-fchu-paisible">
             {{ Number(modelValue.maxPrice).toLocaleString('fr-CA') }} $ CAD
           </span>
         </div>
         <input type="range" :min="minRange" :max="maxRange" :step="stepValue" :value="modelValue.maxPrice"
           @input="updateFilter('maxPrice', Number($event.target.value))"
           class="custom-range-slider w-full h-2 rounded-lg cursor-pointer transition-all" :style="{
-            background: `linear-gradient(to right, #0d9488 0%, #0d9488 ${progressPercent}, #e2e8f0 ${progressPercent}, #e2e8f0 100%)`,
+            background: `linear-gradient(to right, #122D5A 0%, #122D5A ${progressPercent}, #e2e8f0 ${progressPercent}, #e2e8f0 100%)`,
           }" />
-        <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-medium font-mono">
+        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
           <span>{{ Number(minRange).toLocaleString('fr-CA') }} $</span>
           <span>{{ Number(maxRange).toLocaleString('fr-CA') }} $</span>
         </div>
@@ -220,7 +205,7 @@ function updateFilter(key, value) {
   height: 18px;
   border-radius: 50%;
   background: #ffffff;
-  border: 2.5px solid #0d9488;
+  border: 2.5px solid #122D5A;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.25), 0 1px 2px -1px rgba(0, 0, 0, 0.2);
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
@@ -228,14 +213,14 @@ function updateFilter(key, value) {
 
 .custom-range-slider::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-  border-color: #0f766e;
-  box-shadow: 0 2px 6px 0 rgba(13, 148, 136, 0.4);
+  border-color: #C43DF2;
+  box-shadow: 0 2px 6px 0 rgba(18, 45, 90, 0.35);
 }
 
 .custom-range-slider::-webkit-slider-thumb:active {
   transform: scale(1.25);
-  background: #f0fdfa;
-  border-color: #115e59;
+  background: #EEF3FA;
+  border-color: #122D5A;
 }
 
 /* Firefox */
@@ -244,7 +229,7 @@ function updateFilter(key, value) {
   height: 18px;
   border-radius: 50%;
   background: #ffffff;
-  border: 2.5px solid #0d9488;
+  border: 2.5px solid #122D5A;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.25), 0 1px 2px -1px rgba(0, 0, 0, 0.2);
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
@@ -252,14 +237,14 @@ function updateFilter(key, value) {
 
 .custom-range-slider::-moz-range-thumb:hover {
   transform: scale(1.15);
-  border-color: #0f766e;
-  box-shadow: 0 2px 6px 0 rgba(13, 148, 136, 0.4);
+  border-color: #C43DF2;
+  box-shadow: 0 2px 6px 0 rgba(18, 45, 90, 0.35);
 }
 
 .custom-range-slider::-moz-range-thumb:active {
   transform: scale(1.25);
-  background: #f0fdfa;
-  border-color: #115e59;
+  background: #EEF3FA;
+  border-color: #122D5A;
 }
 
 .custom-range-slider::-moz-range-track {
@@ -269,7 +254,7 @@ function updateFilter(key, value) {
 }
 
 :deep(.filter-datepicker-wrapper) {
-  --dp-primary-color: #0d9488;
+  --dp-primary-color: #122D5A;
   --dp-primary-text-color: #ffffff;
   --dp-border-radius: 0.75rem;
   --dp-font-size: 0.75rem;
@@ -293,11 +278,11 @@ function updateFilter(key, value) {
 }
 
 :deep(.dp__input:focus) {
-  border-color: #0d9488;
+  border-color: #122D5A;
   outline: none;
 }
 
 :deep(.dp__icon) {
-  color: #0d9488;
+  color: #122D5A;
 }
 </style>

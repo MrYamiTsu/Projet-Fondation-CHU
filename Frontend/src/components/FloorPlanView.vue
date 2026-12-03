@@ -4,7 +4,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
       <div>
         <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-md bg-[#002855] text-white text-xs font-black tracking-wider">
+          <span class="px-2.5 py-1 rounded-md bg-[#122D5A] text-white text-xs font-black tracking-wider">
             {{ hospitalCode }}
           </span>
           <h3 class="text-base sm:text-lg font-bold text-slate-900">
@@ -37,7 +37,7 @@
           v-if="authStore?.isAdmin"
           type="button"
           @click="isImageModalOpen = true"
-          class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-[#002855] hover:bg-[#001e40] text-white text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 shadow-2xs"
+          class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-[#122D5A] hover:bg-[#0B1E3F] text-white text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 shadow-2xs"
           title="Modifier le plan d'étage (Admin)"
         >
           <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
@@ -60,7 +60,7 @@
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
       <div class="flex items-center gap-2 flex-wrap flex-1">
         <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-          <i class="fa-regular fa-calendar-days text-[#002855]"></i>
+          <i class="fa-regular fa-calendar-days text-[#122D5A]"></i>
           <span>Période :</span>
         </span>
 
@@ -125,7 +125,7 @@
           :class="[
             'px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border shrink-0 flex items-center gap-2',
             currentEtage?.id === etage.id
-              ? 'bg-[#002855] text-white border-[#002855] shadow-xs'
+              ? 'bg-[#122D5A] text-white border-[#122D5A] shadow-xs'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50',
           ]"
         >
@@ -211,8 +211,8 @@
           :class="[
             'flex items-center gap-2 px-2.5 py-1.5 rounded-lg border shadow-md font-sans transition-all',
             selectedPin?.id === pin.id
-              ? 'bg-[#002855] text-white border-blue-400 ring-2 ring-blue-400/40 shadow-lg'
-              : 'bg-white text-slate-900 border-slate-300 hover:border-[#002855]',
+              ? 'bg-[#122D5A] text-white border-fchu-espoir ring-2 ring-fchu-espoir/40 shadow-lg'
+              : 'bg-white text-slate-900 border-slate-300 hover:border-[#122D5A]',
           ]"
         >
           <span
@@ -245,7 +245,7 @@
       class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
     >
       <div class="flex items-start gap-3">
-        <div class="w-10 h-10 rounded-lg bg-[#002855] text-white flex items-center justify-center text-sm shrink-0 mt-0.5">
+        <div class="w-10 h-10 rounded-lg bg-[#122D5A] text-white flex items-center justify-center text-sm shrink-0 mt-0.5">
           <i class="fa-solid fa-hospital-user"></i>
         </div>
         <div class="space-y-1">
@@ -294,7 +294,7 @@
         <button
           type="button"
           @click="viewPlotDetails(selectedPin)"
-          class="px-3.5 py-2 rounded-lg bg-[#002855] hover:bg-[#001e40] text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
+          class="px-3.5 py-2 rounded-lg bg-[#122D5A] hover:bg-[#0B1E3F] text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
         >
           <span>Consulter la fiche</span>
           <i class="fa-solid fa-arrow-right text-[10px]"></i>
@@ -429,7 +429,7 @@ function getPinStatus(pin) {
       type: 'pending_dates',
       label: 'Disponibilité selon dates',
       shortLabel: 'Selon dates',
-      dotClass: 'bg-slate-400 group-hover:bg-[#002855]',
+      dotClass: 'bg-slate-400 group-hover:bg-[#122D5A]',
       badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
       isAvailable: null,
       detailMessage: 'La disponibilité dépend de la période choisie. Sélectionnez des dates pour vérifier si cet emplacement est libre.',

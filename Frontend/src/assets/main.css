@@ -1,8 +1,31 @@
 @import "tailwindcss";
 
-/* Déclaration de la couleur personnalisée pour Tailwind v4 */
+/* Normes graphiques officielles — Fondation du CHU de Québec (Version 09.09.2026) */
 @theme {
-  --color-chu-navy: #002855;
+  /* Couleurs officielles */
+  --color-fchu-espoir: #31F5FF;
+  --color-fchu-paisible: #122D5A;
+  --color-fchu-vitalite: #C43DF2;
+
+  /* Nuances dérivées pour contrastes accessibles (WCAG) et états interactifs */
+  --color-fchu-paisible-dark: #0B1E3F;
+  --color-fchu-paisible-light: #1D4382;
+  --color-fchu-paisible-soft: #EEF3FA;
+  --color-fchu-espoir-soft: #E8FEFF;
+  --color-fchu-vitalite-dark: #8E1BB8;
+  --color-fchu-vitalite-soft: #F9EDFD;
+
+  /* Alias rétrocompatible */
+  --color-chu-navy: #122D5A;
+}
+
+/* Règle stricte du guide de marque : aucune déformation, ombre portée ni rotation sur les logos */
+.fchu-logo {
+  display: block;
+  object-fit: contain;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
 }
 
 /* Correction critique : compatibilité Tailwind CSS Preflight et tuiles Leaflet */
@@ -32,15 +55,15 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(241, 245, 249, 0.5);
+  background: rgba(238, 243, 250, 0.7);
   border-radius: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(18, 45, 90, 0.25);
   border-radius: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgba(18, 45, 90, 0.45);
 }

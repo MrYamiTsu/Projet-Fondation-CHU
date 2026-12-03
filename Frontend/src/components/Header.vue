@@ -1,143 +1,249 @@
 <template>
-  <header class="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 shadow-sm backdrop-blur-md">
-    <div class="h-[2px] w-full bg-teal-700"></div>
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-fchu-paisible">
+    <div class="h-[3px] w-full bg-fchu-espoir"></div>
 
-    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-      <!-- Identité -->
-      <RouterLink to="/" class="group flex shrink-0 items-center gap-3">
-        <div
-          class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-xs font-bold tracking-wider text-white shadow-sm transition-colors group-hover:bg-slate-800">
-          CHU
+    <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+      <!-- Identité : le logo porte déjà le nom de la Fondation -->
+      <RouterLink to="/" class="flex shrink-0 items-center gap-3">
+        <div class="py-1 pr-0.5 shrink-0">
+          <img
+            :src="logoEspoir"
+            alt="Fondation du CHU de Québec"
+            class="fchu-logo h-10 w-auto"
+          />
         </div>
-
-        <div class="flex flex-col">
-          <div class="flex items-center gap-2">
-            <span class="text-base font-black leading-none tracking-tight text-slate-900 sm:text-lg">
-              CHU de Québec
-            </span>
-
-            <span
-              class="hidden rounded border border-teal-200/80 bg-teal-50 px-2 py-0.5 text-[10px] font-bold tracking-wide text-teal-800 md:inline-flex">
-              Fondation
-            </span>
-          </div>
-
-          <span class="mt-1 text-xs font-medium text-slate-500">
-            Université Laval
-            <span class="hidden sm:inline">
-              &bull; Espaces &amp; Commandites
-            </span>
-          </span>
-        </div>
+        <span class="hidden lg:inline border-l border-white/20 pl-3 text-sm font-medium text-white/85 whitespace-nowrap">
+          Espaces et commandites
+        </span>
       </RouterLink>
 
-      <!-- Navigation publique -->
-      <nav aria-label="Navigation principale"
-        class="flex flex-wrap items-center gap-1 text-xs font-semibold text-slate-600">
-        <RouterLink to="/" class="rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900">
+      <!-- Navigation principale (desktop) -->
+      <nav aria-label="Navigation principale" class="hidden md:flex items-center gap-2 text-sm font-medium text-white/85">
+        <RouterLink
+          to="/"
+          class="whitespace-nowrap rounded-md px-3 py-1.5 transition-colors hover:bg-white/10 hover:text-white"
+        >
           Accueil
         </RouterLink>
 
-        <RouterLink to="/#emplacements"
-          class="flex items-center gap-1.5 rounded-lg px-3 py-2 transition-colors hover:bg-slate-100 hover:text-slate-900">
-          <span class="h-1.5 w-1.5 rounded-full bg-teal-600" aria-hidden="true"></span>
-          Explorer les emplacements
+        <RouterLink
+          to="/#emplacements"
+          class="whitespace-nowrap rounded-md px-3 py-1.5 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          Emplacements
         </RouterLink>
       </nav>
 
-      <!-- Espace utilisateur -->
-      <div class="flex flex-wrap items-center gap-3">
+      <!-- Actions droite -->
+      <div class="flex shrink-0 items-center gap-2.5">
         <template v-if="isAuthenticated && currentUser">
-          <nav aria-label="Espace utilisateur" class="flex flex-wrap items-center gap-2">
-            <!-- Administration -->
-            <!-- Administration (menu déroulant) -->
-            <div v-if="isAdmin" ref="adminMenuRef" class="relative">
-              <button type="button"
-                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-900 transition-colors hover:bg-teal-100"
-                :class="{ 'bg-teal-100': adminOpen }" aria-haspopup="menu" :aria-expanded="adminOpen"
-                @click="adminOpen = !adminOpen">
-                <i class="fa-solid fa-sliders text-teal-700" aria-hidden="true"></i>
-                Administration
-                <i class="fa-solid fa-chevron-down text-[10px] text-teal-700 transition-transform"
-                  :class="{ 'rotate-180': adminOpen }" aria-hidden="true"></i>
-              </button>
+          <!-- Menu Administration (desktop) -->
+          <div v-if="isAdmin" ref="adminMenuRef" class="relative hidden md:block">
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-fchu-espoir/40 bg-white/5 px-3 py-1.5 text-xs font-semibold text-fchu-espoir transition-colors hover:bg-white/10"
+              aria-haspopup="menu"
+              :aria-expanded="adminOpen"
+              @click="toggleAdminMenu"
+            >
+              Administration
+              <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="{ 'rotate-180': adminOpen }" aria-hidden="true"></i>
+            </button>
 
-              <div v-if="adminOpen" role="menu"
-                class="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                <RouterLink to="/admin" role="menuitem"
-                  class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-900">
-                  <i class="fa-solid fa-sliders w-4 text-teal-700" aria-hidden="true"></i>
-                  Tableau de bord
-                </RouterLink>
-
-                <RouterLink :to="{ name: 'admin-reservations', query: { statut: 'pending' } }" role="menuitem"
-                  class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-900">
-                  <i class="fa-solid fa-clock w-4 text-teal-700" aria-hidden="true"></i>
-                  Réservations en attente
-                </RouterLink>
-
-                <RouterLink :to="{ name: 'admin-reservations' }" role="menuitem"
-                  class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-900">
-                  <i class="fa-solid fa-list w-4 text-teal-700" aria-hidden="true"></i>
-                  Toutes les réservations
-                </RouterLink>
-              </div>
-            </div>
-
-            <!-- Utilisateurs connectés -->
-            <RouterLink to="/mes-reservations"
-              class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-teal-700">
-              Mes réservations
-            </RouterLink>
-
-            <RouterLink to="/profil"
-              class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-teal-700">
-              Mon profil
-            </RouterLink>
-          </nav>
-
-          <!-- Identité et déconnexion -->
-          <div class="flex items-center gap-2.5 border-l border-slate-200 pl-3">
             <div
-              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-xs font-bold text-teal-300"
-              aria-hidden="true">
-              {{
-                (currentUser.name || currentUser.email || 'U')
-                  .charAt(0)
-                  .toUpperCase()
-              }}
-            </div>
+              v-if="adminOpen"
+              role="menu"
+              class="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+            >
+              <RouterLink
+                to="/admin"
+                role="menuitem"
+                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+              >
+                Tableau de bord
+              </RouterLink>
 
-            <div class="hidden text-left leading-tight sm:block">
-              <span class="block max-w-[140px] truncate text-xs font-bold text-slate-900">
+              <RouterLink
+                :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
+                role="menuitem"
+                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+              >
+                Réservations en attente
+              </RouterLink>
+
+              <RouterLink
+                :to="{ name: 'admin-reservations' }"
+                role="menuitem"
+                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+              >
+                Toutes les réservations
+              </RouterLink>
+            </div>
+          </div>
+
+          <!-- Menu Compte utilisateur (desktop) -->
+          <div ref="userMenuRef" class="relative hidden md:block">
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+              aria-haspopup="menu"
+              :aria-expanded="userMenuOpen"
+              @click="toggleUserMenu"
+            >
+              <span
+                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-fchu-espoir"
+                aria-hidden="true"
+              >
+                {{ (currentUser.name || currentUser.email || 'U').charAt(0).toUpperCase() }}
+              </span>
+              <span class="max-w-[140px] truncate text-xs font-medium">
                 {{ currentUser.name || currentUser.email }}
               </span>
-
-              <span class="mt-0.5 block text-[10px] text-slate-500">
-                {{ isAdmin ? 'Administrateur' : 'Utilisateur' }}
-              </span>
-            </div>
-
-            <button type="button"
-              class="cursor-pointer rounded p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
-              title="Se déconnecter" aria-label="Se déconnecter" @click="$emit('logout')">
-              <i class="fa-solid fa-arrow-right-from-bracket text-xs" aria-hidden="true"></i>
+              <i class="fa-solid fa-chevron-down text-[10px] text-white/70 transition-transform" :class="{ 'rotate-180': userMenuOpen }" aria-hidden="true"></i>
             </button>
+
+            <div
+              v-if="userMenuOpen"
+              role="menu"
+              class="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+            >
+              <div class="border-b border-slate-100 px-4 py-2">
+                <p class="truncate text-xs font-semibold text-slate-900">
+                  {{ currentUser.name || currentUser.email }}
+                </p>
+                <p class="text-[11px] text-slate-500">
+                  {{ isAdmin ? 'Administrateur' : 'Membre' }}
+                </p>
+              </div>
+
+              <RouterLink
+                to="/mes-reservations"
+                role="menuitem"
+                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+              >
+                Mes réservations
+              </RouterLink>
+
+              <RouterLink
+                to="/profil"
+                role="menuitem"
+                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+              >
+                Mon profil
+              </RouterLink>
+
+              <div class="my-1 border-t border-slate-100"></div>
+
+              <button
+                type="button"
+                role="menuitem"
+                class="block w-full cursor-pointer px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                @click="$emit('logout')"
+              >
+                Se déconnecter
+              </button>
+            </div>
           </div>
         </template>
 
         <!-- Visiteur -->
         <template v-else>
-          <button type="button"
-            class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-slate-800 active:bg-slate-950"
-            @click.stop="$emit('open-auth')">
-            <i class="fa-solid fa-lock text-[10px] text-teal-400" aria-hidden="true"></i>
-            Connexion
-          </button>
-
-          <slot name="auth" />
+          <div class="relative">
+            <button
+              type="button"
+              class="cursor-pointer whitespace-nowrap rounded-md bg-fchu-espoir px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-fchu-paisible transition-colors hover:bg-fchu-espoir/90"
+              @click.stop="$emit('open-auth')"
+            >
+              Connexion
+            </button>
+            <slot name="auth" />
+          </div>
         </template>
+
+        <!-- Bouton menu mobile -->
+        <button
+          type="button"
+          class="inline-flex md:hidden items-center justify-center rounded-md p-2 text-white/85 hover:bg-white/10 hover:text-white cursor-pointer"
+          :aria-expanded="mobileMenuOpen"
+          aria-label="Ouvrir le menu"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        >
+          <i :class="mobileMenuOpen ? 'fa-solid fa-xmark text-base' : 'fa-solid fa-bars text-base'" aria-hidden="true"></i>
+        </button>
       </div>
+    </div>
+
+    <!-- Menu déroulant mobile -->
+    <div v-if="mobileMenuOpen" class="md:hidden border-t border-white/10 bg-fchu-paisible-dark px-4 py-3 space-y-1 text-sm">
+      <RouterLink
+        to="/"
+        class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+      >
+        Accueil
+      </RouterLink>
+      <RouterLink
+        to="/#emplacements"
+        class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+      >
+        Emplacements
+      </RouterLink>
+
+      <template v-if="isAuthenticated && currentUser">
+        <div class="my-2 border-t border-white/10 pt-2 space-y-1">
+          <RouterLink
+            to="/mes-reservations"
+            class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+          >
+            Mes réservations
+          </RouterLink>
+          <RouterLink
+            to="/profil"
+            class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+          >
+            Mon profil
+          </RouterLink>
+        </div>
+
+        <div v-if="isAdmin" class="my-2 border-t border-white/10 pt-2 space-y-1">
+          <p class="px-3 py-1 text-xs font-semibold text-fchu-espoir">Administration</p>
+          <RouterLink
+            to="/admin"
+            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+          >
+            Tableau de bord
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
+            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+          >
+            Réservations en attente
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'admin-reservations' }"
+            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+          >
+            Toutes les réservations
+          </RouterLink>
+        </div>
+
+        <div class="mt-2 flex items-center justify-between border-t border-white/10 pt-3 px-3">
+          <div class="min-w-0">
+            <p class="truncate text-xs font-semibold text-white">
+              {{ currentUser.name || currentUser.email }}
+            </p>
+            <p class="text-[11px] text-white/65">
+              {{ isAdmin ? 'Administrateur' : 'Membre' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="cursor-pointer rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10"
+            @click="$emit('logout')"
+          >
+            Déconnexion
+          </button>
+        </div>
+      </template>
     </div>
   </header>
 </template>
@@ -147,6 +253,7 @@ import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
+import logoEspoir from '../assets/brand/FCHUQC_logo-Espoir-144.png'
 
 defineProps({
   currentUser: {
@@ -160,19 +267,38 @@ defineEmits(['open-auth', 'logout'])
 const authStore = useAuthStore()
 const { isAuthenticated, isAdmin } = storeToRefs(authStore)
 
-// Menu admin
 const route = useRoute()
 const adminOpen = ref(false)
+const userMenuOpen = ref(false)
+const mobileMenuOpen = ref(false)
 const adminMenuRef = ref(null)
+const userMenuRef = ref(null)
+
+function toggleAdminMenu() {
+  adminOpen.value = !adminOpen.value
+  if (adminOpen.value) userMenuOpen.value = false
+}
+
+function toggleUserMenu() {
+  userMenuOpen.value = !userMenuOpen.value
+  if (userMenuOpen.value) adminOpen.value = false
+}
 
 function closeOnOutsideClick(event) {
   if (adminMenuRef.value && !adminMenuRef.value.contains(event.target)) {
     adminOpen.value = false
   }
+  if (userMenuRef.value && !userMenuRef.value.contains(event.target)) {
+    userMenuOpen.value = false
+  }
 }
 
 function closeOnEscape(event) {
-  if (event.key === 'Escape') adminOpen.value = false
+  if (event.key === 'Escape') {
+    adminOpen.value = false
+    userMenuOpen.value = false
+    mobileMenuOpen.value = false
+  }
 }
 
 onMounted(() => {
@@ -185,8 +311,9 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', closeOnEscape)
 })
 
-// Ferme le menu après chaque navigation
 watch(() => route.fullPath, () => {
   adminOpen.value = false
+  userMenuOpen.value = false
+  mobileMenuOpen.value = false
 })
 </script>

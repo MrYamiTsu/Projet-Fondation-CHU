@@ -9,7 +9,7 @@
         <!-- Message d'alerte si non connecté (harmonisé au thème du site) -->
         <div v-if="!authStore.isAuthenticated"
             class="max-w-xl mx-auto mt-10 bg-slate-900 border border-slate-800 text-slate-100 p-6 rounded-2xl shadow-sm flex items-center gap-4">
-            <div class="p-3 bg-slate-800 text-teal-400 rounded-xl">
+            <div class="p-3 bg-fchu-paisible text-fchu-espoir rounded-xl">
                 <i class="fa-solid fa-lock text-xl"></i>
             </div>
             <div>
@@ -31,20 +31,20 @@
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">Nom</label>
                     <input v-model="form.name" type="text" required
-                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all text-slate-800"
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-fchu-paisible/30 focus:border-fchu-paisible outline-none transition-all text-slate-800"
                         placeholder="Entrez le nom" />
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">Adresse e-mail</label>
                     <input v-model="form.email" type="email" required
-                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all text-slate-800"
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-fchu-paisible/30 focus:border-fchu-paisible outline-none transition-all text-slate-800"
                         placeholder="exemple@courriel.com" />
                 </div>
 
                 <div v-if="authStore.isAdmin" class="flex items-center gap-3 pt-2">
                     <input id="isAdmin" v-model="form.isAdmin" type="checkbox"
-                        class="w-5 h-5 text-teal-600 border-slate-300 rounded focus:ring-teal-500 cursor-pointer" />
+                        class="w-5 h-5 text-fchu-paisible border-slate-300 rounded focus:ring-fchu-paisible cursor-pointer" />
                     <label for="isAdmin" class="text-sm font-medium text-slate-700 cursor-pointer">
                         Accès administrateur
                     </label>
@@ -56,7 +56,7 @@
                         Annuler
                     </button>
                     <button type="submit" :disabled="isSubmitting"
-                        class="px-5 py-2.5 rounded-xl bg-[#0A1526] hover:bg-[#132238] text-white font-medium transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2">
+                        class="px-5 py-2.5 rounded-xl bg-fchu-paisible hover:bg-fchu-paisible-dark text-white font-medium transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2">
                         <i v-if="isSubmitting" class="fa-solid fa-spinner animate-spin"></i>
                         Enregistrer les modifications
                     </button>

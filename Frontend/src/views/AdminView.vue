@@ -2,30 +2,32 @@
   <div class="min-h-screen bg-slate-100/90 text-slate-800 flex flex-col font-sans">
     <!-- Barre de navigation Institutionnelle Admin -->
     <header
-      class="bg-white border-b border-slate-200/90 sticky top-0 z-40 shadow-[0_1px_3px_rgba(0,0,0,0.03)] backdrop-blur-md bg-white/95">
-      <!-- Fine ligne de signature institutionnelle en tête (sarcelle officiel du CHU) -->
-      <div class="h-[2px] bg-teal-700 w-full"></div>
+      class="bg-fchu-paisible border-b border-white/10 sticky top-0 z-40">
+      <div class="h-[3px] w-full bg-fchu-espoir"></div>
 
       <div class="max-w-[1700px] mx-auto px-4 lg:px-8 py-3 flex items-center justify-between gap-4">
-        <!-- Logo & Titre Admin -->
-        <router-link to="/" class="flex items-center gap-3.5 group shrink-0">
-          <div
-            class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs tracking-wider shadow-sm group-hover:bg-slate-800 transition-colors border border-slate-800">
-            CHU
+        <!-- Logo & Titre Admin (Version privilégiée : Logo Espoir sur fond Paisible) -->
+        <router-link to="/" class="flex items-center gap-4 group shrink-0">
+          <div class="py-1 pr-1 shrink-0">
+            <img
+              :src="logoEspoir"
+              alt="Fondation du CHU de Québec"
+              class="fchu-logo h-11 w-auto"
+            />
           </div>
 
-          <div class="flex flex-col">
+          <div class="flex flex-col border-l border-white/15 pl-4">
             <div class="flex items-center gap-2">
-              <span class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-none">
-                CHU de Québec
+              <span class="text-sm sm:text-base font-bold text-white tracking-tight leading-none">
+                Fondation du CHU de Québec
               </span>
               <span
-                class="inline-flex items-center text-[10px] font-bold text-teal-800 bg-teal-50 border border-teal-200/80 px-2 py-0.5 rounded tracking-wide">
+                class="inline-flex items-center text-[10px] font-bold text-fchu-espoir bg-fchu-espoir/15 border border-fchu-espoir/40 px-2 py-0.5 rounded tracking-wide">
                 Administration
               </span>
             </div>
-            <span class="text-xs text-slate-500 font-medium leading-none mt-1">
-              Université Laval &bull; <span class="text-slate-400">Panneau de gestion</span>
+            <span class="text-xs text-white/70 font-medium leading-none mt-1">
+              Panneau de gestion
             </span>
           </div>
         </router-link>
@@ -33,26 +35,26 @@
         <!-- Actions de navigation & Utilisateur connecté -->
         <div class="flex items-center gap-3 shrink-0">
           <router-link to="/"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100/80 hover:bg-slate-200/80 rounded-lg border border-slate-200 transition-colors">
-            <i class="fa-solid fa-arrow-left text-xs text-slate-500"></i>
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white/90 hover:text-white bg-white/10 hover:bg-white/20 rounded-lg border border-white/15 transition-colors">
+            <i class="fa-solid fa-arrow-left text-xs text-fchu-espoir"></i>
             <span class="hidden sm:inline">Portail public</span>
           </router-link>
 
-          <div v-if="authStore.currentUser" class="flex items-center gap-2.5 pl-3 border-l border-slate-200">
+          <div v-if="authStore.currentUser" class="flex items-center gap-2.5 pl-3 border-l border-white/15">
             <div
-              class="w-8 h-8 rounded-full bg-slate-900 text-teal-300 border border-slate-700 flex items-center justify-center font-bold text-xs shrink-0">
+              class="w-8 h-8 rounded-full bg-fchu-espoir/15 text-fchu-espoir border border-fchu-espoir/40 flex items-center justify-center font-bold text-xs shrink-0">
               {{ authStore.currentUser.name.charAt(0).toUpperCase() }}
             </div>
             <div class="text-left leading-tight hidden md:block">
-              <span class="block text-xs font-bold text-slate-900">
+              <span class="block text-xs font-bold text-white">
                 {{ authStore.currentUser.name }}
               </span>
-              <span class="block text-[10px] text-slate-500 mt-0.5">
+              <span class="block text-[10px] text-white/70 mt-0.5">
                 {{ authStore.currentUser.email }}
               </span>
             </div>
             <button @click="handleLogout"
-              class="text-xs text-slate-400 hover:text-red-600 p-1.5 rounded hover:bg-red-50 transition-colors cursor-pointer"
+              class="text-xs text-white/70 hover:text-fchu-espoir p-1.5 rounded hover:bg-white/10 transition-colors cursor-pointer"
               title="Déconnexion" aria-label="Déconnexion">
               <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
             </button>
@@ -95,8 +97,8 @@
 
         <div class="flex items-center gap-2.5">
           <button @click="router.push({ name: 'ajouter-emplacement' })"
-            class="px-4 py-2.5 bg-[#0a1526] hover:bg-[#132238] text-white font-bold text-xs rounded-xl transition-colors shadow-sm flex items-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-plus text-xs text-teal-400"></i>
+            class="px-4 py-2.5 bg-[#122D5A] hover:bg-[#0B1E3F] text-white font-bold text-xs rounded-xl transition-colors shadow-sm flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-plus text-xs text-fchu-espoir"></i>
             <span>Ajouter un emplacement</span>
           </button>
         </div>
@@ -156,7 +158,7 @@
         <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Potentiel philanthropique</span>
-            <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs">
+            <div class="w-8 h-8 rounded-lg bg-fchu-paisible-soft text-fchu-paisible flex items-center justify-center text-xs">
               <i class="fa-solid fa-chart-line"></i>
             </div>
           </div>
@@ -175,7 +177,7 @@
         <button @click="activeTab = 'plots'" :class="[
           'pb-3 text-xs font-bold transition-all border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
           activeTab === 'plots'
-            ? 'border-[#0a1526] text-[#0a1526]'
+            ? 'border-[#122D5A] text-[#122D5A]'
             : 'border-transparent text-slate-400 hover:text-slate-700',
         ]">
           <i class="fa-solid fa-list text-xs"></i>
@@ -184,7 +186,7 @@
         <button @click="activeTab = 'users'" :class="[
           'pb-3 text-xs font-bold transition-all border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
           activeTab === 'users'
-            ? 'border-[#0a1526] text-[#0a1526]'
+            ? 'border-[#122D5A] text-[#122D5A]'
             : 'border-transparent text-slate-400 hover:text-slate-700',
         ]">
           <i class="fa-solid fa-users text-xs"></i>
@@ -193,7 +195,7 @@
         <button @click="activeTab = 'etages'" :class="[
           'pb-3 text-xs font-bold transition-all border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
           activeTab === 'etages'
-            ? 'border-[#0a1526] text-[#0a1526]'
+            ? 'border-[#122D5A] text-[#122D5A]'
             : 'border-transparent text-slate-400 hover:text-slate-700',
         ]">
           <i class="fa-solid fa-map-location-dot text-xs"></i>
@@ -211,7 +213,7 @@
             <i
               class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
             <input v-model="searchQuery" type="text" placeholder="Rechercher par nom, secteur..."
-              class="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-teal-600 transition-colors" />
+              class="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-fchu-paisible transition-colors" />
             <button v-if="searchQuery" @click="searchQuery = ''"
               class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600">
               ✕
@@ -222,7 +224,7 @@
           <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
             <!-- Filtre Hôpital -->
             <select v-model="filterHospital"
-              class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none focus:border-teal-600 cursor-pointer">
+              class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none focus:border-fchu-paisible cursor-pointer">
               <option value="">Tous les hôpitaux</option>
               <option value="CHUL">CHUL (Univ. Laval)</option>
               <option value="HEJ">Hôpital de l'Enfant-Jésus (HEJ)</option>
@@ -234,7 +236,7 @@
 
             <!-- Filtre Statut -->
             <select v-model="filterStatus"
-              class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none focus:border-teal-600 cursor-pointer">
+              class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none focus:border-fchu-paisible cursor-pointer">
               <option value="">Tous les statuts</option>
               <option value="available">Disponibles uniquement</option>
               <option value="reserved">Réservés uniquement</option>
@@ -322,7 +324,7 @@
                         <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                       </router-link>
                       <button @click="openEditModal(plot)"
-                        class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-teal-50 text-slate-600 hover:text-teal-700 border border-slate-200 hover:border-teal-200 flex items-center justify-center transition-colors cursor-pointer"
+                        class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-fchu-paisible-soft text-slate-600 hover:text-fchu-paisible border border-slate-200 hover:border-fchu-paisible/30 flex items-center justify-center transition-colors cursor-pointer"
                         title="Modifier cet emplacement">
                         <i class="fa-solid fa-pen text-xs"></i>
                       </button>
@@ -356,8 +358,8 @@
             </p>
           </div>
           <button @click="isNewUserModalOpen = true"
-            class="px-3.5 py-2 bg-[#0a1526] hover:bg-[#132238] text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs">
-            <i class="fa-solid fa-user-plus text-xs text-teal-400"></i>
+            class="px-3.5 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs">
+            <i class="fa-solid fa-user-plus text-xs text-fchu-espoir"></i>
             <span>Inviter un utilisateur</span>
           </button>
         </div>
@@ -384,7 +386,7 @@
                     <div>
                       <span class="font-bold text-slate-900">{{ user.name }}</span>
                       <span v-if="authStore.currentUser?.email === user.email"
-                        class="ml-2 text-[10px] bg-teal-50 text-teal-700 border border-teal-200 px-1.5 py-0.5 rounded font-semibold">
+                        class="ml-2 text-[10px] bg-fchu-paisible-soft text-fchu-paisible border border-fchu-paisible/20 px-1.5 py-0.5 rounded font-semibold">
                         Votre session
                       </span>
                     </div>
@@ -395,7 +397,7 @@
                   <span :class="[
                     'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5',
                     user.admin
-                      ? 'bg-[#0a1526] text-teal-300'
+                      ? 'bg-[#122D5A] text-fchu-espoir'
                       : 'bg-slate-100 text-slate-600 border border-slate-200',
                   ]">
                     <i :class="user.admin ? 'fa-solid fa-shield-halved text-[9px]' : 'fa-solid fa-user text-[9px]'"></i>
@@ -430,7 +432,7 @@
         <!-- Sélecteur d'hôpital -->
         <div class="bg-white border border-slate-200/90 p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-[#002855] text-white flex items-center justify-center text-xs font-bold">
+            <div class="w-8 h-8 rounded-lg bg-[#122D5A] text-white flex items-center justify-center text-xs font-bold">
               <i class="fa-solid fa-hospital"></i>
             </div>
             <div>
@@ -452,7 +454,7 @@
               :class="[
                 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1.5',
                 selectedAdminHospitalCode === h.code
-                  ? 'bg-[#002855] text-white border-[#002855] shadow-xs'
+                  ? 'bg-[#122D5A] text-white border-[#122D5A] shadow-xs'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50',
               ]"
             >
@@ -485,7 +487,7 @@
               </div>
 
               <!-- Badge niveau -->
-              <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#002855]/90 text-white text-[10px] font-black tracking-wider">
+              <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#122D5A]/90 text-white text-[10px] font-black tracking-wider">
                 Niveau {{ etage.niveau }}
               </span>
 
@@ -509,7 +511,7 @@
                   {{ etage.description }}
                 </p>
                 <div class="flex items-center gap-2 mt-2 text-[11px] text-slate-500">
-                  <i class="fa-solid fa-location-dot text-[#002855]"></i>
+                  <i class="fa-solid fa-location-dot text-[#122D5A]"></i>
                   <span>{{ etage.pins?.length || 0 }} emplacement(s) positionné(s)</span>
                 </div>
               </div>
@@ -519,7 +521,7 @@
                 <button
                   type="button"
                   @click="openEtageModal(etage)"
-                  class="flex-1 px-3 py-2 bg-[#002855] hover:bg-[#001e40] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                  class="flex-1 px-3 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
                 >
                   <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
                   <span>{{ etage.image_url ? 'Changer le plan' : 'Téléverser un plan' }}</span>
@@ -620,7 +622,7 @@
                   Nom de l'espace *
                 </label>
                 <input v-model="plotForm.name" type="text" required placeholder="Ex: Hall Principal & Atrium"
-                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
               </div>
 
               <!-- Hôpital -->
@@ -629,7 +631,7 @@
                   Site hospitalier *
                 </label>
                 <select v-model="plotForm.hospital" required
-                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600">
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible">
                   <option value="CHUL">CHUL (Univ. Laval)</option>
                   <option value="HEJ">HEJ (Enfant-Jésus)</option>
                   <option value="HDQ">HDQ (Hôtel-Dieu)</option>
@@ -646,7 +648,7 @@
                 </label>
                 <input v-model="plotForm.sector" type="text" required
                   placeholder="Ex: Pédiatrie, Traumatologie, Urgence"
-                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
               </div>
 
               <!-- Prix / Valeur -->
@@ -656,7 +658,7 @@
                 </label>
                 <input v-model.number="plotForm.price" type="number" min="0" step="5000" required
                   placeholder="Ex: 250000"
-                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
               </div>
 
               <!-- Statut Disponibilité -->
@@ -665,7 +667,7 @@
                   Statut
                 </label>
                 <select v-model="plotForm.available"
-                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600">
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible">
                   <option :value="true">Disponible à l'attribution</option>
                   <option :value="false">Réservé / Attribué</option>
                 </select>
@@ -677,7 +679,7 @@
                   URL de l'image
                 </label>
                 <input v-model="plotForm.image" type="url" placeholder="https://images.unsplash.com/..."
-                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
               </div>
 
               <!-- Description -->
@@ -687,7 +689,7 @@
                 </label>
                 <textarea v-model="plotForm.description" rows="3"
                   placeholder="Description du lieu, visibilité offerte, flux de circulation..."
-                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600"></textarea>
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible"></textarea>
               </div>
             </div>
 
@@ -697,7 +699,7 @@
                 Annuler
               </button>
               <button type="submit"
-                class="px-5 py-2 bg-[#0a1526] hover:bg-[#132238] text-white font-bold text-xs rounded-xl transition-colors cursor-pointer">
+                class="px-5 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white font-bold text-xs rounded-xl transition-colors cursor-pointer">
                 Enregistrer les modifications
               </button>
             </div>
@@ -726,25 +728,25 @@
               Nom complet
             </label>
             <input v-model="newUserForm.name" type="text" required placeholder="Dr. Sophie Martin"
-              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">
               Courriel professionnel
             </label>
             <input v-model="newUserForm.email" type="email" required placeholder="sophie.martin@chudequebec.ca"
-              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">
               Mot de passe initial
             </label>
             <input v-model="newUserForm.password" type="password" required placeholder="••••••••"
-              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
           </div>
           <div class="flex items-center gap-2 pt-2">
             <input v-model="newUserForm.admin" id="isAdminCheckbox" type="checkbox"
-              class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+              class="rounded border-slate-300 text-fchu-paisible focus:ring-fchu-paisible" />
             <label for="isAdminCheckbox" class="text-xs text-slate-700 font-semibold cursor-pointer">
               Accorder les droits d'administrateur
             </label>
@@ -756,7 +758,7 @@
               Annuler
             </button>
             <button type="submit"
-              class="px-5 py-2 bg-[#0a1526] hover:bg-[#132238] text-white font-bold text-xs rounded-xl cursor-pointer transition-colors">
+              class="px-5 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white font-bold text-xs rounded-xl cursor-pointer transition-colors">
               Créer le compte
             </button>
           </div>
@@ -783,6 +785,7 @@ import { usePlotsStore } from '../stores/plots.js'
 import { useEtagesStore } from '../stores/etages.js'
 import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
+import logoEspoir from '../assets/brand/FCHUQC_logo-Espoir-144.png'
 
 const router = useRouter()
 const authStore = useAuthStore()

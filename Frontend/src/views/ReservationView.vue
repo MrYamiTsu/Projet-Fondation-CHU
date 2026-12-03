@@ -17,8 +17,8 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start max-w-6xl mx-auto">
-      <aside class="lg:sticky lg:top-8">
-        <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+      <aside class="lg:sticky lg:top-24">
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div class="aspect-4/3 bg-gray-50 relative flex items-center justify-center overflow-hidden">
             <img v-if="plot?.image" :src="plot.image" :alt="plot.name || 'Image de l\'emplacement'"
               class="w-full h-full object-cover" />
@@ -41,7 +41,7 @@
         </div>
       </aside>
 
-      <form class="w-full bg-white p-8 rounded-2xl shadow-lg border border-gray-100 space-y-6"
+      <form class="w-full bg-white p-5 sm:p-7 rounded-xl border border-slate-200 space-y-5"
         @submit.prevent="onSubmit">
         <div class="space-y-1">
           <h2 class="text-xl font-semibold text-gray-900">Aperçu d'un emplacement</h2>
@@ -89,8 +89,8 @@
         </div>
 
         <div>
-          <p class="text-lg text-gray-600">Prix de l'emplacement</p>
-          <p class="text-xl font-bold text-slate-900 font-mono">
+          <p class="text-sm text-slate-500">Prix de l'emplacement</p>
+          <p class="text-xl font-bold text-fchu-paisible">
             {{ plot?.formattedPrice || 'Prix indisponible' }}
           </p>
         </div>
@@ -116,7 +116,7 @@
         </div>
 
         <button type="submit" :disabled="formDisabled || !form.start || !form.end"
-          class="w-full text-white bg-[#0A1526] hover:bg-[#132238] disabled:opacity-50 font-medium rounded-lg text-sm px-5 py-2.5">
+          class="w-full text-white bg-fchu-paisible hover:bg-fchu-paisible-dark disabled:opacity-50 font-medium rounded-lg text-sm px-5 py-2.5 transition-colors cursor-pointer">
           {{ reservationStore.loading ? 'Enregistrement...' : 'Confirmer réservation' }}
         </button>
 

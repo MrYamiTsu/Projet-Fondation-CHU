@@ -103,7 +103,7 @@
                   type="button"
                   :disabled="isLoadingPeriods"
                   @click="askUpdateConfirmation(reservation)"
-                  class="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+                  class="rounded-lg bg-fchu-paisible px-4 py-2 text-sm text-white hover:bg-fchu-paisible-dark disabled:opacity-50 cursor-pointer"
                 >
                   Enregistrer
                 </button>
@@ -120,7 +120,7 @@
             <div v-else class="flex flex-wrap items-center justify-between gap-3">
               <RouterLink
                 :to="`/emplacement/${reservation.emplacement_id}`"
-                class="text-sm font-semibold text-blue-700 hover:text-blue-900"
+                class="text-sm font-semibold text-fchu-paisible hover:text-fchu-paisible-dark"
               >
                 Voir l'emplacement
               </RouterLink>
@@ -265,8 +265,8 @@ const dialogs = {
     confirm: 'Confirmer',
     busy: 'Modification...',
     icon: '✓',
-    iconColor: 'bg-blue-50 text-blue-700',
-    buttonColor: 'bg-blue-700 hover:bg-blue-800',
+    iconColor: 'bg-fchu-paisible-soft text-fchu-paisible',
+    buttonColor: 'bg-fchu-paisible hover:bg-fchu-paisible-dark',
     success: 'Les dates de votre réservation ont bien été modifiées.',
   },
 }

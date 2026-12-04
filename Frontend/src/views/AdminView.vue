@@ -287,6 +287,11 @@
       </div>
 
       <!-- ONGLET 2: GESTION DES UTILISATEURS -->
+      <div class="relative w-full sm:w-72">
+        <input v-model="userSearch" type="text" placeholder="Rechercher par nom ou courriel..."
+          class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-600" />
+      </div>
+
       <div v-if="activeTab === 'users'" class="space-y-4">
         <div class="flex items-center justify-between">
           <div>
@@ -313,7 +318,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="user in authStore.users" :key="user.email" class="hover:bg-slate-50/70 transition-colors">
+              <tr v-for="user in filteredUsers" :key="user.email" class="hover:bg-slate-50/70 transition-colors">
                 <td class="py-3.5 px-4">
                   <div class="flex items-center gap-2.5">
                     <div
@@ -367,7 +372,8 @@
       <!-- ONGLET 3: GESTION DES PLANS D'ÉTAGES -->
       <div v-if="activeTab === 'etages'" class="space-y-6">
         <!-- Sélecteur d'hôpital -->
-        <div class="bg-white border border-slate-200/90 p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div
+          class="bg-white border border-slate-200/90 p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-[#002855] text-white flex items-center justify-center text-xs font-bold">
               <i class="fa-solid fa-hospital"></i>
@@ -383,18 +389,12 @@
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
-            <button
-              v-for="h in adminHospitals"
-              :key="h.code"
-              type="button"
-              @click="selectAdminHospital(h.code)"
-              :class="[
-                'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1.5',
-                selectedAdminHospitalCode === h.code
-                  ? 'bg-[#002855] text-white border-[#002855] shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50',
-              ]"
-            >
+            <button v-for="h in adminHospitals" :key="h.code" type="button" @click="selectAdminHospital(h.code)" :class="[
+              'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1.5',
+              selectedAdminHospitalCode === h.code
+                ? 'bg-[#002855] text-white border-[#002855] shadow-xs'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50',
+            ]">
               <span>{{ h.code }}</span>
               <span class="text-[10px] font-medium opacity-80">&bull; {{ h.shortName }}</span>
             </button>
@@ -403,20 +403,13 @@
 
         <!-- Grille des étages de l'hôpital -->
         <div v-if="adminEtages.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div
-            v-for="etage in adminEtages"
-            :key="etage.id"
-            class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow"
-          >
+          <div v-for="etage in adminEtages" :key="etage.id"
+            class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
             <!-- Aperçu de l'image -->
-            <div class="relative h-44 bg-slate-100 flex items-center justify-center border-b border-slate-100 p-2 overflow-hidden">
-              <img
-                v-if="etage.image_url"
-                :src="etage.image_url"
-                :alt="etage.nom"
-                class="w-full h-full object-contain"
-                loading="lazy"
-              />
+            <div
+              class="relative h-44 bg-slate-100 flex items-center justify-center border-b border-slate-100 p-2 overflow-hidden">
+              <img v-if="etage.image_url" :src="etage.image_url" :alt="etage.nom" class="w-full h-full object-contain"
+                loading="lazy" />
               <div v-else class="text-center p-4 space-y-1">
                 <i class="fa-solid fa-image text-slate-300 text-3xl"></i>
                 <p class="text-xs font-semibold text-slate-500">Aucun plan configuré</p>
@@ -424,15 +417,14 @@
               </div>
 
               <!-- Badge niveau -->
-              <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#002855]/90 text-white text-[10px] font-black tracking-wider">
+              <span
+                class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#002855]/90 text-white text-[10px] font-black tracking-wider">
                 Niveau {{ etage.niveau }}
               </span>
 
               <!-- Badge Cloudinary si présent -->
-              <span
-                v-if="etage.image_url"
-                class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-2xs"
-              >
+              <span v-if="etage.image_url"
+                class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-2xs">
                 <i class="fa-solid fa-cloud-arrow-up text-[9px]"></i>
                 <span>En ligne</span>
               </span>
@@ -455,11 +447,8 @@
 
               <!-- Bouton d'action -->
               <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  @click="openEtageModal(etage)"
-                  class="flex-1 px-3 py-2 bg-[#002855] hover:bg-[#001e40] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
-                >
+                <button type="button" @click="openEtageModal(etage)"
+                  class="flex-1 px-3 py-2 bg-[#002855] hover:bg-[#001e40] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs">
                   <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
                   <span>{{ etage.image_url ? 'Changer le plan' : 'Téléverser un plan' }}</span>
                 </button>
@@ -475,20 +464,12 @@
       </div>
     </main>
 
-    <ConfirmDeleteModal
-      :is-open="plotToDelete !== null"
-      title="Supprimer cet emplacement ?"
-      :item-name="plotToDelete?.name || ''"
-      :item-details="plotToDeleteDetails"
-      :consequences="[
+    <ConfirmDeleteModal :is-open="plotToDelete !== null" title="Supprimer cet emplacement ?"
+      :item-name="plotToDelete?.name || ''" :item-details="plotToDeleteDetails" :consequences="[
         'L’emplacement disparaîtra du catalogue public et de l’administration.',
         'Son repère sur le plan d’étage sera retiré.',
         'Ses réservations annulées seront effacées de l’historique.',
-      ]"
-      :on-confirm="deleteSelectedPlot"
-      @deleted="onPlotDeleted"
-      @close="plotToDelete = null"
-    />
+      ]" :on-confirm="deleteSelectedPlot" @deleted="onPlotDeleted" @close="plotToDelete = null" />
 
     <!-- MODAL AJOUT (TEMPLATE) / MODIFICATION D'EMPLACEMENT -->
     <div v-if="isPlotModalOpen"
@@ -762,13 +743,8 @@
     </div>
 
     <!-- MODAL MODIFICATION DU PLAN D'ÉTAGE -->
-    <EtageImageModal
-      :is-open="isEtageModalOpen"
-      :etage="selectedEtageForModal"
-      :hospital-name="selectedAdminHospitalCode"
-      @close="isEtageModalOpen = false"
-      @updated="handleEtageUpdated"
-    />
+    <EtageImageModal :is-open="isEtageModalOpen" :etage="selectedEtageForModal"
+      :hospital-name="selectedAdminHospitalCode" @close="isEtageModalOpen = false" @updated="handleEtageUpdated" />
   </div>
 </template>
 
@@ -824,9 +800,11 @@ function handleEtageUpdated() {
 onMounted(() => {
   if (!authStore.isAdmin) {
     router.replace({ path: '/', query: { reason: 'admin_forbidden' } })
+    return
   }
   plotsStore.getPlots()
   selectAdminHospital('CHUL')
+  authStore.fetchUsers()
 })
 
 const activeTab = ref('plots')
@@ -1033,4 +1011,17 @@ function createNewUser() {
     showToast(res.message, 'error')
   }
 }
+
+const userSearch = ref('')
+
+const filteredUsers = computed(() => {
+  const query = userSearch.value.trim().toLowerCase()
+  if (!query) return authStore.users || []
+
+  return (authStore.users || []).filter((user) => {
+    const nameMatch = user.name?.toLowerCase().includes(query)
+    const emailMatch = user.email?.toLowerCase().includes(query)
+    return nameMatch || emailMatch
+  })
+})
 </script>

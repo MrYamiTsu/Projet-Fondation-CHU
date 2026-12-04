@@ -5,7 +5,8 @@ import {
   createUser,
   deleteUser as deleteUserRepository,
   findUserByEmail,
-  updateProfile as updateProfileRepository
+  updateProfile as updateProfileRepository,
+  getUsers
 } from '../../src/models/auth.mjs';
 import * as AuthController from '../../src/controllers/auth.controller.mjs';
 
@@ -13,7 +14,8 @@ vi.mock('../../src/models/auth.mjs', () => ({
   findUserByEmail: vi.fn(),
   createUser: vi.fn(),
   updateProfile: vi.fn(),
-  deleteUser: vi.fn()
+  deleteUser: vi.fn(),
+  getUsers: vi.fn()
 }));
 
 vi.mock('bcrypt', () => ({
@@ -619,6 +621,90 @@ describe('auth.controller', () => {
       });
 
       it('transmet l’erreur du modèle à next', () => {
+        expect(next.mock.lastCall?.[0]).toBe(erreurConnexion);
+      });
+
+      it('laisse le middleware d’erreur envoyer la réponse', () => {
+        expect(reponse.json).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('getUsers', () => {
+    const listeUtilisateurs = [
+      { id: 1, prenom: 'Jean', nom: 'Dupont', email: 'jean.dupont@example.com', role: 'admin' },
+      { id: 2, prenom: 'Marie', nom: 'Tremblay', email: 'marie.tremblay@example.com', role: 'user' }
+    ];
+
+    beforeEach(() => {
+      requete = {
+        originalUrl: '/auth/users',
+        method: 'GET'
+      };
+    });
+
+    describe('quand la récupération réussit', () => {
+      beforeEach(async () => {
+        getUsersService.mockResolvedValue(listeUtilisateurs);
+
+        await AuthController.getUsers(requete, reponse, next);
+      });
+
+      it('envoie le statut HTTP 200', () => {
+        expect(reponse.status).toHaveBeenCalledWith(200);
+      });
+
+      it('indique le succès dans le corps de la réponse', () => {
+        expect(reponse.json.mock.lastCall?.[0]?.success).toBe(true);
+      });
+
+      it('indique le code 200 dans le corps de la réponse', () => {
+        expect(reponse.json.mock.lastCall?.[0]?.statusCode).toBe(200);
+      });
+
+      it('retourne la liste des utilisateurs', () => {
+        expect(reponse.json.mock.lastCall?.[0]?.data).toStrictEqual({ users: listeUtilisateurs });
+      });
+
+      it('termine la requête sans appeler next', () => {
+        expect(next).not.toHaveBeenCalled();
+      });
+
+      it('appelle le service de récupération des utilisateurs', () => {
+        expect(getUsersService).toHaveBeenCalledOnce();
+      });
+    });
+
+    describe('quand aucun utilisateur n’existe', () => {
+      beforeEach(async () => {
+        getUsersService.mockResolvedValue([]);
+
+        await AuthController.getUsers(requete, reponse, next);
+      });
+
+      it('envoie le statut HTTP 200', () => {
+        expect(reponse.status).toHaveBeenCalledWith(200);
+      });
+
+      it('retourne un tableau vide', () => {
+        expect(reponse.json.mock.lastCall?.[0]?.data).toStrictEqual({ users: [] });
+      });
+
+      it('termine la requête sans appeler next', () => {
+        expect(next).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('quand le service échoue', () => {
+      const erreurConnexion = new Error('Base de données indisponible');
+
+      beforeEach(async () => {
+        getUsersService.mockRejectedValue(erreurConnexion);
+
+        await AuthController.getUsers(requete, reponse, next);
+      });
+
+      it('transmet l’erreur du service à next', () => {
         expect(next.mock.lastCall?.[0]).toBe(erreurConnexion);
       });
 

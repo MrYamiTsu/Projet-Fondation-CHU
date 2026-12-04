@@ -6,7 +6,7 @@ import {
   deleteUser as deleteUserRepository,
   findUserByEmail,
   updateProfile as updateProfileRepository,
-  getUsers
+  getUsers getUsersService
 } from '../../src/models/auth.mjs';
 import * as AuthController from '../../src/controllers/auth.controller.mjs';
 

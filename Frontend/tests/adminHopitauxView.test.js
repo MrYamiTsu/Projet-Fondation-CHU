@@ -5,6 +5,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AdminHopitauxView from '../src/views/AdminHopitauxView.vue'
 import { useHopitauxStore } from '../src/stores/hopitaux.js'
+import { useAuthStore } from '../src/stores/auth.js'
 
 let store
 
@@ -74,6 +75,55 @@ describe('AdminHopitauxView', () => {
     await flushPromises()
 
     expect(wrapper.find('#hopital-acronyme').element.value).toBe('HX')
+  })
+
+  it('n’affiche aucune erreur de champ avant la première soumission', async () => {
+    const wrapper = await monter()
+
+    await wrapper.find('#hopital-acronyme').setValue('')
+
+    expect(wrapper.find('#hopital-acronyme').attributes('aria-invalid')).toBe('false')
+  })
+
+  it('retire l’erreur d’un champ dès qu’il est corrigé, sans toucher aux autres', async () => {
+    const wrapper = await monter()
+    await wrapper.find('form').trigger('submit')
+
+    await wrapper.find('#hopital-acronyme').setValue('HX')
+
+    expect(wrapper.find('#hopital-acronyme').attributes('aria-invalid')).toBe('false')
+    expect(wrapper.find('#hopital-acronyme-erreur').exists()).toBe(false)
+    expect(wrapper.find('#hopital-nom').attributes('aria-invalid')).toBe('true')
+  })
+
+  it('garde l’erreur d’un champ tant qu’il reste invalide', async () => {
+    const wrapper = await monter()
+    await wrapper.find('form').trigger('submit')
+
+    await wrapper.find('#hopital-acronyme').setValue('A'.repeat(51))
+
+    expect(wrapper.find('#hopital-acronyme').attributes('aria-invalid')).toBe('true')
+  })
+
+  it('ouvre la fenêtre de connexion quand la session a expiré', async () => {
+    const auth = useAuthStore()
+    const ouvrir = vi.spyOn(auth, 'openLogin')
+    const wrapper = await monter()
+    store.erreurAjout = 'Votre session a expiré.'
+    store.reconnexionRequise = true
+    await flushPromises()
+
+    await wrapper.find('[role="alert"] button').trigger('click')
+
+    expect(ouvrir).toHaveBeenCalledOnce()
+  })
+
+  it('ne propose pas de se reconnecter pour une autre erreur d’ajout', async () => {
+    const wrapper = await monter()
+    store.erreurAjout = 'Acronyme déjà pris'
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"] button').exists()).toBe(false)
   })
 
   it('charge les emplacements de l’hôpital cliqué', async () => {

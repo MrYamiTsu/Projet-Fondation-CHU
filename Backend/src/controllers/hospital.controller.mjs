@@ -38,6 +38,16 @@ export async function getHospitalEmplacements(req, res, next) {
   }
 }
 
+export async function locateAddress(req, res, next) {
+  try {
+    const localisation = await hopitalService.locateAddress(req.body);
+
+    return envoyerSucces(req, res, 200, 'Adresse localisée avec succès', { localisation });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
 export async function addHospital(req, res, next) {
   try {
     const hopital = await hopitalService.addHospital(req.body);

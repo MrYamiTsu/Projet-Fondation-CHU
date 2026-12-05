@@ -4,13 +4,37 @@ import {
   findAllHospitals,
   findHospitalEmplacements,
   createHospital,
-  updateHospital,
-  deleteHospital
+  updateHospital
 } from "../models/hopital.mjs";
+
+// Longueurs à garder synchronisées avec la table hopital et api/hopitaux.js.
+const LONGUEUR_MAX_ACRONYME = 50;
+const LONGUEUR_MAX_NOM = 255;
+
+function erreurDonneesHopital(acronyme, nom) {
+  if (
+    typeof acronyme !== "string" ||
+    acronyme.trim() === "" ||
+    typeof nom !== "string" ||
+    nom.trim() === ""
+  ) {
+    return "Le nom et l'acronyme sont obligatoires";
+  }
+
+  if (acronyme.trim().length > LONGUEUR_MAX_ACRONYME) {
+    return `L'acronyme ne doit pas dépasser ${LONGUEUR_MAX_ACRONYME} caractères`;
+  }
+
+  if (nom.trim().length > LONGUEUR_MAX_NOM) {
+    return `Le nom ne doit pas dépasser ${LONGUEUR_MAX_NOM} caractères`;
+  }
+
+  return null;
+}
 
 
 export async function getHospitalById(req, res, next) {
-  const id = req.query.id;
+  const { id } = req.params;
 
   if (
     id == null ||
@@ -118,14 +142,10 @@ export async function getHospitalEmplacements(req, res, next) {
 
 export async function addHospital(req, res, next) {
   const { acronyme, nom } = req.body ?? {};
+  const messageErreur = erreurDonneesHopital(acronyme, nom);
 
-  if (
-    typeof acronyme !== "string" ||
-    acronyme.trim() === "" ||
-    typeof nom !== "string" ||
-    nom.trim() === ""
-  ) {
-    const erreur = new Error("Le nom et l'acronyme sont obligatoires");
+  if (messageErreur) {
+    const erreur = new Error(messageErreur);
     erreur.status = 400;
     return next(erreur);
   }
@@ -167,13 +187,10 @@ export async function modifyHospital(req, res, next) {
     return next(erreur);
   }
 
-  if (
-    typeof acronyme !== "string" ||
-    acronyme.trim() === "" ||
-    typeof nom !== "string" ||
-    nom.trim() === ""
-  ) {
-    const erreur = new Error("Le nom et l'acronyme sont obligatoires");
+  const messageErreur = erreurDonneesHopital(acronyme, nom);
+
+  if (messageErreur) {
+    const erreur = new Error(messageErreur);
     erreur.status = 400;
     return next(erreur);
   }

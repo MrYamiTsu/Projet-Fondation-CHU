@@ -1,5 +1,6 @@
 
 import pool from '../db.mjs';
+import { SELECT_EMPLACEMENT } from './emplacement.mjs';
 
 export async function findHospitalById(id) {
   const request = `
@@ -29,10 +30,9 @@ export async function findAllHospitals() {
 
 export async function findHospitalEmplacements(id) {
   const request = `
-    SELECT emplacement.*
-    FROM emplacement
-    WHERE composante_id = $1
-    ORDER BY id
+    ${SELECT_EMPLACEMENT}
+    WHERE emplacement.composante_id = $1
+    ORDER BY emplacement.id
   `;
 
   const result = await pool.query(request, [id]);
@@ -43,7 +43,7 @@ export async function findHospitalEmplacements(id) {
 
 export async function createHospital(acronyme, nom) {
   const request = `
-    INSERT INTO hospital (acronyme, nom)
+    INSERT INTO hopital (acronyme, nom)
     VALUES ($1, $2)
     RETURNING *
   `;
@@ -56,7 +56,7 @@ export async function createHospital(acronyme, nom) {
 
 export async function updateHospital(id, acronyme, nom) {
   const request = `
-    UPDATE hospital
+    UPDATE hopital
     SET acronyme = $1,
         nom = $2
     WHERE id = $3

@@ -201,4 +201,32 @@ describe('MapComponent (Map.vue)', () => {
 
     expect(() => wrapper2.unmount()).not.toThrow()
   })
+
+  it('ne place que les hôpitaux ayant des coordonnées et échappe le texte des marqueurs', async () => {
+    const wrapper = mount(MapComponent, {
+      attachTo: document.body,
+      props: {
+        hospitals: [
+          { ...hospitals[0] },
+          { code: '<b>HX</b>', name: 'Sans position', lat: null, lng: null, icon: 'fa-solid fa-hospital', image: '' },
+        ],
+        activeHospital: '',
+      },
+    })
+
+    const marqueurs = wrapper.element.querySelectorAll('.custom-hospital-marker')
+    expect(marqueurs).toHaveLength(1)
+    expect(wrapper.element.querySelector('.leaflet-marker-pane b')).toBeNull()
+    expect(wrapper.findAll('button img')).toHaveLength(1)
+
+    await wrapper.setProps({
+      hospitals: [{ ...hospitals[0] }, { code: '<b>HY</b>', name: 'Nouveau', lat: 46.8, lng: -71.2, icon: '', image: '' }],
+    })
+
+    expect(wrapper.element.querySelectorAll('.custom-hospital-marker')).toHaveLength(2)
+    expect(wrapper.element.querySelector('.leaflet-marker-pane b')).toBeNull()
+    expect(wrapper.element.querySelector('.leaflet-marker-pane').textContent).toContain('<b>HY</b>')
+
+    wrapper.unmount()
+  })
 })

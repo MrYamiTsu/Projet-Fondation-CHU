@@ -74,8 +74,10 @@ import Valuation from '../components/Valuation.vue'
 import PlotList from '../components/PlotList.vue'
 import PlotFilters from '../components/PlotFilter.vue'
 
-import { hospitals, hospitalPins } from '../data/mockData.js'
+import { hospitalPins } from '../data/mockData.js'
+import { hopitauxPourCarte } from '../utils/hopitauxCarte.js'
 import { useAuthStore } from '../stores/auth.js'
+import { useHopitauxStore } from '../stores/hopitaux.js'
 import { usePlotsStore } from '../stores/plots.js'
 import { useReservationStore } from '../stores/reservations.js'
 
@@ -84,6 +86,9 @@ const route = useRoute()
 const authStore = useAuthStore()
 const plotsStore = usePlotsStore()
 const reservationStore = useReservationStore()
+const hopitauxStore = useHopitauxStore()
+
+const hospitals = computed(() => hopitauxPourCarte(hopitauxStore.hopitaux, Boolean(hopitauxStore.erreur)))
 
 const accessAlert = ref(null)
 
@@ -227,6 +232,7 @@ function scrollToTarget(isInstant = false) {
 onMounted(() => {
   checkRouteAlerts()
   plotsStore.getPlots()
+  hopitauxStore.fetchHopitaux()
   reservationStore.getAllConfirmedReservations()
   scrollToTarget(true)
 })

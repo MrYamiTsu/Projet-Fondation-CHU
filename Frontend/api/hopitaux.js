@@ -9,6 +9,8 @@ import {
   requireAdmin,
 } from './_http.js';
 import { SELECT_EMPLACEMENT } from './_emplacements.js';
+import { geocoderAdresse } from './_geocodage.js';
+import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from './_adresseHopital.js';
 
 // Longueurs à garder synchronisées avec la table hopital et le contrôleur Express.
 const LONGUEUR_MAX_ACRONYME = 50;
@@ -31,6 +33,38 @@ function donneesHopital(body) {
   }
 
   return [acronyme.trim(), nom.trim()];
+}
+
+function adresseActuelle(hopital) {
+  return Object.fromEntries(CHAMPS_ADRESSE.map((champ) => [champ, hopital[champ] ?? null]));
+}
+
+function champsRecus(body) {
+  return Object.fromEntries(
+    CHAMPS_ADRESSE.filter((champ) => body[champ] !== undefined).map((champ) => [champ, body[champ]]),
+  );
+}
+
+function memeAdresse(adresse, autre) {
+  return CHAMPS_ADRESSE.every((champ) => adresse[champ] === autre[champ]);
+}
+
+async function localiser(adresse, coordonnees) {
+  const { latitude, longitude } = coordonnees ?? (await geocoderAdresse(adresse));
+  return [...CHAMPS_ADRESSE.map((champ) => adresse[champ]), latitude, longitude];
+}
+
+async function localisationModifiee(hopital, body) {
+  const actuelle = adresseActuelle(hopital);
+  const recue = champsRecus(body);
+  const adresse = Object.keys(recue).length === 0 ? actuelle : validerAdresse({ ...actuelle, ...recue });
+  const coordonnees = validerCoordonnees(body);
+  const dejaPlace = hopital.latitude != null && hopital.longitude != null;
+
+  if (!coordonnees && memeAdresse(adresse, actuelle) && (dejaPlace || !adresse.adresse)) {
+    return localiser(adresse, { latitude: hopital.latitude, longitude: hopital.longitude });
+  }
+  return localiser(adresse, coordonnees);
 }
 
 function toDuplicateError(err, acronyme) {
@@ -84,13 +118,21 @@ async function listerEmplacements(req, res, idBrut) {
   });
 }
 
+async function localiserAdresse(req, res) {
+  requireAdmin(req);
+  const localisation = await geocoderAdresse(validerAdresse(req.body));
+  return sendSuccess(req, res, 200, 'Adresse localisée avec succès', { localisation });
+}
+
 async function creer(req, res) {
   requireAdmin(req);
   const [acronyme, nom] = donneesHopital(req.body);
+  const localisation = await localiser(validerAdresse(req.body), validerCoordonnees(req.body));
   const { rows } = await ecrireHopital(
     acronyme,
-    'INSERT INTO hopital (acronyme, nom) VALUES ($1, $2) RETURNING *',
-    [acronyme, nom],
+    `INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [acronyme, nom, ...localisation],
   );
   return sendSuccess(req, res, 201, 'Hôpital créé avec succès', { hopital: rows[0] });
 }
@@ -99,10 +141,17 @@ async function modifier(req, res, idBrut) {
   requireAdmin(req);
   const id = parseId(idBrut, "Identifiant d'hôpital invalide");
   const [acronyme, nom] = donneesHopital(req.body);
+  const hopitalActuel = await hopitalParId(id);
+  if (!hopitalActuel) {
+    throw new HttpError(404, 'Hôpital introuvable');
+  }
+
+  const localisation = await localisationModifiee(hopitalActuel, req.body);
   const { rows } = await ecrireHopital(
     acronyme,
-    'UPDATE hopital SET acronyme = $1, nom = $2 WHERE id = $3 RETURNING *',
-    [acronyme, nom, id],
+    `UPDATE hopital SET acronyme = $1, nom = $2, adresse = $3, ville = $4, province = $5, code_postal = $6,
+     latitude = $7, longitude = $8 WHERE id = $9 RETURNING *`,
+    [acronyme, nom, ...localisation, id],
   );
   if (!rows[0]) {
     throw new HttpError(404, 'Hôpital introuvable');
@@ -125,8 +174,9 @@ export default async function handler(req, res) {
     const [id, sousRessource, ...reste] = segments;
 
     if (req.method === 'POST') {
-      if (segments.length > 0) throw new HttpError(404, 'Route introuvable');
-      return await creer(req, res);
+      if (segments.length === 0) return await creer(req, res);
+      if (segments.length === 1 && id === 'geocodage') return await localiserAdresse(req, res);
+      throw new HttpError(404, 'Route introuvable');
     }
     if (req.method === 'PUT') {
       if (segments.length !== 1) throw new HttpError(404, 'Route introuvable');

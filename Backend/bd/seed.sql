@@ -8,11 +8,11 @@ TRUNCATE Reservation, Utilisateur, Achalandage, Sommaire, Emplacement, FL, FF, H
 RESTART IDENTITY CASCADE;
 
 -- 1. Hopital
-INSERT INTO Hopital (acronyme, nom, adresse, latitude, longitude) VALUES
-('CHUL', 'Centre hospitalier de l''Université Laval', '2705 Boulevard Laurier, Québec',         46.7725, -71.2785),
-('NCH',  'Nouveau complexe hospitalier',              '1825 Boulevard Henri-Bourassa, Québec', 46.837,  -71.229),
-('HSFA', 'Hôpital Saint-François d''Assise',          '10 Rue de l''Espinay, Québec',          46.8322, -71.2372),
-('HSS',  'Hôpital du Saint-Sacrement',                '1050 Chemin Sainte-Foy, Québec',        46.7972, -71.2547);
+INSERT INTO Hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude) VALUES
+('CHUL', 'Centre hospitalier de l''Université Laval', '2705 Boulevard Laurier',         'Québec', 'QC', 'G1V 4G2', 46.76788, -71.28234),
+('NCH',  'Nouveau complexe hospitalier',              '1825 Boulevard Henri-Bourassa', 'Québec', 'QC', 'G1J 0H4', 46.83613, -71.22704),
+('HSFA', 'Hôpital Saint-François d''Assise',          '10 Rue de l''Espinay',          'Québec', 'QC', 'G1L 3L5', 46.82751, -71.23669),
+('HSS',  'Hôpital du Saint-Sacrement',                '1050 Chemin Sainte-Foy',        'Québec', 'QC', 'G1S 4L8', 46.79902, -71.24657);
 
 -- 2. FL (Facteur de localisation)
 INSERT INTO FL (fl, type_lieu) VALUES

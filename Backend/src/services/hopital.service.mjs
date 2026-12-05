@@ -5,6 +5,8 @@ import {
   createHospital,
   updateHospital,
 } from '../models/hopital.mjs';
+import { geocoderAdresse } from '../utils/geocodage.mjs';
+import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from '../utils/adresseHopital.mjs';
 
 // Longueurs à garder synchronisées avec la table hopital et api/hopitaux.js.
 const LONGUEUR_MAX_ACRONYME = 50;
@@ -47,6 +49,39 @@ function validateDonnees(donnees) {
   return { acronyme: acronyme.trim(), nom: nom.trim() };
 }
 
+function adresseActuelle(hopital) {
+  return Object.fromEntries(CHAMPS_ADRESSE.map((champ) => [champ, hopital[champ] ?? null]));
+}
+
+function champsRecus(donnees) {
+  return Object.fromEntries(
+    CHAMPS_ADRESSE.filter((champ) => donnees[champ] !== undefined).map((champ) => [champ, donnees[champ]]),
+  );
+}
+
+function memeAdresse(adresse, autre) {
+  return CHAMPS_ADRESSE.every((champ) => adresse[champ] === autre[champ]);
+}
+
+async function localiser(adresse, coordonnees) {
+  const { latitude, longitude } = coordonnees ?? (await geocoderAdresse(adresse));
+  return { ...adresse, latitude, longitude };
+}
+
+async function localisationModifiee(hopital, donnees) {
+  const actuelle = adresseActuelle(hopital);
+  const recue = champsRecus(donnees);
+  const adresse = Object.keys(recue).length === 0 ? actuelle : validerAdresse({ ...actuelle, ...recue });
+  const coordonnees = validerCoordonnees(donnees);
+  const dejaPlace = hopital.latitude != null && hopital.longitude != null;
+
+  if (!coordonnees && memeAdresse(adresse, actuelle) && (dejaPlace || !adresse.adresse)) {
+    return { ...adresse, latitude: hopital.latitude, longitude: hopital.longitude };
+  }
+
+  return localiser(adresse, coordonnees);
+}
+
 function toDuplicateError(erreur, acronyme) {
   if (erreur.code === UNIQUE_VIOLATION && erreur.constraint === INDEX_ACRONYME_UNIQUE) {
     return createError(`Un hôpital avec l'acronyme « ${acronyme} » existe déjà`, 409);
@@ -81,11 +116,16 @@ export async function getHospitalEmplacements(id) {
   return { hopital, emplacements };
 }
 
+export async function locateAddress(donnees) {
+  return geocoderAdresse(validerAdresse(donnees));
+}
+
 export async function addHospital(donnees) {
   const { acronyme, nom } = validateDonnees(donnees);
+  const localisation = await localiser(validerAdresse(donnees), validerCoordonnees(donnees));
 
   try {
-    return await createHospital(acronyme, nom);
+    return await createHospital({ acronyme, nom, ...localisation });
   } catch (erreur) {
     throw toDuplicateError(erreur, acronyme);
   }
@@ -94,11 +134,17 @@ export async function addHospital(donnees) {
 export async function modifyHospital(id, donnees) {
   const idValide = validateId(id, "Identifiant d'hôpital invalide");
   const { acronyme, nom } = validateDonnees(donnees);
+  const hopitalActuel = await findHospitalById(idValide);
 
+  if (!hopitalActuel) {
+    throw createError('Hôpital introuvable', 404);
+  }
+
+  const localisation = await localisationModifiee(hopitalActuel, donnees);
   let hopital;
 
   try {
-    hopital = await updateHospital(idValide, acronyme, nom);
+    hopital = await updateHospital(idValide, { acronyme, nom, ...localisation });
   } catch (erreur) {
     throw toDuplicateError(erreur, acronyme);
   }

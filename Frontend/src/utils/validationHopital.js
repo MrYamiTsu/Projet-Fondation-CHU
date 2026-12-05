@@ -1,6 +1,13 @@
+import { PROVINCES, lireCoordonnee, normaliserCodePostal } from './adresseHopital.js'
+
 // Longueurs à garder synchronisées avec la table hopital et la validation côté serveur.
 export const LONGUEUR_MAX_ACRONYME = 50
 export const LONGUEUR_MAX_NOM = 255
+export const LONGUEUR_MAX_ADRESSE = 255
+export const LONGUEUR_MAX_VILLE = 100
+
+const CODES_PROVINCES = new Set(PROVINCES.map((province) => province.code))
+const FORMAT_CODE_POSTAL = /^[A-Z]\d[A-Z] \d[A-Z]\d$/
 
 function erreurChamp(valeur, libelle, longueurMax) {
   const texte = String(valeur ?? '').trim()
@@ -9,12 +16,49 @@ function erreurChamp(valeur, libelle, longueurMax) {
   return null
 }
 
-export function validerHopital({ acronyme, nom }) {
-  const erreurs = {}
-  const erreurAcronyme = erreurChamp(acronyme, 'L’acronyme', LONGUEUR_MAX_ACRONYME)
-  const erreurNom = erreurChamp(nom, 'Le nom', LONGUEUR_MAX_NOM)
+function erreurCodePostal(codePostal) {
+  const normalise = normaliserCodePostal(codePostal)
+  if (normalise === '' || FORMAT_CODE_POSTAL.test(normalise)) return null
+  return 'Entrez un code postal au format A1A 1A1, ou laissez le champ vide.'
+}
 
-  if (erreurAcronyme) erreurs.acronyme = erreurAcronyme
-  if (erreurNom) erreurs.nom = erreurNom
-  return erreurs
+function erreurCoordonnee(valeur, autre, limite, messages) {
+  const nombre = lireCoordonnee(valeur)
+  if (nombre === null) return lireCoordonnee(autre) === null ? null : messages.manquante
+  return Math.abs(nombre) <= limite ? null : messages.invalide
+}
+
+function sansChampsValides(erreurs) {
+  return Object.fromEntries(Object.entries(erreurs).filter(([, message]) => message))
+}
+
+export function validerAdresse({ adresse, ville, province, code_postal: codePostal }) {
+  return sansChampsValides({
+    adresse: erreurChamp(adresse, 'L’adresse', LONGUEUR_MAX_ADRESSE),
+    ville: erreurChamp(ville, 'La ville', LONGUEUR_MAX_VILLE),
+    province: CODES_PROVINCES.has(province) ? null : 'Choisissez une province ou un territoire.',
+    code_postal: erreurCodePostal(codePostal),
+  })
+}
+
+export function validerCoordonnees({ latitude, longitude }) {
+  return sansChampsValides({
+    latitude: erreurCoordonnee(latitude, longitude, 90, {
+      manquante: 'Entrez aussi la latitude, ou videz la longitude.',
+      invalide: 'Entrez une latitude entre -90 et 90, par exemple 46,8123.',
+    }),
+    longitude: erreurCoordonnee(longitude, latitude, 180, {
+      manquante: 'Entrez aussi la longitude, ou videz la latitude.',
+      invalide: 'Entrez une longitude entre -180 et 180, par exemple -71,2345.',
+    }),
+  })
+}
+
+export function validerHopital(formulaire) {
+  return sansChampsValides({
+    acronyme: erreurChamp(formulaire.acronyme, 'L’acronyme', LONGUEUR_MAX_ACRONYME),
+    nom: erreurChamp(formulaire.nom, 'Le nom', LONGUEUR_MAX_NOM),
+    ...validerAdresse(formulaire),
+    ...validerCoordonnees(formulaire),
+  })
 }

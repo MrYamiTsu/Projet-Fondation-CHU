@@ -183,6 +183,49 @@ Avec Docker :
 docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/002_hopital_acronyme_unique.sql'
 ```
 
+La migration `003` découpe l'adresse d'un hôpital en `adresse` (numéro et rue), `ville`, `province` (symbole de Postes Canada à 2 lettres) et `code_postal` (facultatif, format `A1A 1A1`). Les nouvelles colonnes sont facultatives : rien n'est supprimé. Seules les adresses de la forme « numéro et rue, Québec » (une seule virgule) et sans ville sont découpées (`ville` = `Québec`, `province` = `QC`) ; aucun code postal n'est inventé. Elle corrige aussi la position et le code postal de `CHUL`, `NCH`, `HSFA` et `HSS` avec les valeurs d'Adresses Québec, seulement si leurs coordonnées valent encore les valeurs approximatives d'origine et que leur code postal est vide.
+
+**Appliquer `003` avant de déployer le code qui l'utilise.** Sans ces colonnes, la liste des hôpitaux et la carte continuent de fonctionner, mais l'ajout et la modification d'un hôpital échouent (erreur 500). L'inverse est sans risque : l'ancien code ignore les nouvelles colonnes.
+
+Avant de l'appliquer :
+
+1. Créer une sauvegarde ou une branche Neon de la base.
+2. Voir quelles lignes seront découpées (`sera_decoupee` = `t`) ; celles à `f` garderont leur adresse telle quelle et devront être complétées depuis l'administration (ville et province obligatoires à la prochaine modification de l'adresse) :
+
+```bash
+# Bash
+psql "$DATABASE_URL" -c "select id, acronyme, adresse, adresse ~ '^[^,]+, Québec$' as sera_decoupee from hopital order by id;"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/003_hopital_adresse_structuree.sql
+psql "$DATABASE_URL" -c "select id, acronyme, adresse, ville, province, code_postal from hopital order by id;"
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -c "select id, acronyme, adresse, adresse ~ '^[^,]+, Québec$' as sera_decoupee from hopital order by id;"
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/003_hopital_adresse_structuree.sql
+psql $env:DATABASE_URL -c "select id, acronyme, adresse, ville, province, code_postal from hopital order by id;"
+```
+
+Avec Docker :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/003_hopital_adresse_structuree.sql'
+```
+
+Retour arrière (uniquement après avoir redéployé l'ancien code) : la ville est recollée à l'adresse, la province et le code postal sont perdus.
+
+```sql
+begin;
+update hopital set adresse = adresse || ', ' || ville where ville is not null and adresse is not null;
+alter table hopital
+   drop constraint if exists check_hopital_province,
+   drop constraint if exists check_hopital_code_postal,
+   drop column if exists code_postal,
+   drop column if exists province,
+   drop column if exists ville;
+commit;
+```
+
 ## Scripts npm
 
 Commandes à la racine :

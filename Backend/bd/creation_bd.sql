@@ -23,6 +23,8 @@ create table hopital (
    constraint check_hopital_coordonnees
       check ( ( latitude is null ) = ( longitude is null ) )
 );
+create unique index hopital_acronyme_unique_lower on
+   hopital ( lower(acronyme) );
 
 -- ------------------------------------------------------------
 -- 2. Table FL (Facteur de Localisation)

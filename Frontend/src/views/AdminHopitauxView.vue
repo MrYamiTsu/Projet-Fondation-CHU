@@ -2,12 +2,14 @@
 import { onMounted, reactive, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useHopitauxStore } from '../stores/hopitaux'
+import { useAuthStore } from '../stores/auth'
 import { useToastStore } from '../stores/toast'
 import { formatMontant } from '../composables/useCalculsEmplacement'
 import { validerHopital, LONGUEUR_MAX_ACRONYME, LONGUEUR_MAX_NOM } from '../utils/validationHopital'
 
 const store = useHopitauxStore()
 const toast = useToastStore()
+const auth = useAuthStore()
 const {
   hopitaux,
   chargement,
@@ -18,6 +20,7 @@ const {
   erreurEmplacements,
   envoiEnCours,
   erreurAjout,
+  reconnexionRequise,
 } = storeToRefs(store)
 
 const formulaire = reactive({ acronyme: '', nom: '' })
@@ -25,6 +28,16 @@ const erreursChamps = ref({})
 
 const afficher = (valeur) => (valeur == null || valeur === '' ? '—' : valeur)
 const afficherMontant = (valeur) => (valeur == null ? '—' : formatMontant.format(valeur))
+
+function revaliderChamp(champ) {
+  if (!erreursChamps.value[champ]) return
+
+  const erreursAJour = { ...erreursChamps.value }
+  const erreur = validerHopital(formulaire)[champ]
+  if (erreur) erreursAJour[champ] = erreur
+  else delete erreursAJour[champ]
+  erreursChamps.value = erreursAJour
+}
 
 async function ajouter() {
   erreursChamps.value = validerHopital(formulaire)
@@ -63,7 +76,9 @@ onMounted(() => {
             <p>{{ erreur }}</p>
             <button type="button" class="mt-2 underline" @click="store.fetchHopitaux">Réessayer</button>
           </div>
-          <p v-else-if="!hopitaux.length" class="mt-3 text-sm text-slate-600">Aucun hôpital enregistré.</p>
+          <p v-else-if="!hopitaux.length" class="mt-3 text-sm text-slate-600">
+            Aucun hôpital enregistré. Ajoutez-en un avec le formulaire ci-dessous.
+          </p>
           <ul v-else class="mt-3 space-y-2">
             <li v-for="hopital in hopitaux" :key="hopital.id">
               <button
@@ -100,6 +115,7 @@ onMounted(() => {
                 :maxlength="LONGUEUR_MAX_ACRONYME"
                 :aria-invalid="Boolean(erreursChamps.acronyme)"
                 :aria-describedby="erreursChamps.acronyme ? 'hopital-acronyme-erreur' : undefined"
+                @input="revaliderChamp('acronyme')"
               >
               <p v-if="erreursChamps.acronyme" id="hopital-acronyme-erreur" class="mt-1 text-sm text-red-700">
                 {{ erreursChamps.acronyme }}
@@ -116,6 +132,7 @@ onMounted(() => {
                 :maxlength="LONGUEUR_MAX_NOM"
                 :aria-invalid="Boolean(erreursChamps.nom)"
                 :aria-describedby="erreursChamps.nom ? 'hopital-nom-erreur' : undefined"
+                @input="revaliderChamp('nom')"
               >
               <p v-if="erreursChamps.nom" id="hopital-nom-erreur" class="mt-1 text-sm text-red-700">
                 {{ erreursChamps.nom }}
@@ -123,7 +140,12 @@ onMounted(() => {
             </div>
           </fieldset>
 
-          <p v-if="erreurAjout" role="alert" class="mt-3 text-sm text-red-700">{{ erreurAjout }}</p>
+          <div v-if="erreurAjout" role="alert" class="mt-3 text-sm text-red-700">
+            <p>{{ erreurAjout }}</p>
+            <button v-if="reconnexionRequise" type="button" class="mt-2 underline" @click="auth.openLogin()">
+              Se reconnecter
+            </button>
+          </div>
 
           <button
             type="submit"

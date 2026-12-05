@@ -1,15 +1,12 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useHopitauxStore } from '../stores/hopitaux'
-import { useAuthStore } from '../stores/auth'
-import { useToastStore } from '../stores/toast'
 import { formatMontant } from '../composables/useCalculsEmplacement'
-import { validerHopital, LONGUEUR_MAX_ACRONYME, LONGUEUR_MAX_NOM } from '../utils/validationHopital'
+import { formaterAdresse } from '../utils/adresseHopital'
+import FormulaireHopital from '../components/FormulaireHopital.vue'
 
 const store = useHopitauxStore()
-const toast = useToastStore()
-const auth = useAuthStore()
 const {
   hopitaux,
   chargement,
@@ -18,41 +15,10 @@ const {
   emplacements,
   chargementEmplacements,
   erreurEmplacements,
-  envoiEnCours,
-  erreurAjout,
-  reconnexionRequise,
 } = storeToRefs(store)
-
-const formulaire = reactive({ acronyme: '', nom: '' })
-const erreursChamps = ref({})
 
 const afficher = (valeur) => (valeur == null || valeur === '' ? '—' : valeur)
 const afficherMontant = (valeur) => (valeur == null ? '—' : formatMontant.format(valeur))
-
-function revaliderChamp(champ) {
-  if (!erreursChamps.value[champ]) return
-
-  const erreursAJour = { ...erreursChamps.value }
-  const erreur = validerHopital(formulaire)[champ]
-  if (erreur) erreursAJour[champ] = erreur
-  else delete erreursAJour[champ]
-  erreursChamps.value = erreursAJour
-}
-
-async function ajouter() {
-  erreursChamps.value = validerHopital(formulaire)
-  const premierChampInvalide = Object.keys(erreursChamps.value)[0]
-  if (premierChampInvalide) {
-    document.getElementById(`hopital-${premierChampInvalide}`)?.focus()
-    return
-  }
-
-  const hopital = await store.ajouterHopital({ ...formulaire })
-  if (!hopital) return
-
-  toast.show(`Hôpital ajouté — ${hopital.nom}`)
-  Object.assign(formulaire, { acronyme: '', nom: '' })
-}
 
 onMounted(() => {
   store.reinitialiser()
@@ -90,71 +56,15 @@ onMounted(() => {
               >
                 <span class="block font-semibold">{{ afficher(hopital.acronyme) }}</span>
                 <span class="block text-sm text-slate-600">{{ afficher(hopital.nom) }}</span>
+                <span v-if="formaterAdresse(hopital)" class="block text-xs text-slate-500">
+                  {{ formaterAdresse(hopital) }}
+                </span>
               </button>
             </li>
           </ul>
         </section>
 
-        <form
-          aria-labelledby="titre-ajout-hopital"
-          class="rounded-xl border border-slate-200 bg-white p-5"
-          novalidate
-          @submit.prevent="ajouter"
-        >
-          <h2 id="titre-ajout-hopital" class="text-lg font-semibold">Ajouter un hôpital</h2>
-          <p class="mt-1 text-xs text-slate-500">Les champs marqués d’un astérisque (*) sont obligatoires.</p>
-
-          <fieldset :disabled="envoiEnCours" class="mt-3 space-y-4">
-            <div>
-              <label for="hopital-acronyme" class="mb-1 block text-sm font-medium">Acronyme *</label>
-              <input
-                id="hopital-acronyme"
-                v-model="formulaire.acronyme"
-                type="text"
-                required
-                :maxlength="LONGUEUR_MAX_ACRONYME"
-                :aria-invalid="Boolean(erreursChamps.acronyme)"
-                :aria-describedby="erreursChamps.acronyme ? 'hopital-acronyme-erreur' : undefined"
-                @input="revaliderChamp('acronyme')"
-              >
-              <p v-if="erreursChamps.acronyme" id="hopital-acronyme-erreur" class="mt-1 text-sm text-red-700">
-                {{ erreursChamps.acronyme }}
-              </p>
-            </div>
-
-            <div>
-              <label for="hopital-nom" class="mb-1 block text-sm font-medium">Nom *</label>
-              <input
-                id="hopital-nom"
-                v-model="formulaire.nom"
-                type="text"
-                required
-                :maxlength="LONGUEUR_MAX_NOM"
-                :aria-invalid="Boolean(erreursChamps.nom)"
-                :aria-describedby="erreursChamps.nom ? 'hopital-nom-erreur' : undefined"
-                @input="revaliderChamp('nom')"
-              >
-              <p v-if="erreursChamps.nom" id="hopital-nom-erreur" class="mt-1 text-sm text-red-700">
-                {{ erreursChamps.nom }}
-              </p>
-            </div>
-          </fieldset>
-
-          <div v-if="erreurAjout" role="alert" class="mt-3 text-sm text-red-700">
-            <p>{{ erreurAjout }}</p>
-            <button v-if="reconnexionRequise" type="button" class="mt-2 underline" @click="auth.openLogin()">
-              Se reconnecter
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            :disabled="envoiEnCours"
-            class="mt-4 rounded-lg bg-teal-800 px-5 py-2.5 font-semibold text-white disabled:opacity-50"
-          >
-            {{ envoiEnCours ? 'Ajout en cours…' : 'Ajouter l’hôpital' }}
-          </button>
-        </form>
+        <FormulaireHopital />
       </div>
 
       <section
@@ -215,21 +125,3 @@ onMounted(() => {
     </div>
   </main>
 </template>
-
-<style scoped>
-input {
-  width: 100%;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid #94a3b8;
-  border-radius: 0.4rem;
-}
-
-input[aria-invalid='true'] {
-  border-color: #b91c1c;
-}
-
-input:focus-visible {
-  outline: 2px solid #0f766e;
-  outline-offset: 2px;
-}
-</style>

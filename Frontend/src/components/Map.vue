@@ -116,11 +116,15 @@
           <!-- Image supérieure -->
           <div class="relative h-28 w-full overflow-hidden bg-slate-100">
             <img
+              v-if="hospital.image"
               :src="hospital.image"
               :alt="hospital.name"
               class="w-full h-full object-cover"
               loading="lazy"
             />
+            <div v-else class="w-full h-full flex items-center justify-center text-[#002855]/40" aria-hidden="true">
+              <i :class="[hospital.icon, 'text-3xl']"></i>
+            </div>
             <div class="absolute top-2 left-2 flex items-center gap-1.5">
               <span class="px-2 py-0.5 rounded-md bg-[#002855] text-white text-[11px] font-bold shadow-xs">
                 {{ hospital.code }}
@@ -168,6 +172,8 @@ import 'leaflet/dist/leaflet.css'
 import FloorPlanView from './FloorPlanView.vue'
 import { usePlotsStore } from '../stores/plots.js'
 import { useEtagesStore } from '../stores/etages.js'
+import { estPlacable } from '../utils/hopitauxCarte.js'
+import { echapperHtml } from '../utils/echapperHtml.js'
 
 const props = defineProps({
   hospitals: { type: Array, required: true },
@@ -187,38 +193,6 @@ let map = null
 let markers = {}
 let resizeObserver = null
 
-// Coordonnées géographiques réelles à Québec
-const HOSPITAL_GEO = {
-  CHUL: {
-    lat: 46.7725,
-    lng: -71.2785,
-    name: "CHUL (Centre hospitalier de l'Université Laval)",
-    address: '2705 Boulevard Laurier, Québec',
-    zoom: 15.5,
-  },
-  NCH: {
-    lat: 46.837,
-    lng: -71.229,
-    name: 'Nouveau complexe hospitalier (NCH)',
-    address: '1825 Boulevard Henri-Bourassa, Québec',
-    zoom: 15.5,
-  },
-  HSFA: {
-    lat: 46.8322,
-    lng: -71.2372,
-    name: "Hôpital Saint-François d'Assise (HSFA)",
-    address: "10 Rue de l'Espinay, Québec",
-    zoom: 15.5,
-  },
-  HSS: {
-    lat: 46.7972,
-    lng: -71.2547,
-    name: 'Hôpital du Saint-Sacrement (HSS)',
-    address: '1050 Chemin Sainte-Foy, Québec',
-    zoom: 15.5,
-  },
-}
-
 const QUEBEC_CENTER = [46.818, -71.25]
 const QUEBEC_DEFAULT_ZOOM = 12
 
@@ -226,6 +200,10 @@ const activeHospitalInfo = computed(() => {
   if (!props.activeHospital) return null
   return props.hospitals.find((h) => h.code === props.activeHospital) || { name: props.activeHospital }
 })
+
+function trouverHopital(code) {
+  return props.hospitals.find((h) => h.code === code)
+}
 
 function getPlotsCount(code) {
   if (!plotsStore.plots || !Array.isArray(plotsStore.plots)) return 0
@@ -252,7 +230,7 @@ function buildMarkerHtml(code, isActive) {
         white-space: nowrap;
       ">
         <i class="fa-solid fa-hospital" style="font-size: 10px; color: ${isActive ? '#7dd3fc' : '#94a3b8'};"></i>
-        <span>${code}</span>
+        <span>${echapperHtml(code)}</span>
       </div>
       <div style="
         width: 0; height: 0;
@@ -295,36 +273,7 @@ function initMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributeurs',
   }).addTo(map)
 
-  props.hospitals.forEach((hospital) => {
-    const geo = HOSPITAL_GEO[hospital.code]
-    if (!geo) return
-
-    const icon = L.divIcon({
-      className: 'custom-hospital-marker',
-      html: buildMarkerHtml(hospital.code, props.activeHospital === hospital.code),
-      iconSize: [0, 0],
-      iconAnchor: [0, 0],
-      popupAnchor: [0, -32],
-    })
-
-    const marker = L.marker([geo.lat, geo.lng], { icon }).addTo(map)
-    const count = getPlotsCount(hospital.code)
-
-    const popupHtml = `
-      <div style="padding: 2px; font-family: inherit; font-size: 12px;">
-        <strong style="color: #002855; font-size: 13px;">${hospital.shortName || hospital.name}</strong>
-        <p style="color: #64748b; margin: 2px 0 6px 0; font-size: 11px;">${geo.address}</p>
-        <span style="font-weight: bold; color: #059669;">${count} espaces disponibles</span>
-      </div>
-    `
-    marker.bindPopup(popupHtml)
-
-    marker.on('click', () => {
-      selectHospital(hospital.code)
-    })
-
-    markers[hospital.code] = marker
-  })
+  placerMarqueurs()
 
   if (window.ResizeObserver && mapContainer.value) {
     resizeObserver = new ResizeObserver(() => {
@@ -336,10 +285,44 @@ function initMap() {
   nextTick(() => {
     setTimeout(() => {
       map?.invalidateSize()
-      if (props.activeHospital && HOSPITAL_GEO[props.activeHospital]) {
+      if (props.activeHospital) {
         flyToHospital(props.activeHospital)
       }
     }, 200)
+  })
+}
+
+function placerMarqueurs() {
+  Object.values(markers).forEach((marker) => marker.remove())
+  markers = {}
+  if (!map) return
+
+  props.hospitals.filter(estPlacable).forEach((hospital) => {
+    const icon = L.divIcon({
+      className: 'custom-hospital-marker',
+      html: buildMarkerHtml(hospital.code, props.activeHospital === hospital.code),
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+      popupAnchor: [0, -32],
+    })
+
+    const marker = L.marker([hospital.lat, hospital.lng], { icon }).addTo(map)
+    const count = getPlotsCount(hospital.code)
+
+    const popupHtml = `
+      <div style="padding: 2px; font-family: inherit; font-size: 12px;">
+        <strong style="color: #002855; font-size: 13px;">${echapperHtml(hospital.shortName || hospital.name)}</strong>
+        <p style="color: #64748b; margin: 2px 0 6px 0; font-size: 11px;">${echapperHtml(hospital.address)}</p>
+        <span style="font-weight: bold; color: #059669;">${count} espaces disponibles</span>
+      </div>
+    `
+    marker.bindPopup(popupHtml)
+
+    marker.on('click', () => {
+      selectHospital(hospital.code)
+    })
+
+    markers[hospital.code] = marker
   })
 }
 
@@ -363,9 +346,9 @@ function destroyMap() {
 
 function flyToHospital(code) {
   if (!map) return
-  const geo = HOSPITAL_GEO[code]
-  if (geo) {
-    map.flyTo([geo.lat, geo.lng], geo.zoom || 15.5, { duration: 1.2 })
+  const hospital = trouverHopital(code)
+  if (hospital && estPlacable(hospital)) {
+    map.flyTo([hospital.lat, hospital.lng], hospital.zoom || 15.5, { duration: 1.2 })
   }
 }
 
@@ -402,12 +385,18 @@ watch(
     updateMarkerIcons()
     if (newVal) {
       etagesStore.fetchEtagesByHospital(newVal)
-      if (HOSPITAL_GEO[newVal]) {
-        flyToHospital(newVal)
-      }
+      flyToHospital(newVal)
     } else {
       flyToDefault()
     }
+  }
+)
+
+watch(
+  () => props.hospitals,
+  () => {
+    placerMarqueurs()
+    if (props.activeHospital) flyToHospital(props.activeHospital)
   }
 )
 

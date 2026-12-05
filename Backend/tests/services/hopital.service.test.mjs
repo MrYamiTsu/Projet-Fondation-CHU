@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as modele from '../../src/models/hopital.mjs';
 import * as hopitalService from '../../src/services/hopital.service.mjs';
+import { geocoderAdresse } from '../../src/utils/geocodage.mjs';
 
 vi.mock('../../src/models/hopital.mjs', () => ({
   findHospitalById: vi.fn(),
@@ -10,11 +11,21 @@ vi.mock('../../src/models/hopital.mjs', () => ({
   updateHospital: vi.fn(),
 }));
 
+vi.mock('../../src/utils/geocodage.mjs', () => ({
+  geocoderAdresse: vi.fn(),
+}));
+
+const ADRESSE = { adresse: '10 Rue de l’Espinay', ville: 'Québec', province: 'QC', code_postal: null };
+const POSITION = { adresseTrouvee: '10, Rue de l’Espinay, Québec, Canada', latitude: 46.83, longitude: -71.24 };
+const HOPITAL_ACTUEL = { id: 3, acronyme: 'HX', nom: 'X', ...ADRESSE, latitude: 46.8, longitude: -71.2 };
+const VALIDE = { acronyme: 'HX', nom: 'X', ...ADRESSE };
+
 const doublonAcronyme = () =>
   Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'hopital_acronyme_unique_lower' });
 
 beforeEach(() => {
   vi.resetAllMocks();
+  geocoderAdresse.mockResolvedValue(POSITION);
 });
 
 describe('hopitalService.getHospitalById', () => {
@@ -66,13 +77,21 @@ describe('hopitalService.getHospitalEmplacements', () => {
 describe('hopitalService.addHospital', () => {
   it.each([
     ['un corps absent', undefined],
-    ['un acronyme vide', { acronyme: '  ', nom: 'Hôpital' }],
-    ['un nom absent', { acronyme: 'HX' }],
-    ['un nom non textuel', { acronyme: 'HX', nom: 12 }],
-    ['un acronyme trop long', { acronyme: 'A'.repeat(51), nom: 'Hôpital' }],
-    ['un nom trop long', { acronyme: 'HX', nom: 'N'.repeat(256) }],
-  ])('refuse %s avec 400 sans écrire en base', async (_cas, donnees) => {
+    ['un acronyme vide', { ...VALIDE, acronyme: '  ' }],
+    ['un nom absent', { ...VALIDE, nom: undefined }],
+    ['un nom non textuel', { ...VALIDE, nom: 12 }],
+    ['un acronyme trop long', { ...VALIDE, acronyme: 'A'.repeat(51) }],
+    ['un nom trop long', { ...VALIDE, nom: 'N'.repeat(256) }],
+    ['une adresse absente', { ...VALIDE, adresse: undefined }],
+    ['une adresse non textuelle', { ...VALIDE, adresse: 12 }],
+    ['une ville vide', { ...VALIDE, ville: ' ' }],
+    ['une province inconnue', { ...VALIDE, province: 'XX' }],
+    ['un code postal mal formé', { ...VALIDE, code_postal: '12345' }],
+    ['une latitude hors limites', { ...VALIDE, latitude: 91, longitude: 0 }],
+    ['une seule coordonnée', { ...VALIDE, longitude: -71 }],
+  ])('refuse %s avec 400 sans géocoder ni écrire en base', async (_cas, donnees) => {
     await expect(hopitalService.addHospital(donnees)).rejects.toMatchObject({ status: 400 });
+    expect(geocoderAdresse).not.toHaveBeenCalled();
     expect(modele.createHospital).not.toHaveBeenCalled();
   });
 
@@ -80,22 +99,56 @@ describe('hopitalService.addHospital', () => {
     modele.createHospital.mockResolvedValue({ id: 1 });
 
     await expect(
-      hopitalService.addHospital({ acronyme: 'A'.repeat(50), nom: 'N'.repeat(255) }),
+      hopitalService.addHospital({ ...VALIDE, acronyme: 'A'.repeat(50), nom: 'N'.repeat(255), adresse: 'A'.repeat(255) }),
     ).resolves.toEqual({ id: 1 });
   });
 
-  it('crée l’hôpital avec des valeurs nettoyées', async () => {
+  it('géocode l’adresse structurée nettoyée puis crée l’hôpital avec ses coordonnées', async () => {
     modele.createHospital.mockResolvedValue({ id: 6, acronyme: 'HX', nom: 'Hôpital X' });
 
-    await hopitalService.addHospital({ acronyme: ' HX ', nom: ' Hôpital X ' });
+    await hopitalService.addHospital({
+      acronyme: ' HX ',
+      nom: ' Hôpital X ',
+      adresse: ' 10 Rue de l’Espinay ',
+      ville: ' Québec ',
+      province: 'qc',
+      code_postal: 'g1j0a4',
+      latitude: '',
+      longitude: '',
+    });
 
-    expect(modele.createHospital).toHaveBeenCalledWith('HX', 'Hôpital X');
+    const adresse = { ...ADRESSE, code_postal: 'G1J 0A4' };
+    expect(geocoderAdresse).toHaveBeenCalledWith(adresse);
+    expect(modele.createHospital).toHaveBeenCalledWith({
+      acronyme: 'HX',
+      nom: 'Hôpital X',
+      ...adresse,
+      latitude: 46.83,
+      longitude: -71.24,
+    });
+  });
+
+  it('utilise les coordonnées saisies telles quelles, sans géocoder', async () => {
+    modele.createHospital.mockResolvedValue({ id: 6 });
+
+    await hopitalService.addHospital({ ...VALIDE, latitude: '46,8123', longitude: '-71,2345' });
+
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+    expect(modele.createHospital).toHaveBeenCalledWith({ ...VALIDE, latitude: 46.8123, longitude: -71.2345 });
+  });
+
+  it('n’écrit rien si le géocodage échoue', async () => {
+    const introuvable = Object.assign(new Error('Adresse introuvable'), { status: 400 });
+    geocoderAdresse.mockRejectedValue(introuvable);
+
+    await expect(hopitalService.addHospital(VALIDE)).rejects.toBe(introuvable);
+    expect(modele.createHospital).not.toHaveBeenCalled();
   });
 
   it('convertit un acronyme déjà pris en 409', async () => {
     modele.createHospital.mockRejectedValue(doublonAcronyme());
 
-    await expect(hopitalService.addHospital({ acronyme: ' chul ', nom: 'CHUL' })).rejects.toMatchObject({
+    await expect(hopitalService.addHospital({ ...VALIDE, acronyme: ' chul ' })).rejects.toMatchObject({
       status: 409,
       message: "Un hôpital avec l'acronyme « chul » existe déjà",
     });
@@ -105,18 +158,23 @@ describe('hopitalService.addHospital', () => {
     const autre = Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'hopital_pkey' });
     modele.createHospital.mockRejectedValue(autre);
 
-    await expect(hopitalService.addHospital({ acronyme: 'HX', nom: 'X' })).rejects.toBe(autre);
+    await expect(hopitalService.addHospital(VALIDE)).rejects.toBe(autre);
   });
 
   it('laisse passer une autre erreur de base', async () => {
     const panne = new Error('panne');
     modele.createHospital.mockRejectedValue(panne);
 
-    await expect(hopitalService.addHospital({ acronyme: 'HX', nom: 'X' })).rejects.toBe(panne);
+    await expect(hopitalService.addHospital(VALIDE)).rejects.toBe(panne);
   });
 });
 
 describe('hopitalService.modifyHospital', () => {
+  beforeEach(() => {
+    modele.findHospitalById.mockResolvedValue(HOPITAL_ACTUEL);
+    modele.updateHospital.mockResolvedValue({ id: 3 });
+  });
+
   it('refuse un id invalide avant de valider les données', async () => {
     await expect(hopitalService.modifyHospital('abc', {})).rejects.toMatchObject({
       status: 400,
@@ -132,24 +190,108 @@ describe('hopitalService.modifyHospital', () => {
     expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
-  it('retourne 404 si l’hôpital à modifier n’existe pas', async () => {
-    modele.updateHospital.mockResolvedValue(undefined);
+  it('retourne 404 si l’hôpital à modifier n’existe pas, sans géocoder', async () => {
+    modele.findHospitalById.mockResolvedValue(undefined);
 
-    await expect(hopitalService.modifyHospital('99', { acronyme: 'HX', nom: 'X' })).rejects.toMatchObject({
-      status: 404,
-      message: 'Hôpital introuvable',
+    await expect(
+      hopitalService.modifyHospital('99', { ...VALIDE, adresse: 'Ailleurs' }),
+    ).rejects.toMatchObject({ status: 404, message: 'Hôpital introuvable' });
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+    expect(modele.updateHospital).not.toHaveBeenCalled();
+  });
+
+  it('garde l’adresse et les coordonnées actuelles quand aucune partie de l’adresse n’est fournie', async () => {
+    await expect(hopitalService.modifyHospital('3', { acronyme: ' HX ', nom: ' X ' })).resolves.toEqual({ id: 3 });
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+    expect(modele.updateHospital).toHaveBeenCalledWith(3, { ...VALIDE, latitude: 46.8, longitude: -71.2 });
+  });
+
+  it('ne regéocode pas une adresse inchangée, même saisie autrement', async () => {
+    await hopitalService.modifyHospital('3', {
+      ...VALIDE,
+      nom: 'Nouveau nom',
+      adresse: ` ${ADRESSE.adresse} `,
+      province: 'qc',
+      code_postal: '',
+    });
+
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject({ latitude: 46.8, longitude: -71.2 });
+  });
+
+  it.each([
+    ['la rue', { adresse: '2705 Boulevard Laurier' }],
+    ['la ville', { ville: 'Lévis' }],
+    ['la province', { province: 'ON' }],
+    ['le code postal', { code_postal: 'G1J 0A4' }],
+  ])('regéocode quand %s change, en gardant les autres parties actuelles', async (_cas, changement) => {
+    await hopitalService.modifyHospital('3', { acronyme: 'HX', nom: 'X', ...changement });
+
+    const attendue = { ...ADRESSE, ...changement };
+    expect(geocoderAdresse).toHaveBeenCalledWith(attendue);
+    expect(modele.updateHospital).toHaveBeenCalledWith(3, { acronyme: 'HX', nom: 'X', ...attendue, latitude: 46.83, longitude: -71.24 });
+  });
+
+  it('utilise les coordonnées saisies sans géocoder, même si l’adresse change', async () => {
+    await hopitalService.modifyHospital('3', { ...VALIDE, ville: 'Lévis', latitude: 46.7, longitude: '-71,1' });
+
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject({ ville: 'Lévis', latitude: 46.7, longitude: -71.1 });
+  });
+
+  it('remplace les coordonnées par celles saisies quand l’adresse ne change pas', async () => {
+    await hopitalService.modifyHospital('3', { acronyme: 'HX', nom: 'X', latitude: '46.9', longitude: '-71.3' });
+
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+    expect(modele.updateHospital).toHaveBeenCalledWith(3, { ...VALIDE, latitude: 46.9, longitude: -71.3 });
+  });
+
+  it.each([
+    ['sans adresse envoyée', {}],
+    ['avec la même adresse', ADRESSE],
+  ])('géocode l’adresse existante d’un hôpital encore sans coordonnées (%s)', async (_cas, adresse) => {
+    modele.findHospitalById.mockResolvedValue({ ...HOPITAL_ACTUEL, latitude: null, longitude: null });
+
+    await hopitalService.modifyHospital('3', { acronyme: 'HX', nom: 'X', ...adresse });
+
+    expect(geocoderAdresse).toHaveBeenCalledWith(ADRESSE);
+    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject({ ...ADRESSE, latitude: 46.83, longitude: -71.24 });
+  });
+
+  it('ne géocode rien pour un hôpital sans adresse ni coordonnées quand aucune adresse n’est envoyée', async () => {
+    modele.findHospitalById.mockResolvedValue({ id: 3, acronyme: 'HX', nom: 'X', adresse: null, latitude: null, longitude: null });
+
+    await hopitalService.modifyHospital('3', { acronyme: 'HX', nom: 'X' });
+
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject({
+      adresse: null,
+      ville: null,
+      province: null,
+      code_postal: null,
+      latitude: null,
+      longitude: null,
     });
   });
 
-  it('modifie l’hôpital avec des valeurs nettoyées', async () => {
-    modele.updateHospital.mockResolvedValue({ id: 3, acronyme: 'HX', nom: 'X' });
+  it('accepte une ligne sans colonnes ville, province ni code postal (base pas encore migrée)', async () => {
+    modele.findHospitalById.mockResolvedValue({ id: 3, acronyme: 'HX', nom: 'X', adresse: '1 rue A, Québec', latitude: 46.8, longitude: -71.2 });
 
-    await expect(hopitalService.modifyHospital('3', { acronyme: ' HX ', nom: ' X ' })).resolves.toEqual({
-      id: 3,
-      acronyme: 'HX',
-      nom: 'X',
-    });
-    expect(modele.updateHospital).toHaveBeenCalledWith(3, 'HX', 'X');
+    await hopitalService.modifyHospital('3', { acronyme: 'HX', nom: 'X' });
+
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject({ adresse: '1 rue A, Québec', ville: null, province: null });
+  });
+
+  it.each([
+    ['une adresse vide', { adresse: '' }, "L'adresse est obligatoire"],
+    ['une ville vidée', { ville: '' }, 'La ville est obligatoire'],
+    ['une province inconnue', { province: 'XX' }, 'Choisissez une province ou un territoire du Canada'],
+  ])('refuse %s en modification', async (_cas, changement, message) => {
+    await expect(
+      hopitalService.modifyHospital('3', { acronyme: 'HX', nom: 'X', ...changement }),
+    ).rejects.toMatchObject({ status: 400, message });
+    expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
   it('convertit un acronyme déjà pris par un autre hôpital en 409', async () => {
@@ -158,5 +300,22 @@ describe('hopitalService.modifyHospital', () => {
     await expect(hopitalService.modifyHospital('3', { acronyme: 'CHUL', nom: 'X' })).rejects.toMatchObject({
       status: 409,
     });
+  });
+});
+
+describe('hopitalService.locateAddress', () => {
+  it.each([
+    ['une adresse absente', {}],
+    ['une ville absente', { adresse: '1 rue A', province: 'QC' }],
+  ])('refuse %s sans appeler le géocodeur', async (_cas, donnees) => {
+    await expect(hopitalService.locateAddress(donnees)).rejects.toMatchObject({ status: 400 });
+    expect(geocoderAdresse).not.toHaveBeenCalled();
+  });
+
+  it('géocode l’adresse structurée nettoyée et retourne la position trouvée', async () => {
+    await expect(
+      hopitalService.locateAddress({ ...ADRESSE, adresse: ` ${ADRESSE.adresse} `, code_postal: ' ' }),
+    ).resolves.toEqual(POSITION);
+    expect(geocoderAdresse).toHaveBeenCalledWith(ADRESSE);
   });
 });

@@ -13,6 +13,9 @@ import { SELECT_EMPLACEMENT } from './_emplacements.js';
 // Longueurs à garder synchronisées avec la table hopital et le contrôleur Express.
 const LONGUEUR_MAX_ACRONYME = 50;
 const LONGUEUR_MAX_NOM = 255;
+const UNIQUE_VIOLATION = '23505';
+// Nom à garder synchronisé avec creation_bd.sql et la migration 002.
+const INDEX_ACRONYME_UNIQUE = 'hopital_acronyme_unique_lower';
 
 function donneesHopital(body) {
   const { acronyme, nom } = body ?? {};
@@ -28,6 +31,21 @@ function donneesHopital(body) {
   }
 
   return [acronyme.trim(), nom.trim()];
+}
+
+function toDuplicateError(err, acronyme) {
+  if (err.code === UNIQUE_VIOLATION && err.constraint === INDEX_ACRONYME_UNIQUE) {
+    return new HttpError(409, `Un hôpital avec l'acronyme « ${acronyme} » existe déjà`);
+  }
+  return err;
+}
+
+async function ecrireHopital(acronyme, sql, params) {
+  try {
+    return await pool.query(sql, params);
+  } catch (err) {
+    throw toDuplicateError(err, acronyme);
+  }
 }
 
 async function hopitalParId(id) {
@@ -68,9 +86,11 @@ async function listerEmplacements(req, res, idBrut) {
 
 async function creer(req, res) {
   requireAdmin(req);
-  const { rows } = await pool.query(
+  const [acronyme, nom] = donneesHopital(req.body);
+  const { rows } = await ecrireHopital(
+    acronyme,
     'INSERT INTO hopital (acronyme, nom) VALUES ($1, $2) RETURNING *',
-    donneesHopital(req.body),
+    [acronyme, nom],
   );
   return sendSuccess(req, res, 201, 'Hôpital créé avec succès', { hopital: rows[0] });
 }
@@ -78,9 +98,11 @@ async function creer(req, res) {
 async function modifier(req, res, idBrut) {
   requireAdmin(req);
   const id = parseId(idBrut, "Identifiant d'hôpital invalide");
-  const { rows } = await pool.query(
+  const [acronyme, nom] = donneesHopital(req.body);
+  const { rows } = await ecrireHopital(
+    acronyme,
     'UPDATE hopital SET acronyme = $1, nom = $2 WHERE id = $3 RETURNING *',
-    [...donneesHopital(req.body), id],
+    [acronyme, nom, id],
   );
   if (!rows[0]) {
     throw new HttpError(404, 'Hôpital introuvable');

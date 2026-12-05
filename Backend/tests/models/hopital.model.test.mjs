@@ -29,17 +29,33 @@ describe('hopital.model', () => {
     expect(pool.query.mock.calls[0][1]).toEqual([4]);
   });
 
-  it('insère dans la table hopital avec des paramètres', async () => {
-    await createHospital('HX', 'Hôpital X');
+  const HOPITAL = {
+    acronyme: 'HX',
+    nom: 'Hôpital X',
+    adresse: '1 rue A',
+    ville: 'Québec',
+    province: 'QC',
+    code_postal: 'G1V 4G2',
+    latitude: 46.8,
+    longitude: -71.2,
+  };
+  const VALEURS = ['HX', 'Hôpital X', '1 rue A', 'Québec', 'QC', 'G1V 4G2', 46.8, -71.2];
 
-    expect(derniereRequete()).toContain('INSERT INTO hopital (acronyme, nom)');
-    expect(pool.query.mock.calls[0][1]).toEqual(['HX', 'Hôpital X']);
+  it('insère dans la table hopital avec des paramètres', async () => {
+    await createHospital(HOPITAL);
+
+    expect(derniereRequete()).toContain(
+      'INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)',
+    );
+    expect(pool.query.mock.calls[0][1]).toEqual(VALEURS);
   });
 
   it('modifie la table hopital avec des paramètres', async () => {
-    await updateHospital(3, 'HX', 'Hôpital X');
+    await updateHospital(3, HOPITAL);
 
     expect(derniereRequete()).toContain('UPDATE hopital');
-    expect(pool.query.mock.calls[0][1]).toEqual(['HX', 'Hôpital X', 3]);
+    expect(derniereRequete()).toContain('ville = $4, province = $5, code_postal = $6');
+    expect(derniereRequete()).toContain('WHERE id = $9');
+    expect(pool.query.mock.calls[0][1]).toEqual([...VALEURS, 3]);
   });
 });

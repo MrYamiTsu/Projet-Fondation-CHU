@@ -7,6 +7,10 @@ export const hospitals = [
     city: 'Sainte-Foy',
     icon: 'fa-solid fa-child-reaching',
     image: 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=800&auto=format&fit=crop',
+    address: '2705 Boulevard Laurier, Québec (QC) G1V 4G2',
+    lat: 46.76788,
+    lng: -71.28234,
+    zoom: 15.5,
   },
   {
     code: 'NCH',
@@ -16,6 +20,10 @@ export const hospitals = [
     city: 'Limoilou',
     icon: 'fa-solid fa-hospital-user',
     image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=800&auto=format&fit=crop',
+    address: '1825 Boulevard Henri-Bourassa, Québec (QC) G1J 0H4',
+    lat: 46.83613,
+    lng: -71.22704,
+    zoom: 15.5,
   },
   {
     code: 'HSFA',
@@ -25,6 +33,10 @@ export const hospitals = [
     city: 'La Cité-Limoilou',
     icon: 'fa-solid fa-baby',
     image: 'https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?w=800&auto=format&fit=crop',
+    address: "10 Rue de l'Espinay, Québec (QC) G1L 3L5",
+    lat: 46.82751,
+    lng: -71.23669,
+    zoom: 15.5,
   },
   {
     code: 'HSS',
@@ -34,6 +46,10 @@ export const hospitals = [
     city: 'Montcalm',
     icon: 'fa-solid fa-eye',
     image: 'https://images.unsplash.com/photo-1512678080530-7760d81faba6?w=800&auto=format&fit=crop',
+    address: '1050 Chemin Sainte-Foy, Québec (QC) G1S 4L8',
+    lat: 46.79902,
+    lng: -71.24657,
+    zoom: 15.5,
   },
 ]
 

@@ -163,6 +163,26 @@ Avec Docker (Bash ou PowerShell), `Backend/bd` étant monté dans le conteneur :
 docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/001_hopital_adresse_coordonnees.sql'
 ```
 
+La migration `002` rend l'acronyme d'un hôpital unique sans tenir compte de la casse (`CHUL` et `chul` sont des doublons). Avant de l'appliquer, vérifier qu'aucun doublon n'existe : la requête ne doit renvoyer aucune ligne. S'il en reste, la migration s'arrête sans rien modifier et liste les acronymes à corriger.
+
+```bash
+# Bash
+psql "$DATABASE_URL" -c "select lower(acronyme), count(*) from hopital where acronyme is not null group by 1 having count(*) > 1;"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/002_hopital_acronyme_unique.sql
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -c "select lower(acronyme), count(*) from hopital where acronyme is not null group by 1 having count(*) > 1;"
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/002_hopital_acronyme_unique.sql
+```
+
+Avec Docker :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/002_hopital_acronyme_unique.sql'
+```
+
 ## Scripts npm
 
 Commandes à la racine :

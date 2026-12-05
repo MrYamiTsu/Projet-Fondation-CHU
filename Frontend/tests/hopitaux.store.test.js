@@ -46,7 +46,7 @@ describe('Store des hôpitaux', () => {
 
     await store.fetchHopitaux()
 
-    expect(store.erreur).toBe('Serveur injoignable. Vérifie ta connexion.')
+    expect(store.erreur).toBe('Serveur injoignable. Vérifiez votre connexion.')
   })
 
   it('ajoute un hôpital avec le jeton et des valeurs nettoyées', async () => {
@@ -70,7 +70,29 @@ describe('Store des hôpitaux', () => {
 
     expect(hopital).toBeNull()
     expect(fetch).not.toHaveBeenCalled()
-    expect(store.erreurAjout).toMatch(/Reconnecte-toi/)
+    expect(store.reconnexionRequise).toBe(true)
+  })
+
+  it('demande de se reconnecter quand le serveur répond 401 à l’ajout', async () => {
+    fetch.mockResolvedValue(reponse(401, { erreur: 'Token invalide ou expiré' }))
+
+    const hopital = await store.ajouterHopital({ acronyme: 'HX', nom: 'Hôpital X' })
+
+    expect(hopital).toBeNull()
+    expect(store.reconnexionRequise).toBe(true)
+    expect(store.erreurAjout).not.toBe('')
+  })
+
+  it('ne propose pas de se reconnecter pour un acronyme déjà pris, et oublie une demande précédente', async () => {
+    fetch
+      .mockResolvedValueOnce(reponse(401, { erreur: 'Token invalide ou expiré' }))
+      .mockResolvedValueOnce(reponse(409, { erreur: "Un hôpital avec l'acronyme « CHUL » existe déjà" }))
+
+    await store.ajouterHopital({ acronyme: 'HX', nom: 'Hôpital X' })
+    await store.ajouterHopital({ acronyme: 'CHUL', nom: 'CHUL' })
+
+    expect(store.reconnexionRequise).toBe(false)
+    expect(store.erreurAjout).toBe("Un hôpital avec l'acronyme « CHUL » existe déjà")
   })
 
   it('affiche le message d’erreur du serveur quand l’ajout est refusé', async () => {

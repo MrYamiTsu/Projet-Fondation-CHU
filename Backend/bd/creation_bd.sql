@@ -16,8 +16,15 @@ create table hopital (
    acronyme  varchar(50),
    nom       varchar(255),
    adresse   varchar(255),
+   ville     varchar(100),
+   province  char(2),
+   code_postal varchar(7),
    latitude  double precision,
    longitude double precision,
+   constraint check_hopital_province
+      check ( province in ( 'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT' ) ),
+   constraint check_hopital_code_postal
+      check ( code_postal ~ '^[A-Z][0-9][A-Z] [0-9][A-Z][0-9]$' ),
    constraint check_hopital_latitude check ( latitude between -90 and 90 ),
    constraint check_hopital_longitude check ( longitude between -180 and 180 ),
    constraint check_hopital_coordonnees

@@ -79,6 +79,14 @@
 
                 <div class="my-1 border-t border-slate-100" role="separator"></div>
 
+                <p class="px-4 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400" role="presentation">Hôpitaux</p>
+                <RouterLink :to="{ name: 'admin-hopitaux' }" role="menuitem" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-900">
+                  <i class="fa-solid fa-hospital w-4 text-teal-700" aria-hidden="true"></i>
+                  Gérer les hôpitaux
+                </RouterLink>
+
+                <div class="my-1 border-t border-slate-100" role="separator"></div>
+
                 <p class="px-4 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400" role="presentation">Réservations</p>
                 <RouterLink :to="{ name: 'admin-reservations', query: { statut: 'pending' } }" role="menuitem"
                   class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-teal-50 hover:text-teal-900">

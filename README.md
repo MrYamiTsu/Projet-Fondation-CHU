@@ -139,6 +139,30 @@ psql -U postgres -d projet_integrateur -f Backend/bd/creation_bd.sql
 psql -U postgres -d projet_integrateur -f Backend/bd/seed.sql
 ```
 
+### Migrations
+
+Les scripts de `Backend/bd/` ne s'exécutent qu'à la création d'une base. Pour une base existante (Neon ou volume Docker déjà créé), appliquer les scripts de `Backend/bd/migrations/` dans l'ordre. Ils sont transactionnels et rejouables sans effet de bord.
+
+Avant la migration `001`, vérifier que la base contient bien les acronymes `CHUL`, `NCH`, `HSFA` et `HSS` (sinon l'hôpital concerné n'est pas renseigné) :
+
+```bash
+# Bash
+psql "$DATABASE_URL" -c "select acronyme from hopital;"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/001_hopital_adresse_coordonnees.sql
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -c "select acronyme from hopital;"
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/001_hopital_adresse_coordonnees.sql
+```
+
+Avec Docker (Bash ou PowerShell), `Backend/bd` étant monté dans le conteneur :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/001_hopital_adresse_coordonnees.sql'
+```
+
 ## Scripts npm
 
 Commandes à la racine :

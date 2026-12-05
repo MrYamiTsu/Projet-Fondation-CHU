@@ -13,8 +13,15 @@
 -- ------------------------------------------------------------
 create table hopital (
    id       serial primary key,
-   acronyme varchar(50),
-   nom      varchar(255)
+   acronyme  varchar(50),
+   nom       varchar(255),
+   adresse   varchar(255),
+   latitude  double precision,
+   longitude double precision,
+   constraint check_hopital_latitude check ( latitude between -90 and 90 ),
+   constraint check_hopital_longitude check ( longitude between -180 and 180 ),
+   constraint check_hopital_coordonnees
+      check ( ( latitude is null ) = ( longitude is null ) )
 );
 
 -- ------------------------------------------------------------

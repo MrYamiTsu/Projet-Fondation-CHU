@@ -4,6 +4,7 @@ import {
   getHospitalById,
   getAllHospitals,
   getHospitalEmplacements,
+  locateAddress,
   addHospital,
   modifyHospital,
 } from '../controllers/hospital.controller.mjs';
@@ -16,6 +17,8 @@ router.get('/', getAllHospitals);
 router.get('/:id/emplacements', getHospitalEmplacements);
 
 router.get('/:id', getHospitalById);
+
+router.post('/geocodage', verifyToken, requireAdmin, locateAddress);
 
 router.post('/', verifyToken, requireAdmin, addHospital);
 

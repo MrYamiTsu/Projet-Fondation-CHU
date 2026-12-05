@@ -132,13 +132,116 @@ describe('api/reservations', () => {
 })
 
 describe('api/hopitaux', () => {
-  it('GET liste les hôpitaux', async () => {
+  it('GET liste les hôpitaux au même format que le backend Express', async () => {
     query.mockResolvedValueOnce({ rows: [{ id: 1, nom: 'CHUL' }] })
     const res = await appel(hopitaux)
     expect(res.statusCode).toBe(200)
-    expect(res.body).toEqual([{ id: 1, nom: 'CHUL' }])
+    expect(res.body.data).toEqual({ hopitaux: [{ id: 1, nom: 'CHUL' }], count: 1 })
   })
 
+  it('GET /:id/emplacements renvoie les emplacements calculés de l’hôpital', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 2, nom: 'HSFA' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 9, superficie_ajuste: 875, poid_relatif: 0.2 }] })
+    const res = await appel(hopitaux, { route: '2/emplacements' })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data).toEqual({
+      hopital: { id: 2, nom: 'HSFA' },
+      emplacements: [{ id: 9, superficie_ajuste: 875, poid_relatif: 0.2 }],
+      count: 1,
+    })
+    expect(query.mock.calls[1][0]).toContain('AS poid_relatif')
+    expect(query.mock.calls[1][0]).toContain('WHERE emplacement.composante_id = $1')
+    expect(query.mock.calls[1][1]).toEqual([2])
+  })
+
+  it('GET /:id/emplacements d’un hôpital inexistant → 404', async () => {
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await appel(hopitaux, { route: '99/emplacements' })
+    expect(res.statusCode).toBe(404)
+    expect(query).toHaveBeenCalledTimes(1)
+  })
+
+  it('GET /abc/emplacements → 400 sans requête', async () => {
+    const res = await appel(hopitaux, { route: 'abc/emplacements' })
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('POST sans jeton → 401', async () => {
+    const res = await appel(hopitaux, { method: 'POST', body: { acronyme: 'HX', nom: 'Hôpital X' } })
+    expect(res.statusCode).toBe(401)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('POST par un utilisateur non admin → 403', async () => {
+    const res = await appel(hopitaux, { method: 'POST', token: tokenUser, body: { acronyme: 'HX', nom: 'Hôpital X' } })
+    expect(res.statusCode).toBe(403)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['champs manquants', {}],
+    ['acronyme trop long', { acronyme: 'A'.repeat(51), nom: 'Hôpital X' }],
+    ['nom trop long', { acronyme: 'HX', nom: 'N'.repeat(256) }],
+  ])('POST admin avec %s → 400 sans écriture', async (_cas, body) => {
+    const res = await appel(hopitaux, { method: 'POST', token: tokenAdmin, body })
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('POST admin → 201 avec des valeurs nettoyées', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 7, acronyme: 'HX', nom: 'Hôpital X' }] })
+    const res = await appel(hopitaux, { method: 'POST', token: tokenAdmin, body: { acronyme: ' HX ', nom: ' Hôpital X ' } })
+
+    expect(res.statusCode).toBe(201)
+    expect(res.body.data.hopital.id).toBe(7)
+    expect(query.mock.calls[0][1]).toEqual(['HX', 'Hôpital X'])
+  })
+
+  it('PUT sans jeton → 401', async () => {
+    const res = await appel(hopitaux, { method: 'PUT', route: '1', body: { acronyme: 'HX', nom: 'Hôpital X' } })
+    expect(res.statusCode).toBe(401)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('PUT par un utilisateur non admin → 403', async () => {
+    const res = await appel(hopitaux, { method: 'PUT', route: '1', token: tokenUser, body: { acronyme: 'HX', nom: 'Hôpital X' } })
+    expect(res.statusCode).toBe(403)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['un id invalide', 'abc', { acronyme: 'HX', nom: 'Hôpital X' }],
+    ['des champs manquants', '1', { acronyme: 'HX' }],
+    ['un nom trop long', '1', { acronyme: 'HX', nom: 'N'.repeat(256) }],
+  ])('PUT admin avec %s → 400 sans écriture', async (_cas, route, body) => {
+    const res = await appel(hopitaux, { method: 'PUT', route, token: tokenAdmin, body })
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('PUT admin d’un hôpital inexistant → 404', async () => {
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await appel(hopitaux, { method: 'PUT', route: '99', token: tokenAdmin, body: { acronyme: 'HX', nom: 'Hôpital X' } })
+    expect(res.statusCode).toBe(404)
+    expect(res.body.message).toBe('Hôpital introuvable')
+  })
+
+  it('PUT admin → 200 avec l’hôpital modifié et des valeurs nettoyées', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 3, acronyme: 'HX', nom: 'Hôpital X' }] })
+    const res = await appel(hopitaux, { method: 'PUT', route: '3', token: tokenAdmin, body: { acronyme: ' HX ', nom: ' Hôpital X ' } })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data).toEqual({ hopital: { id: 3, acronyme: 'HX', nom: 'Hôpital X' } })
+    expect(query.mock.calls[0][1]).toEqual(['HX', 'Hôpital X', 3])
+  })
+
+  it('DELETE → 405', async () => {
+    const res = await appel(hopitaux, { method: 'DELETE', route: '1', token: tokenAdmin })
+    expect(res.statusCode).toBe(405)
+  })
 })
 
 describe('api/etages', () => {

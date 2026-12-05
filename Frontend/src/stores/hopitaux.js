@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import { adressePourEnvoi, lireCoordonnee } from '../utils/adresseHopital.js'
 
 const configuredApi = import.meta.env.VITE_API_URL ?? import.meta.env.VITE_API_BASE
 const defaultApi = import.meta.env.DEV ? 'http://localhost:3000' : '/api'
@@ -34,7 +35,11 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
   const envoiEnCours = ref(false)
   const erreurAjout = ref('')
   const reconnexionRequise = ref(false)
+  const localisation = ref(null)
+  const localisationEnCours = ref(false)
+  const erreurLocalisation = ref('')
   let demandeEmplacements = 0
+  let demandeLocalisation = 0
 
   async function fetchHopitaux() {
     chargement.value = true
@@ -56,7 +61,18 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     }
   }
 
-  async function ajouterHopital({ acronyme, nom }) {
+  function envoyerEnAdmin(chemin, token, corps) {
+    return fetch(`${API_URL}${chemin}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(corps),
+    })
+  }
+
+  async function ajouterHopital(formulaire) {
     if (envoiEnCours.value) return null
 
     erreurAjout.value = ''
@@ -69,13 +85,12 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
 
     envoiEnCours.value = true
     try {
-      const reponse = await fetch(`${API_URL}/hopitaux`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ acronyme: acronyme.trim(), nom: nom.trim() }),
+      const reponse = await envoyerEnAdmin('/hopitaux', token, {
+        acronyme: formulaire.acronyme.trim(),
+        nom: formulaire.nom.trim(),
+        ...adressePourEnvoi(formulaire),
+        latitude: lireCoordonnee(formulaire.latitude),
+        longitude: lireCoordonnee(formulaire.longitude),
       })
       const resultat = await lireReponse(reponse, 'Échec de l’ajout de l’hôpital')
       const hopital = resultat?.data?.hopital
@@ -97,6 +112,42 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
   function demanderReconnexion() {
     erreurAjout.value = MESSAGE_RECONNEXION
     reconnexionRequise.value = true
+  }
+
+  async function localiserAdresse(formulaire) {
+    const demande = ++demandeLocalisation
+    localisation.value = null
+    erreurLocalisation.value = ''
+    const token = localStorage.getItem('token')
+    if (!token) {
+      demanderReconnexion()
+      return
+    }
+
+    localisationEnCours.value = true
+    try {
+      const resultat = await lireReponse(
+        await envoyerEnAdmin('/hopitaux/geocodage', token, adressePourEnvoi(formulaire)),
+        'Impossible de localiser l’adresse',
+      )
+      if (!Number.isFinite(resultat?.data?.localisation?.latitude)) {
+        throw new Error('Réponse inattendue du serveur pour la localisation.')
+      }
+      if (demande === demandeLocalisation) localisation.value = resultat.data.localisation
+    } catch (cause) {
+      if (demande !== demandeLocalisation) return
+      if (cause.status === 401) demanderReconnexion()
+      else erreurLocalisation.value = getErrorMessage(cause)
+    } finally {
+      if (demande === demandeLocalisation) localisationEnCours.value = false
+    }
+  }
+
+  function effacerLocalisation() {
+    demandeLocalisation++
+    localisation.value = null
+    localisationEnCours.value = false
+    erreurLocalisation.value = ''
   }
 
   async function selectionnerHopital(hopital) {
@@ -130,6 +181,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     erreurEmplacements.value = ''
     erreurAjout.value = ''
     reconnexionRequise.value = false
+    effacerLocalisation()
   }
 
   return {
@@ -143,8 +195,13 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     envoiEnCours,
     erreurAjout,
     reconnexionRequise,
+    localisation,
+    localisationEnCours,
+    erreurLocalisation,
     fetchHopitaux,
     ajouterHopital,
+    localiserAdresse,
+    effacerLocalisation,
     selectionnerHopital,
     reinitialiser,
   }

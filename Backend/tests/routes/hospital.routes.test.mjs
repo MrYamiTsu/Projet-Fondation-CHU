@@ -14,6 +14,10 @@ vi.mock('../../src/models/hopital.mjs', () => ({
 
 const SECRET = 'secret-de-test';
 const HOPITAL = { acronyme: 'HX', nom: 'Hôpital X' };
+const DOUBLON_ACRONYME = Object.assign(new Error('duplicate key'), {
+  code: '23505',
+  constraint: 'hopital_acronyme_unique_lower',
+});
 let app;
 let tokenAdmin;
 let tokenUser;
@@ -68,6 +72,21 @@ describe('POST /hopitaux', () => {
     expect(res.status).toBe(201);
     expect(res.body.data.hopital.id).toBe(7);
   });
+
+  it.each([
+    ['un acronyme identique', 'CHUL'],
+    ['un acronyme de casse différente', 'chul'],
+  ])('retourne 409 avec un message clair pour %s', async (_cas, acronyme) => {
+    modele.createHospital.mockRejectedValue(DOUBLON_ACRONYME);
+
+    const res = await request(app)
+      .post('/hopitaux')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ acronyme, nom: 'Hôpital' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.erreur).toBe(`Un hôpital avec l'acronyme « ${acronyme} » existe déjà`);
+  });
 });
 
 describe('PUT /hopitaux/:id', () => {
@@ -86,6 +105,18 @@ describe('PUT /hopitaux/:id', () => {
 
     expect(res.status).toBe(403);
     expect(modele.updateHospital).not.toHaveBeenCalled();
+  });
+
+  it.each(['CHUL', 'chul'])('retourne 409 si l’acronyme %s est déjà pris', async (acronyme) => {
+    modele.updateHospital.mockRejectedValue(DOUBLON_ACRONYME);
+
+    const res = await request(app)
+      .put('/hopitaux/2')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ acronyme, nom: 'Hôpital' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.erreur).toBe(`Un hôpital avec l'acronyme « ${acronyme} » existe déjà`);
   });
 });
 

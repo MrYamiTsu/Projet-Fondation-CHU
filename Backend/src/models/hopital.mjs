@@ -41,29 +41,35 @@ export async function findHospitalEmplacements(id) {
 }
 
 
-export async function createHospital(acronyme, nom) {
+export async function createHospital({ acronyme, nom, adresse, ville, province, code_postal, latitude, longitude }) {
   const request = `
-    INSERT INTO hopital (acronyme, nom)
-    VALUES ($1, $2)
+    INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     RETURNING *
   `;
 
-  const result = await pool.query(request, [acronyme, nom]);
+  const result = await pool.query(request, [acronyme, nom, adresse, ville, province, code_postal, latitude, longitude]);
 
   return result.rows[0];
 }
 
 
-export async function updateHospital(id, acronyme, nom) {
+export async function updateHospital(id, { acronyme, nom, adresse, ville, province, code_postal, latitude, longitude }) {
   const request = `
     UPDATE hopital
     SET acronyme = $1,
-        nom = $2
-    WHERE id = $3
+        nom = $2,
+        adresse = $3,
+        ville = $4,
+        province = $5,
+        code_postal = $6,
+        latitude = $7,
+        longitude = $8
+    WHERE id = $9
     RETURNING *
   `;
 
-  const result = await pool.query(request, [acronyme, nom, id]);
+  const result = await pool.query(request, [acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, id]);
 
   return result.rows[0];
 }

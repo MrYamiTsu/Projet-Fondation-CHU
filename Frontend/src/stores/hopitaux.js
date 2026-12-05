@@ -4,10 +4,11 @@ import { defineStore } from 'pinia'
 const configuredApi = import.meta.env.VITE_API_URL ?? import.meta.env.VITE_API_BASE
 const defaultApi = import.meta.env.DEV ? 'http://localhost:3000' : '/api'
 const API_URL = (configuredApi || defaultApi).replace(/\/+$/, '')
+const MESSAGE_RECONNEXION = 'Votre session a expiré. Reconnectez-vous pour ajouter un hôpital.'
 
 function getErrorMessage(cause) {
   return cause instanceof TypeError
-    ? 'Serveur injoignable. Vérifie ta connexion.'
+    ? 'Serveur injoignable. Vérifiez votre connexion.'
     : cause.message
 }
 
@@ -15,7 +16,9 @@ async function lireReponse(reponse, messageEchec) {
   const resultat = await reponse.json().catch(() => null)
 
   if (!reponse.ok) {
-    throw new Error(resultat?.message || resultat?.erreur || `${messageEchec} (HTTP ${reponse.status}).`)
+    const erreur = new Error(resultat?.message || resultat?.erreur || `${messageEchec} (HTTP ${reponse.status}).`)
+    erreur.status = reponse.status
+    throw erreur
   }
   return resultat
 }
@@ -30,6 +33,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
   const erreurEmplacements = ref('')
   const envoiEnCours = ref(false)
   const erreurAjout = ref('')
+  const reconnexionRequise = ref(false)
   let demandeEmplacements = 0
 
   async function fetchHopitaux() {
@@ -56,9 +60,10 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     if (envoiEnCours.value) return null
 
     erreurAjout.value = ''
+    reconnexionRequise.value = false
     const token = localStorage.getItem('token')
     if (!token) {
-      erreurAjout.value = 'Reconnecte-toi pour ajouter un hôpital.'
+      demanderReconnexion()
       return null
     }
 
@@ -76,16 +81,22 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
       const hopital = resultat?.data?.hopital
 
       if (reponse.status !== 201 || hopital?.id == null) {
-        throw new Error('Création non confirmée. Actualise la liste des hôpitaux.')
+        throw new Error('Création non confirmée. Actualisez la liste des hôpitaux.')
       }
       hopitaux.value = [...hopitaux.value, hopital]
       return hopital
     } catch (cause) {
-      erreurAjout.value = getErrorMessage(cause)
+      if (cause.status === 401) demanderReconnexion()
+      else erreurAjout.value = getErrorMessage(cause)
       return null
     } finally {
       envoiEnCours.value = false
     }
+  }
+
+  function demanderReconnexion() {
+    erreurAjout.value = MESSAGE_RECONNEXION
+    reconnexionRequise.value = true
   }
 
   async function selectionnerHopital(hopital) {
@@ -118,6 +129,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     chargementEmplacements.value = false
     erreurEmplacements.value = ''
     erreurAjout.value = ''
+    reconnexionRequise.value = false
   }
 
   return {
@@ -130,6 +142,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     erreurEmplacements,
     envoiEnCours,
     erreurAjout,
+    reconnexionRequise,
     fetchHopitaux,
     ajouterHopital,
     selectionnerHopital,

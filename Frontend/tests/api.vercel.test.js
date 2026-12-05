@@ -238,6 +238,30 @@ describe('api/hopitaux', () => {
     expect(query.mock.calls[0][1]).toEqual(['HX', 'Hôpital X', 3])
   })
 
+  const doublonAcronyme = () =>
+    Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'hopital_acronyme_unique_lower' })
+
+  it.each([
+    ['POST', undefined, 'CHUL'],
+    ['POST', undefined, 'chul'],
+    ['PUT', '2', 'CHUL'],
+    ['PUT', '2', 'chul'],
+  ])('%s admin avec un acronyme déjà pris (%s, %s) → 409', async (method, route, acronyme) => {
+    query.mockRejectedValueOnce(doublonAcronyme())
+    const res = await appel(hopitaux, { method, route, token: tokenAdmin, body: { acronyme, nom: 'Hôpital' } })
+
+    expect(res.statusCode).toBe(409)
+    expect(res.body.message).toBe(`Un hôpital avec l'acronyme « ${acronyme} » existe déjà`)
+  })
+
+  it('POST admin avec une violation d’unicité sur une autre contrainte → 500', async () => {
+    query.mockRejectedValueOnce(Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'hopital_pkey' }))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await appel(hopitaux, { method: 'POST', token: tokenAdmin, body: { acronyme: 'HX', nom: 'Hôpital X' } })
+
+    expect(res.statusCode).toBe(500)
+  })
+
   it('DELETE → 405', async () => {
     const res = await appel(hopitaux, { method: 'DELETE', route: '1', token: tokenAdmin })
     expect(res.statusCode).toBe(405)

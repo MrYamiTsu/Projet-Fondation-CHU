@@ -41,11 +41,11 @@ export const useEmplacementsStore = defineStore('emplacements', () => {
       if (!reponse.ok) {
         throw new Error(resultat?.message || resultat?.erreur || `Impossible de charger les hôpitaux (HTTP ${reponse.status}).`)
       }
-      if (!Array.isArray(resultat)) {
+      if (!Array.isArray(resultat?.data?.hopitaux)) {
         throw new Error('Réponse inattendue du serveur pour la liste des hôpitaux.')
       }
 
-      hopitaux.value = resultat.map(hopital => ({ id: hopital.id, nom: hopital.nom }))
+      hopitaux.value = resultat.data.hopitaux.map(hopital => ({ id: hopital.id, nom: hopital.nom }))
     } catch (cause) {
       erreur.value = getErrorMessage(cause)
     }

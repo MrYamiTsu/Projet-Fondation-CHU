@@ -78,6 +78,12 @@ const router = createRouter({
       meta: { requiresAdmin: true },
     },
     {
+      path: '/admin/hopitaux',
+      name: 'admin-hopitaux',
+      component: () => import('../views/AdminHopitauxView.vue'),
+      meta: { requiresAdmin: true },
+    },
+    {
       path: '/profil',
       name: 'profil',
       component: ProfilView,

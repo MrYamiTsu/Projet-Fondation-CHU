@@ -2,7 +2,7 @@
   <div
     v-if="isOpen"
     ref="popoverRef"
-    class="absolute right-0 top-full mt-2 z-50 w-64 bg-white border border-slate-200 rounded-lg shadow-lg p-2.5"
+    class="absolute right-0 top-full mt-2 z-50 w-64 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-lg shadow-lg p-2.5"
     role="region"
     aria-label="Niveaux d'achalandage"
   >
@@ -26,7 +26,7 @@
         :class="[
           'flex items-center justify-between px-2 py-1 rounded text-xs',
           isCurrentLevel(level.id)
-            ? 'bg-teal-50 text-teal-800 font-semibold'
+            ? 'bg-fchu-paisible-soft text-fchu-paisible font-semibold'
             : 'text-slate-600',
         ]"
       >

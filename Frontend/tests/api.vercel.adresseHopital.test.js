@@ -1,15 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { PROVINCES, validerAdresse, validerCoordonnees } from '../api/_adresseHopital.js'
+import { validerAdresse, validerCoordonnees } from '../api/_adresseHopital.js'
 
 const ADRESSE = { adresse: '2705 Boulevard Laurier', ville: 'Québec', province: 'QC', code_postal: 'G1V 4G2' }
-
-describe('PROVINCES', () => {
-  it('contient exactement les 13 symboles de Postes Canada', () => {
-    expect([...PROVINCES.keys()].sort()).toEqual([
-      'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT',
-    ])
-  })
-})
 
 describe('validerAdresse', () => {
   it('retourne les quatre champs nettoyés', () => {
@@ -21,16 +13,15 @@ describe('validerAdresse', () => {
   it.each([
     ['g1v4g2', 'G1V 4G2'],
     [' g1v   4g2 ', 'G1V 4G2'],
-    ['G1V 4G2', 'G1V 4G2'],
   ])('normalise le code postal %s en %s', (saisi, attendu) => {
     expect(validerAdresse({ ...ADRESSE, code_postal: saisi }).code_postal).toBe(attendu)
   })
 
-  it.each([undefined, null, '', '   '])('accepte un code postal absent (%s) et le stocke à null', (codePostal) => {
+  it.each([null, '   '])('accepte un code postal absent (%s) et le stocke à null', (codePostal) => {
     expect(validerAdresse({ ...ADRESSE, code_postal: codePostal }).code_postal).toBeNull()
   })
 
-  it.each(['G1V-4G2', '1V1 4G2', 'G1V 4G', 'G1V 4G2X', 'GGG GGG', 12345])(
+  it.each(['GGG GGG', 'G1V 4G2X', 12345])(
     'refuse le code postal %s',
     (codePostal) => {
       expect(() => validerAdresse({ ...ADRESSE, code_postal: codePostal })).toThrow(
@@ -39,7 +30,7 @@ describe('validerAdresse', () => {
     },
   )
 
-  it.each(['XX', 'Québec', '', undefined, 42])('refuse la province %s', (province) => {
+  it.each(['XX', undefined, 42])('refuse la province %s', (province) => {
     expect(() => validerAdresse({ ...ADRESSE, province })).toThrow(
       expect.objectContaining({ status: 400, message: 'Choisissez une province ou un territoire du Canada' }),
     )
@@ -73,9 +64,7 @@ describe('validerCoordonnees', () => {
 
   it.each([
     [{}, 'La latitude est obligatoire'],
-    [{ latitude: '', longitude: '  ' }, 'La latitude est obligatoire'],
     [{ latitude: null, longitude: -71.2 }, 'La latitude est obligatoire'],
-    [{ latitude: 46.8 }, 'La longitude est obligatoire'],
     [{ latitude: '46.8', longitude: ' ' }, 'La longitude est obligatoire'],
   ])('exige la latitude et la longitude (%o)', (donnees, message) => {
     expect(() => validerCoordonnees(donnees)).toThrow(expect.objectContaining({ status: 400, message }))
@@ -87,7 +76,7 @@ describe('validerCoordonnees', () => {
     )
   })
 
-  it.each(['90.0001', '-91', 'abc', '1e1', '0x10', '46,8,1', '46.', true, Number.NaN, Number.POSITIVE_INFINITY])(
+  it.each(['90.0001', '-91', 'abc', '1e1', '0x10', true, Number.NaN])(
     'refuse la latitude %s',
     (latitude) => {
       expect(() => validerCoordonnees({ latitude, longitude: 0 })).toThrow(

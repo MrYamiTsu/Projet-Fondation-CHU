@@ -62,13 +62,6 @@ describe('validerAdresse', () => {
 });
 
 describe('validerCoordonnees', () => {
-  it.each([{}, { latitude: '', longitude: '  ' }, { latitude: null, longitude: undefined }])(
-    'retourne null quand les deux sont vides (%o)',
-    (donnees) => {
-      expect(validerCoordonnees(donnees)).toBeNull();
-    },
-  );
-
   it.each([
     [{ latitude: 46.8, longitude: -71.2 }, { latitude: 46.8, longitude: -71.2 }],
     [{ latitude: '46,8123', longitude: ' -71,25 ' }, { latitude: 46.8123, longitude: -71.25 }],
@@ -79,11 +72,18 @@ describe('validerCoordonnees', () => {
   });
 
   it.each([
-    [{ latitude: 46.8 }],
-    [{ longitude: '-71.2', latitude: '' }],
-  ])('exige les deux coordonnées ensemble (%o)', (donnees) => {
-    expect(() => validerCoordonnees(donnees)).toThrow(
-      expect.objectContaining({ status: 400, message: 'Indiquez la latitude et la longitude, ou laissez les deux vides' }),
+    [{}, 'La latitude est obligatoire'],
+    [{ latitude: '', longitude: '  ' }, 'La latitude est obligatoire'],
+    [{ latitude: null, longitude: -71.2 }, 'La latitude est obligatoire'],
+    [{ latitude: 46.8 }, 'La longitude est obligatoire'],
+    [{ latitude: '46.8', longitude: ' ' }, 'La longitude est obligatoire'],
+  ])('exige la latitude et la longitude (%o)', (donnees, message) => {
+    expect(() => validerCoordonnees(donnees)).toThrow(expect.objectContaining({ status: 400, message }));
+  });
+
+  it('exige les coordonnées sans corps', () => {
+    expect(() => validerCoordonnees(undefined)).toThrow(
+      expect.objectContaining({ status: 400, message: 'La latitude est obligatoire' }),
     );
   });
 

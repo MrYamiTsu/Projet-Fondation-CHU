@@ -26,6 +26,7 @@ function versHopitalCarte(hopital) {
     address: formaterAdresse(hopital),
     lat: coordonnee(hopital.latitude),
     lng: coordonnee(hopital.longitude),
+    image: hopital.image_url || APPARENCE_PAR_DEFAUT.image,
   }
 }
 

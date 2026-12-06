@@ -6,6 +6,7 @@ const configuredApi = import.meta.env.VITE_API_URL ?? import.meta.env.VITE_API_B
 const defaultApi = import.meta.env.DEV ? 'http://localhost:3000' : '/api'
 const API_URL = (configuredApi || defaultApi).replace(/\/+$/, '')
 const MESSAGE_RECONNEXION = 'Votre session a expiré. Reconnectez-vous pour ajouter un hôpital.'
+const MESSAGE_SESSION_PHOTO = 'Votre session a expiré. Reconnectez-vous puis réessayez.'
 
 function getErrorMessage(cause) {
   return cause instanceof TypeError
@@ -35,11 +36,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
   const envoiEnCours = ref(false)
   const erreurAjout = ref('')
   const reconnexionRequise = ref(false)
-  const localisation = ref(null)
-  const localisationEnCours = ref(false)
-  const erreurLocalisation = ref('')
   let demandeEmplacements = 0
-  let demandeLocalisation = 0
 
   async function fetchHopitaux() {
     chargement.value = true
@@ -61,18 +58,61 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     }
   }
 
-  function envoyerEnAdmin(chemin, token, corps) {
+  function envoyerEnAdmin(chemin, token, { method = 'POST', corps } = {}) {
+    const enJson = corps !== undefined && !(corps instanceof FormData)
     return fetch(`${API_URL}${chemin}`, {
-      method: 'POST',
+      method,
       headers: {
-        'Content-Type': 'application/json',
+        ...(enJson && { 'Content-Type': 'application/json' }),
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(corps),
+      body: enJson ? JSON.stringify(corps) : corps,
     })
   }
 
-  async function ajouterHopital(formulaire) {
+  function remplacerHopital(hopital) {
+    hopitaux.value = hopitaux.value.map((h) => (h.id === hopital.id ? hopital : h))
+  }
+
+  async function requetePhoto(id, options, messageEchec) {
+    try {
+      const token = localStorage.getItem('token')
+      if (!token) throw Object.assign(new Error(MESSAGE_SESSION_PHOTO), { status: 401 })
+
+      const reponse = await envoyerEnAdmin(`/hopitaux/${encodeURIComponent(id)}/image`, token, options)
+      const hopital = (await lireReponse(reponse, messageEchec))?.data?.hopital
+      if (hopital?.id == null) throw new Error('Réponse inattendue du serveur pour la photo.')
+
+      remplacerHopital(hopital)
+      return hopital
+    } catch (cause) {
+      const message = cause.status === 401 ? MESSAGE_SESSION_PHOTO : getErrorMessage(cause)
+      throw Object.assign(new Error(message), { status: cause.status })
+    }
+  }
+
+  function televerserPhoto(id, fichier) {
+    const corps = new FormData()
+    corps.append('image', fichier)
+    return requetePhoto(id, { method: 'PUT', corps }, 'Échec de l’envoi de la photo')
+  }
+
+  function retirerPhoto(id) {
+    return requetePhoto(id, { method: 'DELETE' }, 'Échec du retrait de la photo')
+  }
+
+  async function ajouterPhotoApresCreation(hopital, photo) {
+    try {
+      return await televerserPhoto(hopital.id, photo)
+    } catch (cause) {
+      erreurAjout.value =
+        `L’hôpital ${hopital.nom} a été ajouté, mais pas sa photo (${cause.message}). ` +
+        'Vous pouvez la réessayer depuis la liste des hôpitaux.'
+      return hopital
+    }
+  }
+
+  async function ajouterHopital(formulaire, photo = null) {
     if (envoiEnCours.value) return null
 
     erreurAjout.value = ''
@@ -86,11 +126,13 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     envoiEnCours.value = true
     try {
       const reponse = await envoyerEnAdmin('/hopitaux', token, {
-        acronyme: formulaire.acronyme.trim(),
-        nom: formulaire.nom.trim(),
-        ...adressePourEnvoi(formulaire),
-        latitude: lireCoordonnee(formulaire.latitude),
-        longitude: lireCoordonnee(formulaire.longitude),
+        corps: {
+          acronyme: formulaire.acronyme.trim(),
+          nom: formulaire.nom.trim(),
+          ...adressePourEnvoi(formulaire),
+          latitude: lireCoordonnee(formulaire.latitude),
+          longitude: lireCoordonnee(formulaire.longitude),
+        },
       })
       const resultat = await lireReponse(reponse, 'Échec de l’ajout de l’hôpital')
       const hopital = resultat?.data?.hopital
@@ -99,7 +141,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
         throw new Error('Création non confirmée. Actualisez la liste des hôpitaux.')
       }
       hopitaux.value = [...hopitaux.value, hopital]
-      return hopital
+      return photo ? await ajouterPhotoApresCreation(hopital, photo) : hopital
     } catch (cause) {
       if (cause.status === 401) demanderReconnexion()
       else erreurAjout.value = getErrorMessage(cause)
@@ -112,42 +154,6 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
   function demanderReconnexion() {
     erreurAjout.value = MESSAGE_RECONNEXION
     reconnexionRequise.value = true
-  }
-
-  async function localiserAdresse(formulaire) {
-    const demande = ++demandeLocalisation
-    localisation.value = null
-    erreurLocalisation.value = ''
-    const token = localStorage.getItem('token')
-    if (!token) {
-      demanderReconnexion()
-      return
-    }
-
-    localisationEnCours.value = true
-    try {
-      const resultat = await lireReponse(
-        await envoyerEnAdmin('/hopitaux/geocodage', token, adressePourEnvoi(formulaire)),
-        'Impossible de localiser l’adresse',
-      )
-      if (!Number.isFinite(resultat?.data?.localisation?.latitude)) {
-        throw new Error('Réponse inattendue du serveur pour la localisation.')
-      }
-      if (demande === demandeLocalisation) localisation.value = resultat.data.localisation
-    } catch (cause) {
-      if (demande !== demandeLocalisation) return
-      if (cause.status === 401) demanderReconnexion()
-      else erreurLocalisation.value = getErrorMessage(cause)
-    } finally {
-      if (demande === demandeLocalisation) localisationEnCours.value = false
-    }
-  }
-
-  function effacerLocalisation() {
-    demandeLocalisation++
-    localisation.value = null
-    localisationEnCours.value = false
-    erreurLocalisation.value = ''
   }
 
   async function selectionnerHopital(hopital) {
@@ -181,7 +187,6 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     erreurEmplacements.value = ''
     erreurAjout.value = ''
     reconnexionRequise.value = false
-    effacerLocalisation()
   }
 
   return {
@@ -195,13 +200,10 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     envoiEnCours,
     erreurAjout,
     reconnexionRequise,
-    localisation,
-    localisationEnCours,
-    erreurLocalisation,
     fetchHopitaux,
     ajouterHopital,
-    localiserAdresse,
-    effacerLocalisation,
+    televerserPhoto,
+    retirerPhoto,
     selectionnerHopital,
     reinitialiser,
   }

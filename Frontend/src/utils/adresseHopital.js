@@ -17,6 +17,9 @@ export const PROVINCES = [
 
 export const PROVINCE_PAR_DEFAUT = 'QC'
 
+const URL_GOOGLE_MAPS = 'https://www.google.com/maps/@?api=1&map_action=map'
+const URL_RECHERCHE_GOOGLE_MAPS = 'https://www.google.com/maps/search/?api=1&query='
+
 export function normaliserCodePostal(codePostal) {
   const compact = String(codePostal ?? '').replace(/\s+/g, '').toUpperCase()
   return compact.length === 6 ? `${compact.slice(0, 3)} ${compact.slice(3)}` : compact
@@ -30,6 +33,11 @@ export function formaterAdresse({ adresse, ville, province, code_postal: codePos
   const codeProvince = partie(province)
   const localite = [partie(ville), codeProvince && `(${codeProvince})`, partie(codePostal)].filter(Boolean).join(' ')
   return [partie(adresse), localite].filter(Boolean).join(', ')
+}
+
+export function lienGoogleMaps(champs = {}) {
+  if (formaterAdresse({ ...champs, province: '' }) === '') return URL_GOOGLE_MAPS
+  return URL_RECHERCHE_GOOGLE_MAPS + encodeURIComponent(formaterAdresse(champs))
 }
 
 export function lireCoordonnee(valeur) {

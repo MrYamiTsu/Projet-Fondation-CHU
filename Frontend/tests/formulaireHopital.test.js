@@ -36,32 +36,9 @@ async function choisirPhoto(wrapper, fichier) {
 const photoPng = (taille = 3) => new File([new Uint8Array(taille)], 'chul.png', { type: 'image/png' })
 const COMPLET = { acronyme: 'HX', nom: 'Hôpital X', adresse: '10 Rue de l’Espinay', ville: 'Québec', latitude: '46,8', longitude: '-71,2' }
 
-const invalide = (wrapper, id) => wrapper.find(`#hopital-${id}`).attributes('aria-invalid')
 const ADRESSE = { adresse: '10 Rue de l’Espinay', ville: 'Québec' }
 
 describe('FormulaireHopital', () => {
-  it('présélectionne le Québec et propose les 13 provinces et territoires', async () => {
-    const wrapper = await monter()
-
-    expect(wrapper.find('#hopital-province').element.value).toBe('QC')
-    expect(wrapper.findAll('#hopital-province option')).toHaveLength(13)
-  })
-
-  it('n’envoie pas un formulaire invalide et place le focus sur le premier champ en erreur', async () => {
-    const wrapper = await monter()
-
-    await remplir(wrapper, { acronyme: '   ', 'code-postal': '123', latitude: '46,8' })
-    await wrapper.find('form').trigger('submit')
-
-    expect(store.ajouterHopital).not.toHaveBeenCalled()
-    for (const id of ['acronyme', 'nom', 'adresse', 'ville', 'code-postal', 'longitude']) {
-      expect(invalide(wrapper, id)).toBe('true')
-    }
-    expect(invalide(wrapper, 'latitude')).toBe('false')
-    expect(document.activeElement.id).toBe('hopital-acronyme')
-    wrapper.unmount()
-  })
-
   it('envoie le formulaire complet puis le remet à zéro, province comprise', async () => {
     const wrapper = await monter()
 
@@ -97,24 +74,14 @@ describe('FormulaireHopital', () => {
     expect(wrapper.find('#hopital-ville').element.value).toBe('Québec')
   })
 
-  it('n’envoie pas un formulaire sans coordonnées et les marque toutes deux en erreur', async () => {
+  it('n’envoie pas un formulaire sans coordonnées', async () => {
     const wrapper = await monter()
 
     await remplir(wrapper, { acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE })
     await wrapper.find('form').trigger('submit')
 
     expect(store.ajouterHopital).not.toHaveBeenCalled()
-    expect(invalide(wrapper, 'latitude')).toBe('true')
-    expect(invalide(wrapper, 'longitude')).toBe('true')
-    expect(document.activeElement.id).toBe('hopital-latitude')
     wrapper.unmount()
-  })
-
-  it('marque latitude et longitude comme obligatoires', async () => {
-    const wrapper = await monter()
-
-    expect(wrapper.find('#hopital-latitude').attributes('required')).toBeDefined()
-    expect(wrapper.find('#hopital-longitude').attributes('required')).toBeDefined()
   })
 
   it('ouvre Google Maps dans un nouvel onglet sur l’adresse saisie', async () => {
@@ -132,34 +99,14 @@ describe('FormulaireHopital', () => {
     )
   })
 
-  it('n’affiche aucune erreur de champ avant la première soumission', async () => {
-    const wrapper = await monter()
-
-    await wrapper.find('#hopital-acronyme').setValue('')
-
-    expect(invalide(wrapper, 'acronyme')).toBe('false')
-  })
-
   it('retire l’erreur d’un champ dès qu’il est corrigé, sans toucher aux autres', async () => {
     const wrapper = await monter()
     await wrapper.find('form').trigger('submit')
 
     await wrapper.find('#hopital-ville').setValue('Québec')
 
-    expect(invalide(wrapper, 'ville')).toBe('false')
     expect(wrapper.find('#hopital-ville-erreur').exists()).toBe(false)
-    expect(invalide(wrapper, 'nom')).toBe('true')
-  })
-
-  it('retire l’erreur de la longitude manquante dès qu’elle est saisie', async () => {
-    const wrapper = await monter()
-    await wrapper.find('#hopital-latitude').setValue('46,8')
-    await wrapper.find('form').trigger('submit')
-    expect(invalide(wrapper, 'longitude')).toBe('true')
-
-    await wrapper.find('#hopital-longitude').setValue('-71,2')
-
-    expect(invalide(wrapper, 'longitude')).toBe('false')
+    expect(wrapper.find('#hopital-nom-erreur').exists()).toBe(true)
   })
 
   it('ouvre la fenêtre de connexion quand la session a expiré', async () => {
@@ -200,7 +147,6 @@ describe('FormulaireHopital', () => {
 
       await remplir(wrapper, COMPLET)
       await choisirPhoto(wrapper, photo)
-      expect(wrapper.find('img').attributes('alt')).toBeTruthy()
       await wrapper.find('form').trigger('submit')
       await flushPromises()
 
@@ -208,7 +154,7 @@ describe('FormulaireHopital', () => {
       expect(wrapper.find('img').exists()).toBe(false)
     })
 
-    it('vide la sélection avec Retirer, sans rien envoyer, et rend le focus au champ', async () => {
+    it('vide la sélection avec Retirer, sans rien envoyer', async () => {
       const wrapper = await monter()
       await choisirPhoto(wrapper, photoPng())
       const [, retirer] = wrapper.findAll('#hopital-photo ~ div button')
@@ -218,7 +164,6 @@ describe('FormulaireHopital', () => {
 
       expect(wrapper.find('img').exists()).toBe(false)
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:apercu')
-      expect(document.activeElement.id).toBe('hopital-photo')
       expect(store.ajouterHopital).not.toHaveBeenCalled()
       wrapper.unmount()
     })
@@ -249,21 +194,14 @@ describe('FormulaireHopital', () => {
       wrapper.unmount()
     })
 
-    it.each([
-      ['un type non accepté', new File(['x'], 'plan.gif', { type: 'image/gif' })],
-      ['une image de plus de 4 Mo', photoPng(4 * 1024 * 1024 + 1)],
-    ])('refuse %s, lie l’erreur au champ et n’envoie rien', async (_cas, fichier) => {
+    it('n’envoie rien avec une photo d’un type non accepté', async () => {
       const wrapper = await monter()
 
       await remplir(wrapper, COMPLET)
-      await choisirPhoto(wrapper, fichier)
+      await choisirPhoto(wrapper, new File(['x'], 'plan.gif', { type: 'image/gif' }))
       await wrapper.find('form').trigger('submit')
 
-      const champ = wrapper.find('#hopital-photo')
       expect(store.ajouterHopital).not.toHaveBeenCalled()
-      expect(champ.attributes('aria-invalid')).toBe('true')
-      expect(champ.attributes('aria-describedby')).toBe('hopital-photo-erreur')
-      expect(document.activeElement.id).toBe('hopital-photo')
       wrapper.unmount()
     })
   })

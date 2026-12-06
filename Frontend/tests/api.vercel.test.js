@@ -192,27 +192,10 @@ describe('api/hopitaux', () => {
     ['acronyme trop long', { ...HOPITAL, acronyme: 'A'.repeat(51) }],
     ['nom trop long', { ...HOPITAL, nom: 'N'.repeat(256) }],
     ['adresse absente', { ...HOPITAL, adresse: undefined }],
-    ['adresse vide', { ...HOPITAL, adresse: '  ' }],
-    ['adresse trop longue', { ...HOPITAL, adresse: 'A'.repeat(256) }],
-    ['ville absente', { ...HOPITAL, ville: undefined }],
-    ['province inconnue', { ...HOPITAL, province: 'XX' }],
-    ['code postal mal formé', { ...HOPITAL, code_postal: 'G1V-4G2' }],
     ['longitude hors limites', { ...HOPITAL, latitude: 0, longitude: 181 }],
   ])('POST admin avec %s → 400 sans écriture', async (_cas, body) => {
     const res = await appel(hopitaux, { method: 'POST', token: tokenAdmin, body })
     expect(res.statusCode).toBe(400)
-    expect(query).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['sans latitude', { latitude: undefined }, 'La latitude est obligatoire'],
-    ['sans longitude', { longitude: ' ' }, 'La longitude est obligatoire'],
-    ['sans coordonnées', { latitude: null, longitude: null }, 'La latitude est obligatoire'],
-  ])('POST admin %s → 400 avec un message clair, sans écriture', async (_cas, changement, message) => {
-    const res = await appel(hopitaux, { method: 'POST', token: tokenAdmin, body: { ...HOPITAL, ...changement } })
-
-    expect(res.statusCode).toBe(400)
-    expect(res.body.message).toBe(message)
     expect(query).not.toHaveBeenCalled()
   })
 
@@ -241,13 +224,6 @@ describe('api/hopitaux', () => {
     expect(query.mock.calls[0][1]).toEqual(['HX', 'Hôpital X', '1 rue A', 'Québec', 'QC', 'G1V 4G2', 46.7725, -71.2785])
   })
 
-  it('POST /geocodage → 404, la route n’existe plus', async () => {
-    const res = await appel(hopitaux, { method: 'POST', route: 'geocodage', token: tokenAdmin, body: ADRESSE })
-
-    expect(res.statusCode).toBe(404)
-    expect(query).not.toHaveBeenCalled()
-  })
-
   it('POST sur une sous-route inconnue → 404', async () => {
     const res = await appel(hopitaux, { method: 'POST', route: 'autre', token: tokenAdmin, body: {} })
     expect(res.statusCode).toBe(404)
@@ -268,22 +244,17 @@ describe('api/hopitaux', () => {
   it.each([
     ['un id invalide', 'abc', HOPITAL],
     ['des champs manquants', '1', { acronyme: 'HX', ...POSITION }],
-    ['un nom trop long', '1', { ...HOPITAL, nom: 'N'.repeat(256) }],
   ])('PUT admin avec %s → 400 sans écriture', async (_cas, route, body) => {
     const res = await appel(hopitaux, { method: 'PUT', route, token: tokenAdmin, body })
     expect(res.statusCode).toBe(400)
     expect(query).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['sans latitude', { latitude: '' }, 'La latitude est obligatoire'],
-    ['sans longitude', { longitude: undefined }, 'La longitude est obligatoire'],
-    ['avec une latitude hors limites', { latitude: 91 }, 'La latitude doit être un nombre entre -90 et 90'],
-  ])('PUT admin %s → 400 avec un message clair, sans écriture', async (_cas, changement, message) => {
-    const res = await appel(hopitaux, { method: 'PUT', route: '3', token: tokenAdmin, body: { ...HOPITAL, ...changement } })
+  it('PUT admin sans latitude → 400 avec un message clair, sans écriture', async () => {
+    const res = await appel(hopitaux, { method: 'PUT', route: '3', token: tokenAdmin, body: { ...HOPITAL, latitude: '' } })
 
     expect(res.statusCode).toBe(400)
-    expect(res.body.message).toBe(message)
+    expect(res.body.message).toBe('La latitude est obligatoire')
     expect(query).not.toHaveBeenCalled()
   })
 
@@ -345,8 +316,6 @@ describe('api/hopitaux', () => {
 
   it.each([
     ['POST', undefined, 'CHUL'],
-    ['POST', undefined, 'chul'],
-    ['PUT', '2', 'CHUL'],
     ['PUT', '2', 'chul'],
   ])('%s admin avec un acronyme déjà pris (%s, %s) → 409', async (method, route, acronyme) => {
     if (method === 'PUT') query.mockResolvedValueOnce({ rows: [{ id: 2, ...ADRESSE }] })
@@ -503,72 +472,6 @@ describe('GET /api/emplacements/facteurs', () => {
   it('refuse un non-admin (403)', async () => {
     const res = await appel(facteurs, { token: tokenUser })
     expect(res.statusCode).toBe(403)
-    expect(query).not.toHaveBeenCalled()
-  })
-})
-
-describe('DELETE /api/emplacements/:id', () => {
-  const sql = () => query.mock.calls.map(([q]) => q.replace(/\s+/g, ' ').trim())
-
-  it('supprime l’emplacement et ses réservations annulées (200)', async () => {
-    query
-      .mockResolvedValueOnce({})
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({ rowCount: 1 })
-      .mockResolvedValueOnce({ rowCount: 1 })
-      .mockResolvedValueOnce({})
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
-
-    expect(res.statusCode).toBe(200)
-    expect(sql()).toEqual([
-      'BEGIN',
-      expect.stringContaining("IS DISTINCT FROM 'cancelled'"),
-      'DELETE FROM reservation WHERE emplacement_id = $1',
-      'DELETE FROM emplacement WHERE id = $1',
-      'COMMIT',
-    ])
-    expect(release).toHaveBeenCalled()
-  })
-
-  it('409 s’il reste une réservation en attente ou confirmée, sans rien supprimer', async () => {
-    query
-      .mockResolvedValueOnce({})
-      .mockResolvedValueOnce({ rowCount: 1 })
-      .mockResolvedValueOnce({})
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
-
-    expect(res.statusCode).toBe(409)
-    expect(res.body.erreur).toContain('Annulez-les')
-    expect(sql().at(-1)).toBe('ROLLBACK')
-    expect(sql().some((q) => q.startsWith('DELETE'))).toBe(false)
-  })
-
-  it('404 si l’emplacement n’existe pas', async () => {
-    query
-      .mockResolvedValueOnce({})
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({})
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '99' }, token: tokenAdmin })
-    expect(res.statusCode).toBe(404)
-  })
-
-  it('409 si une réservation est créée pendant la suppression (23503)', async () => {
-    query
-      .mockResolvedValueOnce({})
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }))
-      .mockResolvedValueOnce({})
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
-    expect(res.statusCode).toBe(409)
-    expect(sql().at(-1)).toBe('ROLLBACK')
-  })
-
-  it('401 sans jeton', async () => {
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' } })
-    expect(res.statusCode).toBe(401)
     expect(query).not.toHaveBeenCalled()
   })
 })

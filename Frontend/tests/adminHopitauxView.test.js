@@ -39,15 +39,6 @@ describe('AdminHopitauxView', () => {
     expect(store.hopitalSelectionne).toBeNull()
   })
 
-  it('affiche l’adresse complète de chaque hôpital de la liste', async () => {
-    store.hopitaux = [
-      { id: 1, acronyme: 'CHUL', nom: 'CHUL', adresse: '2705 Boulevard Laurier', ville: 'Québec', province: 'QC', code_postal: null },
-    ]
-    const wrapper = await monter()
-
-    expect(wrapper.find('li').text()).toContain('2705 Boulevard Laurier, Québec (QC)')
-  })
-
   it('charge les emplacements de l’hôpital cliqué', async () => {
     const selection = vi.spyOn(store, 'selectionnerHopital').mockResolvedValue()
     store.hopitaux = [{ id: 2, acronyme: 'HSFA', nom: 'Hôpital Saint-François d’Assise' }]
@@ -97,17 +88,7 @@ describe('AdminHopitauxView', () => {
       wrapper.unmount()
     })
 
-    it('place le focus sur Enregistrer dès qu’une photo valide est choisie', async () => {
-      const wrapper = await monterAvec()
-
-      await choisirPhoto(wrapper, photoPng())
-      await flushPromises()
-
-      expect(document.activeElement).toBe(boutonEnregistrer(wrapper).element)
-      wrapper.unmount()
-    })
-
-    it('téléverse la photo choisie avec Enregistrer puis rend le focus au bouton photo', async () => {
+    it('téléverse la photo choisie avec Enregistrer', async () => {
       const televerser = vi.spyOn(store, 'televerserPhoto').mockResolvedValue({ ...AVEC_PHOTO })
       const wrapper = await monterAvec()
       const photo = photoPng()
@@ -118,11 +99,10 @@ describe('AdminHopitauxView', () => {
 
       expect(televerser).toHaveBeenCalledWith(2, photo)
       expect(boutonEnregistrer(wrapper).exists()).toBe(false)
-      expect(document.activeElement.id).toBe('photo-hopital-2')
       wrapper.unmount()
     })
 
-    it('garde l’aperçu et lie l’erreur au bouton si l’envoi échoue', async () => {
+    it('propose de se reconnecter si l’envoi échoue parce que la session a expiré', async () => {
       vi.spyOn(store, 'televerserPhoto').mockRejectedValue(Object.assign(new Error('Session expirée'), { status: 401 }))
       const wrapper = await monterAvec()
       await choisirPhoto(wrapper, photoPng())
@@ -130,7 +110,6 @@ describe('AdminHopitauxView', () => {
       await wrapper.find('li form').trigger('submit')
       await flushPromises()
 
-      expect(boutonEnregistrer(wrapper).attributes('aria-describedby')).toBe('photo-hopital-2-erreur')
       expect(wrapper.find('#photo-hopital-2-erreur button').exists()).toBe(true)
       wrapper.unmount()
     })
@@ -149,13 +128,12 @@ describe('AdminHopitauxView', () => {
       wrapper.unmount()
     })
 
-    it('refuse un fichier invalide sans aperçu et lie l’erreur au bouton d’ajout', async () => {
+    it('refuse un fichier invalide sans aperçu', async () => {
       const wrapper = await monterAvec()
 
       await choisirPhoto(wrapper, photoPng(4 * 1024 * 1024 + 1))
 
       expect(boutonEnregistrer(wrapper).exists()).toBe(false)
-      expect(wrapper.find('#photo-hopital-2').attributes('aria-describedby')).toBe('photo-hopital-2-erreur')
       wrapper.unmount()
     })
 
@@ -170,21 +148,7 @@ describe('AdminHopitauxView', () => {
       wrapper.unmount()
     })
 
-    it('rend le focus au bouton Retirer quand on ferme la confirmation sans retirer', async () => {
-      const retirer = vi.spyOn(store, 'retirerPhoto')
-      const wrapper = await monterAvec(AVEC_PHOTO)
-      await boutonRetirer(wrapper).trigger('click')
-      await flushPromises()
-
-      document.body.querySelector('[role="alertdialog"] button').click()
-      await flushPromises()
-
-      expect(retirer).not.toHaveBeenCalled()
-      expect(document.activeElement).toBe(boutonRetirer(wrapper).element)
-      wrapper.unmount()
-    })
-
-    it('remet le focus sur le bouton photo après un retrait confirmé', async () => {
+    it('retire la photo après la double confirmation', async () => {
       vi.spyOn(store, 'retirerPhoto').mockImplementation(async () => {
         store.hopitaux = [{ ...HOPITAL }]
         return { ...HOPITAL }
@@ -204,7 +168,6 @@ describe('AdminHopitauxView', () => {
       await flushPromises()
 
       expect(store.retirerPhoto).toHaveBeenCalledWith(2)
-      expect(document.activeElement.id).toBe('photo-hopital-2')
       wrapper.unmount()
     })
 

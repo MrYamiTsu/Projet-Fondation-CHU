@@ -4,7 +4,6 @@ import {
   getHospitalById,
   getAllHospitals,
   getHospitalEmplacements,
-  locateAddress,
   addHospital,
   modifyHospital,
 } from '../../src/controllers/hospital.controller.mjs';
@@ -13,7 +12,6 @@ vi.mock('../../src/services/hopital.service.mjs', () => ({
   getHospitalById: vi.fn(),
   getAllHospitals: vi.fn(),
   getHospitalEmplacements: vi.fn(),
-  locateAddress: vi.fn(),
   addHospital: vi.fn(),
   modifyHospital: vi.fn(),
 }));
@@ -93,21 +91,6 @@ describe('hospital.controller', () => {
     });
   });
 
-  it('locateAddress transmet le corps au service et répond 200 avec la localisation', async () => {
-    const localisation = { adresseTrouvee: '1, Rue A, Québec', latitude: 46.8, longitude: -71.2 };
-    hopitalService.locateAddress.mockResolvedValue(localisation);
-
-    await locateAddress(requete({ method: 'POST', body: { adresse: '1 rue A' } }), res, next);
-
-    expect(hopitalService.locateAddress).toHaveBeenCalledWith({ adresse: '1 rue A' });
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json.mock.calls[0][0]).toMatchObject({
-      statusCode: 200,
-      message: 'Adresse localisée avec succès',
-      data: { localisation },
-    });
-  });
-
   it('modifyHospital transmet l’id et le corps puis répond 200', async () => {
     const body = { acronyme: 'HX', nom: 'X' };
     hopitalService.modifyHospital.mockResolvedValue({ id: 3, ...body });
@@ -126,7 +109,6 @@ describe('hospital.controller', () => {
     ['getHospitalById', getHospitalById],
     ['getAllHospitals', getAllHospitals],
     ['getHospitalEmplacements', getHospitalEmplacements],
-    ['locateAddress', locateAddress],
     ['addHospital', addHospital],
     ['modifyHospital', modifyHospital],
   ])('%s transmet l’erreur du service au gestionnaire d’erreurs', async (nom, controleur) => {

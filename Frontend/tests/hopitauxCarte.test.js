@@ -44,7 +44,7 @@ describe('hopitauxPourCarte', () => {
       shortName: 'CHUL',
       specialty: 'Pédiatrie & Mère-Enfant',
       city: 'Sainte-Foy',
-      image: hospitals[0].image,
+      image: '',
       address: '2705 Boulevard Laurier, Québec',
       lat: 46.7,
       lng: -71.3,
@@ -93,6 +93,21 @@ describe('hopitauxPourCarte', () => {
     const [chul] = hopitauxPourCarte([{ ...CHUL_BD, latitude: null, longitude: null }], false)
 
     expect(estPlacable(chul)).toBe(false)
+  })
+
+  it.each([
+    ['un hôpital connu', CHUL_BD],
+    ['un nouvel hôpital', { id: 9, acronyme: 'HEJ', nom: 'HEJ', latitude: 46.83, longitude: -71.22 }],
+  ])('affiche la photo enregistrée en base pour %s', (_cas, hopital) => {
+    const [carte] = hopitauxPourCarte([{ ...hopital, image_url: 'https://res.cloudinary.com/demo/hopitaux/x.jpg' }], false)
+
+    expect(carte.image).toBe('https://res.cloudinary.com/demo/hopitaux/x.jpg')
+  })
+
+  it('n’affiche aucune image pour un hôpital connu sans photo enregistrée', () => {
+    const [chul] = hopitauxPourCarte([{ ...CHUL_BD, image_url: null }], false)
+
+    expect(chul.image).toBe('')
   })
 
   it('garde la latitude 0 comme une coordonnée valide', () => {

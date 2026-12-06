@@ -287,12 +287,13 @@
       </div>
 
       <!-- ONGLET 2: GESTION DES UTILISATEURS -->
-      <div class="relative w-full sm:w-72">
-        <input v-model="userSearch" type="text" placeholder="Rechercher par nom ou courriel..."
-          class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-600" />
-      </div>
+
 
       <div v-if="activeTab === 'users'" class="space-y-4">
+        <div class="relative w-full sm:w-72">
+          <input v-model="userSearch" type="text" placeholder="Rechercher par nom ou courriel..."
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-600" />
+        </div>
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-base font-bold text-slate-900">Comptes d'accès autorisés</h2>
@@ -581,7 +582,8 @@
                 <label for="fl_id" class="block text-xs font-bold text-slate-700 mb-1">
                   Facteur de localisation (FL) *
                 </label>
-                <select id="fl_id" v-model="plotForm.fl_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600">
+                <select id="fl_id" v-model="plotForm.fl_id" required
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600">
                   <option value="" disabled>Choisir un facteur</option>
                   <option v-for="f in emplacementsStore.facteurs.fl" :key="f.id" :value="f.id">
                     {{ libelleFacteur('fl', f) }}
@@ -593,7 +595,8 @@
                 <label for="ff_id" class="block text-xs font-bold text-slate-700 mb-1">
                   Facteur de fréquentation (FF) *
                 </label>
-                <select id="ff_id" v-model="plotForm.ff_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600">
+                <select id="ff_id" v-model="plotForm.ff_id" required
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600">
                   <option value="" disabled>Choisir un facteur</option>
                   <option v-for="f in emplacementsStore.facteurs.ff" :key="f.id" :value="f.id">
                     {{ libelleFacteur('ff', f) }}
@@ -621,8 +624,9 @@
                 <label for="valorisation_totale" class="block text-xs font-bold text-slate-700 mb-1">
                   Valorisation totale ($)
                 </label>
-                <input id="valorisation_totale" v-model="plotForm.valorisation_totale" type="number" min="0"
-                  step="any" aria-describedby="valorisation_totale-aide" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+                <input id="valorisation_totale" v-model="plotForm.valorisation_totale" type="number" min="0" step="any"
+                  aria-describedby="valorisation_totale-aide"
+                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
                 <p id="valorisation_totale-aide" class="mt-1 text-xs text-slate-500">
                   Sert uniquement au calcul. Laisser vide pour garder la valeur actuelle.
                 </p>

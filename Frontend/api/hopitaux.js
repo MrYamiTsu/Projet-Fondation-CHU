@@ -9,8 +9,8 @@ import {
   requireAdmin,
 } from './_http.js';
 import { SELECT_EMPLACEMENT } from './_emplacements.js';
-import { geocoderAdresse } from './_geocodage.js';
 import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from './_adresseHopital.js';
+import { uploadImage, deleteImage, lireImage } from './_cloudinary.js';
 
 // Longueurs à garder synchronisées avec la table hopital et le contrôleur Express.
 const LONGUEUR_MAX_ACRONYME = 50;
@@ -18,6 +18,9 @@ const LONGUEUR_MAX_NOM = 255;
 const UNIQUE_VIOLATION = '23505';
 // Nom à garder synchronisé avec creation_bd.sql et la migration 002.
 const INDEX_ACRONYME_UNIQUE = 'hopital_acronyme_unique_lower';
+const MESSAGE_ID = "Identifiant d'hôpital invalide";
+const DOSSIER_IMAGES = 'hopitaux';
+const METHODES = ['GET', 'POST', 'PUT', 'DELETE'];
 
 function donneesHopital(body) {
   const { acronyme, nom } = body ?? {};
@@ -45,26 +48,14 @@ function champsRecus(body) {
   );
 }
 
-function memeAdresse(adresse, autre) {
-  return CHAMPS_ADRESSE.every((champ) => adresse[champ] === autre[champ]);
-}
-
-async function localiser(adresse, coordonnees) {
-  const { latitude, longitude } = coordonnees ?? (await geocoderAdresse(adresse));
-  return [...CHAMPS_ADRESSE.map((champ) => adresse[champ]), latitude, longitude];
-}
-
-async function localisationModifiee(hopital, body) {
+function adresseModifiee(hopital, body) {
   const actuelle = adresseActuelle(hopital);
   const recue = champsRecus(body);
-  const adresse = Object.keys(recue).length === 0 ? actuelle : validerAdresse({ ...actuelle, ...recue });
-  const coordonnees = validerCoordonnees(body);
-  const dejaPlace = hopital.latitude != null && hopital.longitude != null;
+  return Object.keys(recue).length === 0 ? actuelle : validerAdresse({ ...actuelle, ...recue });
+}
 
-  if (!coordonnees && memeAdresse(adresse, actuelle) && (dejaPlace || !adresse.adresse)) {
-    return localiser(adresse, { latitude: hopital.latitude, longitude: hopital.longitude });
-  }
-  return localiser(adresse, coordonnees);
+function positionHopital(adresse, { latitude, longitude }) {
+  return [...CHAMPS_ADRESSE.map((champ) => adresse[champ]), latitude, longitude];
 }
 
 function toDuplicateError(err, acronyme) {
@@ -87,6 +78,26 @@ async function hopitalParId(id) {
   return rows[0] ?? null;
 }
 
+async function hopitalExistant(id) {
+  const hopital = await hopitalParId(id);
+  if (!hopital) {
+    throw new HttpError(404, 'Hôpital introuvable');
+  }
+  return hopital;
+}
+
+async function majImage(id, imageUrl, imagePublicId) {
+  const { rows } = await pool.query(
+    'UPDATE hopital SET image_url = $1, image_public_id = $2 WHERE id = $3 RETURNING *',
+    [imageUrl, imagePublicId, id],
+  );
+  return rows[0];
+}
+
+function supprimerImageCloudinary(publicId, contexte) {
+  return deleteImage(publicId).catch((err) => console.error(`${contexte} :`, err));
+}
+
 async function lister(req, res) {
   const { rows } = await pool.query('SELECT * FROM hopital ORDER BY id');
   return sendSuccess(req, res, 200, 'Hôpitaux récupérés avec succès', { hopitaux: rows, count: rows.length });
@@ -101,7 +112,7 @@ async function afficher(req, res, idBrut) {
 }
 
 async function listerEmplacements(req, res, idBrut) {
-  const id = parseId(idBrut, "Identifiant d'hôpital invalide");
+  const id = parseId(idBrut, MESSAGE_ID);
   const hopital = await hopitalParId(id);
   if (!hopital) {
     throw new HttpError(404, 'Hôpital introuvable');
@@ -118,40 +129,35 @@ async function listerEmplacements(req, res, idBrut) {
   });
 }
 
-async function localiserAdresse(req, res) {
-  requireAdmin(req);
-  const localisation = await geocoderAdresse(validerAdresse(req.body));
-  return sendSuccess(req, res, 200, 'Adresse localisée avec succès', { localisation });
-}
-
 async function creer(req, res) {
   requireAdmin(req);
   const [acronyme, nom] = donneesHopital(req.body);
-  const localisation = await localiser(validerAdresse(req.body), validerCoordonnees(req.body));
+  const position = positionHopital(validerAdresse(req.body), validerCoordonnees(req.body));
   const { rows } = await ecrireHopital(
     acronyme,
     `INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-    [acronyme, nom, ...localisation],
+    [acronyme, nom, ...position],
   );
   return sendSuccess(req, res, 201, 'Hôpital créé avec succès', { hopital: rows[0] });
 }
 
 async function modifier(req, res, idBrut) {
   requireAdmin(req);
-  const id = parseId(idBrut, "Identifiant d'hôpital invalide");
+  const id = parseId(idBrut, MESSAGE_ID);
   const [acronyme, nom] = donneesHopital(req.body);
+  const coordonnees = validerCoordonnees(req.body);
   const hopitalActuel = await hopitalParId(id);
   if (!hopitalActuel) {
     throw new HttpError(404, 'Hôpital introuvable');
   }
 
-  const localisation = await localisationModifiee(hopitalActuel, req.body);
+  const position = positionHopital(adresseModifiee(hopitalActuel, req.body), coordonnees);
   const { rows } = await ecrireHopital(
     acronyme,
     `UPDATE hopital SET acronyme = $1, nom = $2, adresse = $3, ville = $4, province = $5, code_postal = $6,
      latitude = $7, longitude = $8 WHERE id = $9 RETURNING *`,
-    [acronyme, nom, ...localisation, id],
+    [acronyme, nom, ...position, id],
   );
   if (!rows[0]) {
     throw new HttpError(404, 'Hôpital introuvable');
@@ -159,13 +165,48 @@ async function modifier(req, res, idBrut) {
   return sendSuccess(req, res, 200, 'Hôpital modifié avec succès', { hopital: rows[0] });
 }
 
+async function envoyerImage(req, res, idBrut) {
+  requireAdmin(req);
+  const id = parseId(idBrut, MESSAGE_ID);
+  const fichier = await lireImage(req);
+  const hopitalActuel = await hopitalExistant(id);
+  const upload = await uploadImage(fichier, DOSSIER_IMAGES);
+
+  let hopital;
+  try {
+    hopital = await majImage(id, upload.secure_url, upload.public_id);
+  } catch (err) {
+    await supprimerImageCloudinary(upload.public_id, "Suppression de l'image orpheline impossible");
+    throw err;
+  }
+
+  if (hopitalActuel.image_public_id) {
+    await supprimerImageCloudinary(hopitalActuel.image_public_id, "Suppression de l'ancienne image impossible");
+  }
+  return sendSuccess(req, res, 200, "Image de l'hôpital enregistrée avec succès", { hopital });
+}
+
+async function retirerImage(req, res, idBrut) {
+  requireAdmin(req);
+  const id = parseId(idBrut, MESSAGE_ID);
+  const hopitalActuel = await hopitalExistant(id);
+
+  if (!hopitalActuel.image_public_id) {
+    throw new HttpError(404, "Cet hôpital n'a pas d'image");
+  }
+
+  const hopital = await majImage(id, null, null);
+  await supprimerImageCloudinary(hopitalActuel.image_public_id, "Suppression de l'image Cloudinary impossible");
+  return sendSuccess(req, res, 200, "Image de l'hôpital supprimée avec succès", { hopital });
+}
+
 export default async function handler(req, res) {
-  setCors(res, 'GET, POST, PUT');
+  setCors(res, METHODES.join(', '));
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
-  if (!['GET', 'POST', 'PUT'].includes(req.method)) {
+  if (!METHODES.includes(req.method)) {
     return res.status(405).json({ erreur: 'Méthode non autorisée' });
   }
 
@@ -173,9 +214,16 @@ export default async function handler(req, res) {
     const segments = routeSegments(req);
     const [id, sousRessource, ...reste] = segments;
 
+    // Aiguillée avant tout accès à req.body : readMultipartFile doit lire le flux lui-même.
+    if (sousRessource === 'image' && reste.length === 0) {
+      if (req.method === 'PUT') return await envoyerImage(req, res, id);
+      if (req.method === 'DELETE') return await retirerImage(req, res, id);
+    }
+    if (req.method === 'DELETE') {
+      throw new HttpError(405, 'Méthode non autorisée');
+    }
     if (req.method === 'POST') {
       if (segments.length === 0) return await creer(req, res);
-      if (segments.length === 1 && id === 'geocodage') return await localiserAdresse(req, res);
       throw new HttpError(404, 'Route introuvable');
     }
     if (req.method === 'PUT') {

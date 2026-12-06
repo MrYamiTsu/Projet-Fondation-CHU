@@ -5,6 +5,7 @@ import { useHopitauxStore } from '../stores/hopitaux'
 import { formatMontant } from '../composables/useCalculsEmplacement'
 import { formaterAdresse } from '../utils/adresseHopital'
 import FormulaireHopital from '../components/FormulaireHopital.vue'
+import PhotoHopital from '../components/PhotoHopital.vue'
 
 const store = useHopitauxStore()
 const {
@@ -45,18 +46,24 @@ onMounted(() => {
           <p v-else-if="!hopitaux.length" class="mt-3 text-sm text-slate-600">
             Aucun hôpital enregistré. Ajoutez-en un avec le formulaire ci-dessous.
           </p>
-          <ul v-else class="mt-3 space-y-2">
-            <li v-for="hopital in hopitaux" :key="hopital.id">
+          <ul v-else class="mt-3 space-y-3">
+            <li
+              v-for="hopital in hopitaux"
+              :key="hopital.id"
+              class="relative overflow-hidden rounded-xl border bg-white pb-1 motion-safe:transition-colors"
+              :class="hopitalSelectionne?.id === hopital.id
+                ? 'border-[#002855] ring-2 ring-[#002855]/20'
+                : 'border-slate-200 hover:border-slate-300'"
+            >
+              <PhotoHopital :hopital="hopital" />
               <button
                 type="button"
-                class="w-full rounded-lg border px-3 py-2 text-left transition-colors hover:bg-teal-50"
-                :class="hopitalSelectionne?.id === hopital.id ? 'border-teal-600 bg-teal-50' : 'border-slate-200'"
+                class="block w-full cursor-pointer px-3 pt-2 pb-1.5 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-teal-700 focus-visible:after:ring-inset"
                 :aria-pressed="hopitalSelectionne?.id === hopital.id"
                 @click="store.selectionnerHopital(hopital)"
               >
-                <span class="block font-semibold">{{ afficher(hopital.acronyme) }}</span>
-                <span class="block text-sm text-slate-600">{{ afficher(hopital.nom) }}</span>
-                <span v-if="formaterAdresse(hopital)" class="block text-xs text-slate-500">
+                <span class="block font-semibold leading-snug">{{ afficher(hopital.nom) }}</span>
+                <span v-if="formaterAdresse(hopital)" class="mt-0.5 block text-xs text-slate-500">
                   {{ formaterAdresse(hopital) }}
                 </span>
               </button>

@@ -3,6 +3,7 @@ import {
   PROVINCES,
   PROVINCE_PAR_DEFAUT,
   formaterAdresse,
+  lienGoogleMaps,
   normaliserCodePostal,
   lireCoordonnee,
   adressePourEnvoi,
@@ -73,5 +74,36 @@ describe('adressePourEnvoi', () => {
       province: 'QC',
       code_postal: null,
     })
+  })
+})
+
+describe('lienGoogleMaps', () => {
+  const CARTE = 'https://www.google.com/maps/@?api=1&map_action=map'
+  const RECHERCHE = 'https://www.google.com/maps/search/?api=1&query='
+
+  it('cherche l’adresse complète, encodée pour l’URL', () => {
+    expect(
+      lienGoogleMaps({ adresse: '10 Rue de l’Espinay', ville: 'Québec', province: 'QC', code_postal: 'G1L 3L5' }),
+    ).toBe(`${RECHERCHE}10%20Rue%20de%20l%E2%80%99Espinay%2C%20Qu%C3%A9bec%20(QC)%20G1L%203L5`)
+  })
+
+  it('encode les caractères qui casseraient l’URL', () => {
+    expect(lienGoogleMaps({ adresse: '1 & 2 rue A#B?c=d', ville: 'Lévis' })).toBe(
+      `${RECHERCHE}1%20%26%202%20rue%20A%23B%3Fc%3Dd%2C%20L%C3%A9vis`,
+    )
+  })
+
+  it('cherche une adresse partielle, comme la ville seule', () => {
+    expect(lienGoogleMaps({ adresse: ' ', ville: 'Rimouski', province: 'QC', code_postal: '' })).toBe(
+      `${RECHERCHE}Rimouski%20(QC)`,
+    )
+  })
+
+  it.each([
+    ['des champs vides', { adresse: '', ville: '  ', province: '', code_postal: '' }],
+    ['la province présélectionnée seule', { adresse: '', ville: '', province: 'QC', code_postal: '' }],
+    ['aucun champ', undefined],
+  ])('ouvre la carte sans recherche avec %s', (_cas, champs) => {
+    expect(lienGoogleMaps(champs)).toBe(CARTE)
   })
 })

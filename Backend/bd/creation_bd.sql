@@ -21,6 +21,8 @@ create table hopital (
    code_postal varchar(7),
    latitude  double precision,
    longitude double precision,
+   image_url       varchar(255),
+   image_public_id varchar(255),
    constraint check_hopital_province
       check ( province in ( 'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT' ) ),
    constraint check_hopital_code_postal

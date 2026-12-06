@@ -73,3 +73,18 @@ export async function updateHospital(id, { acronyme, nom, adresse, ville, provin
 
   return result.rows[0];
 }
+
+
+export async function updateHospitalImage(id, imageUrl, imagePublicId) {
+  const request = `
+    UPDATE hopital
+    SET image_url = $1,
+        image_public_id = $2
+    WHERE id = $3
+    RETURNING *
+  `;
+
+  const result = await pool.query(request, [imageUrl, imagePublicId, id]);
+
+  return result.rows[0];
+}

@@ -1,27 +1,25 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useHopitauxStore } from '../stores/hopitaux'
 import { useAuthStore } from '../stores/auth'
 import { useToastStore } from '../stores/toast'
 import {
   validerHopital,
-  validerAdresse,
-  validerCoordonnees,
   LONGUEUR_MAX_ACRONYME,
   LONGUEUR_MAX_NOM,
   LONGUEUR_MAX_ADRESSE,
   LONGUEUR_MAX_VILLE,
+  validerPhoto,
 } from '../utils/validationHopital'
-import { PROVINCES, PROVINCE_PAR_DEFAUT } from '../utils/adresseHopital'
+import { PROVINCES, PROVINCE_PAR_DEFAUT, lienGoogleMaps } from '../utils/adresseHopital'
 import ChampTexte from './ChampTexte.vue'
-import ApercuLocalisation from './ApercuLocalisation.vue'
+import ChampPhoto from './ChampPhoto.vue'
 
 const store = useHopitauxStore()
 const toast = useToastStore()
 const auth = useAuthStore()
-const { envoiEnCours, erreurAjout, reconnexionRequise, localisation, localisationEnCours, erreurLocalisation } =
-  storeToRefs(store)
+const { envoiEnCours, erreurAjout, reconnexionRequise } = storeToRefs(store)
 
 const FORMULAIRE_VIDE = {
   acronyme: '',
@@ -34,53 +32,31 @@ const FORMULAIRE_VIDE = {
   longitude: '',
 }
 const formulaire = reactive({ ...FORMULAIRE_VIDE })
+const photo = ref(null)
 const erreursChamps = ref({})
-const champsLocalises = new Set()
+const lienCarte = computed(() => lienGoogleMaps(formulaire))
 
 const idChamp = (champ) => `hopital-${champ.replace('_', '-')}`
 
-function revaliderChamps(erreursAJour, champs) {
-  if (!champs.some((champ) => erreursChamps.value[champ])) return
+function revaliderChamp(champ) {
+  if (!erreursChamps.value[champ]) return
 
   const erreurs = { ...erreursChamps.value }
-  champs.forEach((champ) => {
-    if (erreursAJour[champ]) erreurs[champ] = erreursAJour[champ]
-    else delete erreurs[champ]
-  })
+  const erreur = validerHopital(formulaire)[champ]
+  if (erreur) erreurs[champ] = erreur
+  else delete erreurs[champ]
   erreursChamps.value = erreurs
 }
 
-function revaliderChamp(champ) {
-  revaliderChamps(validerHopital(formulaire), [champ])
+function erreurPhoto() {
+  const erreur = validerPhoto(photo.value)
+  return erreur ? { photo: erreur } : {}
 }
 
-function revaliderCoordonnees() {
-  revaliderChamps(validerCoordonnees(formulaire), ['latitude', 'longitude'])
-}
-
-function remplirDepuisLocalisation(champ, valeur) {
-  formulaire[champ] = valeur
-  champsLocalises.add(champ)
-}
-
-function oublierChampsLocalises() {
-  champsLocalises.forEach((champ) => {
-    formulaire[champ] = ''
-  })
-  champsLocalises.clear()
-}
-
-function modifierCoordonnee() {
-  champsLocalises.delete('latitude')
-  champsLocalises.delete('longitude')
-  revaliderCoordonnees()
-}
-
-function modifierAdresse(champ) {
-  champsLocalises.delete(champ)
-  oublierChampsLocalises()
-  revaliderChamp(champ)
-  store.effacerLocalisation()
+function verifierPhoto() {
+  const erreurs = { ...erreursChamps.value }
+  delete erreurs.photo
+  erreursChamps.value = { ...erreurs, ...erreurPhoto() }
 }
 
 function signalerErreurs(erreurs) {
@@ -90,31 +66,16 @@ function signalerErreurs(erreurs) {
   return Boolean(premierChampInvalide)
 }
 
-async function localiser() {
-  if (signalerErreurs(validerAdresse(formulaire))) return
-
-  await store.localiserAdresse(formulaire)
-  if (!localisation.value) return
-
-  const { latitude, longitude, codePostal } = localisation.value
-  remplirDepuisLocalisation('latitude', String(latitude))
-  remplirDepuisLocalisation('longitude', String(longitude))
-  if (codePostal && formulaire.code_postal.trim() === '') remplirDepuisLocalisation('code_postal', codePostal)
-  revaliderCoordonnees()
-  revaliderChamp('code_postal')
-}
-
 async function ajouter() {
   erreursChamps.value = {}
-  if (signalerErreurs(validerHopital(formulaire))) return
+  if (signalerErreurs({ ...validerHopital(formulaire), ...erreurPhoto() })) return
 
-  const hopital = await store.ajouterHopital({ ...formulaire })
+  const hopital = await store.ajouterHopital({ ...formulaire }, photo.value)
   if (!hopital) return
 
   toast.show(`Hôpital ajouté — ${hopital.nom}`)
   Object.assign(formulaire, FORMULAIRE_VIDE)
-  champsLocalises.clear()
-  store.effacerLocalisation()
+  photo.value = null
 }
 </script>
 
@@ -156,7 +117,7 @@ async function ajouter() {
         required
         autocomplete="address-line1"
         :maxlength="LONGUEUR_MAX_ADRESSE"
-        @input="modifierAdresse('adresse')"
+        @input="revaliderChamp('adresse')"
       />
       <ChampTexte
         id="hopital-ville"
@@ -166,7 +127,7 @@ async function ajouter() {
         required
         autocomplete="address-level2"
         :maxlength="LONGUEUR_MAX_VILLE"
-        @input="modifierAdresse('ville')"
+        @input="revaliderChamp('ville')"
       />
 
       <div>
@@ -178,7 +139,7 @@ async function ajouter() {
           autocomplete="address-level1"
           :aria-invalid="Boolean(erreursChamps.province)"
           :aria-describedby="erreursChamps.province ? 'hopital-province-erreur' : undefined"
-          @change="modifierAdresse('province')"
+          @change="revaliderChamp('province')"
         >
           <option v-for="province in PROVINCES" :key="province.code" :value="province.code">{{ province.nom }}</option>
         </select>
@@ -195,43 +156,56 @@ async function ajouter() {
         :erreur="erreursChamps.code_postal"
         autocomplete="postal-code"
         maxlength="7"
-        @input="modifierAdresse('code_postal')"
+        @input="revaliderChamp('code_postal')"
       />
 
       <fieldset class="rounded-lg border border-slate-200 p-3" aria-describedby="hopital-coordonnees-aide">
         <legend class="px-1 text-sm font-medium">Position sur la carte</legend>
-        <p id="hopital-coordonnees-aide" class="text-xs text-slate-500">
-          Facultatif. Laissez vide pour localiser l’adresse automatiquement, ou cliquez sur Localiser puis ajustez
-          la position.
-        </p>
-        <div class="mt-2 grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2">
           <ChampTexte
             id="hopital-latitude"
             v-model="formulaire.latitude"
-            libelle="Latitude"
+            libelle="Latitude *"
             :erreur="erreursChamps.latitude"
+            required
             autocomplete="off"
-            @input="modifierCoordonnee"
+            @input="revaliderChamp('latitude')"
           />
           <ChampTexte
             id="hopital-longitude"
             v-model="formulaire.longitude"
-            libelle="Longitude"
+            libelle="Longitude *"
             :erreur="erreursChamps.longitude"
+            required
             autocomplete="off"
-            @input="modifierCoordonnee"
+            @input="revaliderChamp('longitude')"
           />
         </div>
-        <button
-          type="button"
-          class="mt-3 rounded-lg border border-teal-800 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-50"
-          :aria-busy="localisationEnCours"
-          @click="localiser"
+        <a
+          :href="lienCarte"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-3 inline-block text-sm font-semibold text-teal-800 underline hover:text-teal-900"
         >
-          {{ localisationEnCours ? 'Localisation…' : 'Localiser' }}
-        </button>
-        <ApercuLocalisation :localisation="localisation" :chargement="localisationEnCours" :erreur="erreurLocalisation" />
+          Ouvrir l’adresse dans Google Maps<span class="sr-only"> (nouvel onglet)</span>
+        </a>
+        <ol id="hopital-coordonnees-aide" class="mt-2 list-decimal space-y-1 pl-5 text-xs text-slate-600">
+          <li>Faites un clic droit sur le bâtiment, à l’endroit exact du point voulu.</li>
+          <li>Cliquez sur les deux nombres en haut du menu (par exemple 46.76788, -71.28234) pour les copier.</li>
+          <li>Collez le premier nombre dans Latitude et le second, avec son signe moins, dans Longitude.</li>
+          <li>Si le menu n’apparaît pas, faites un clic gauche sur le lieu : les coordonnées s’affichent en bas.</li>
+        </ol>
       </fieldset>
+
+      <ChampPhoto
+        id="hopital-photo"
+        class="border-t border-slate-200 pt-4"
+        v-model="photo"
+        libelle="Photo (facultative)"
+        aide="Affichée sur la carte de l’hôpital à l’accueil."
+        :erreur="erreursChamps.photo"
+        @update:model-value="verifierPhoto"
+      />
     </fieldset>
 
     <div v-if="erreurAjout" role="alert" class="mt-3 text-sm text-red-700">

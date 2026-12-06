@@ -13,10 +13,10 @@ const CHUL_BD = {
 }
 
 describe('hopitauxPourCarte', () => {
-  it('se replie sur les 4 hôpitaux connus quand l’API est indisponible', () => {
+  it('se replie sur les hôpitaux connus, tous placés, quand l’API est indisponible', () => {
     const resultat = hopitauxPourCarte([], true)
 
-    expect(resultat.map((h) => h.code)).toEqual(['CHUL', 'NCH', 'HSFA', 'HSS'])
+    expect(resultat.map((h) => h.code)).toEqual(['CHUL', 'HDQ', 'NCH', 'HSFA', 'HSS'])
     expect(resultat.every(estPlacable)).toBe(true)
   })
 

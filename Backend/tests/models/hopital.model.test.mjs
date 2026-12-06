@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import pool from '../../src/db.mjs';
 import {
+  findHospitalById,
+  findAllHospitals,
   findHospitalEmplacements,
   createHospital,
   updateHospital,
@@ -17,6 +19,24 @@ describe('hopital.model', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pool.query.mockResolvedValue({ rows: [] });
+  });
+
+  it('retourne l’hôpital demandé par son id', async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ id: 1, nom: 'Hôpital Test' }] });
+
+    expect(await findHospitalById(1)).toEqual({ id: 1, nom: 'Hôpital Test' });
+    expect(pool.query.mock.calls[0][1]).toEqual([1]);
+  });
+
+  it('retourne undefined si l’hôpital n’existe pas', async () => {
+    expect(await findHospitalById(999)).toBeUndefined();
+  });
+
+  it('retourne tous les hôpitaux triés par id', async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ id: 1 }, { id: 2 }] });
+
+    expect(await findAllHospitals()).toHaveLength(2);
+    expect(derniereRequete()).toMatch(/ORDER BY id/);
   });
 
   it('filtre les emplacements par hôpital avec les champs calculés', async () => {

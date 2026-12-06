@@ -18,7 +18,7 @@
         <button @click="switchTab(false)" :class="[
           'pb-2.5 text-xs font-bold transition-colors border-b-2 -mb-px cursor-pointer',
           !isSignUp
-            ? 'border-slate-900 text-slate-900'
+            ? 'border-fchu-paisible text-fchu-paisible'
             : 'border-transparent text-slate-400 hover:text-slate-600',
         ]">
           Connexion
@@ -26,7 +26,7 @@
         <button @click="switchTab(true)" :class="[
           'pb-2.5 text-xs font-bold transition-colors border-b-2 -mb-px cursor-pointer',
           isSignUp
-            ? 'border-slate-900 text-slate-900'
+            ? 'border-fchu-paisible text-fchu-paisible'
             : 'border-transparent text-slate-400 hover:text-slate-600',
         ]">
           Créer un compte
@@ -38,12 +38,12 @@
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1"> Prénom </label>
             <input v-model="form.prenom" type="text" required placeholder="Jean"
-              class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/10 transition-colors" />
+              class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-fchu-paisible focus:ring-2 focus:ring-fchu-paisible/15 transition-colors" />
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1"> Nom </label>
             <input v-model="form.nom" type="text" required placeholder="Dupont"
-              class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/10 transition-colors" />
+              class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-fchu-paisible focus:ring-2 focus:ring-fchu-paisible/15 transition-colors" />
           </div>
         </div>
 
@@ -52,7 +52,7 @@
             Adresse courriel
           </label>
           <input v-model="form.email" type="email" required placeholder="exemple@hopital.ca"
-            class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/10 transition-colors" />
+            class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-fchu-paisible focus:ring-2 focus:ring-fchu-paisible/15 transition-colors" />
         </div>
 
         <div>
@@ -61,7 +61,7 @@
             <span v-if="isSignUp" class="text-[10px] text-slate-400">min. 8 caractères</span>
           </div>
           <input v-model="form.password" type="password" required :minlength="isSignUp ? 8 : 1" placeholder="••••••••"
-            class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/10 transition-colors" />
+            class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-fchu-paisible focus:ring-2 focus:ring-fchu-paisible/15 transition-colors" />
         </div>
 
         <div v-if="isSignUp">
@@ -70,7 +70,7 @@
           </label>
           <input v-model="form.confirmPassword" type="password" required :minlength="isSignUp ? 8 : 1"
             placeholder="••••••••"
-            class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-teal-600 focus:ring-2 focus:ring-teal-600/10 transition-colors" />
+            class="w-full px-3 py-2 text-sm bg-slate-50 hover:bg-white text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-fchu-paisible focus:ring-2 focus:ring-fchu-paisible/15 transition-colors" />
         </div>
 
         <div v-if="errorMessage"
@@ -80,9 +80,9 @@
         </div>
 
         <button type="submit" :disabled="authStore.isLoading"
-          class="w-full bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-xs py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1">
+          class="w-full bg-fchu-paisible hover:bg-fchu-paisible-dark disabled:opacity-50 text-white font-semibold text-xs py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1">
           <i v-if="authStore.isLoading" class="fa-solid fa-spinner fa-spin text-xs"></i>
-          <i v-else class="fa-solid fa-lock text-[10px] text-teal-400"></i>
+          <i v-else class="fa-solid fa-lock text-[10px] text-fchu-espoir"></i>
           <span>{{
             authStore.isLoading ? 'Patientez...' : isSignUp ? 'Créer mon compte' : 'Se connecter'
           }}</span>

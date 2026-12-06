@@ -36,9 +36,9 @@ describe('AchalandageInfo', () => {
     const level6 = wrapper.find('[data-level-id="6"]')
     const level3 = wrapper.find('[data-level-id="3"]')
 
-    expect(level6.classes()).toContain('bg-teal-50')
+    expect(level6.classes()).toContain('bg-fchu-paisible-soft')
     expect(level6.classes()).toContain('font-semibold')
-    expect(level3.classes()).not.toContain('bg-teal-50')
+    expect(level3.classes()).not.toContain('bg-fchu-paisible-soft')
   })
 
   it('émet close lors du clic sur le bouton fermer', async () => {

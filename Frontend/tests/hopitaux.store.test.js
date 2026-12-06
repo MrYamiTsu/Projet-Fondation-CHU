@@ -187,66 +187,86 @@ describe('Store des hôpitaux', () => {
   })
 })
 
-describe('Store des hôpitaux — aperçu de la localisation', () => {
-  const LOCALISATION = { adresseTrouvee: '1, Rue A, Québec, Canada', latitude: 46.8, longitude: -71.2 }
+describe('Store des hôpitaux — photo', () => {
+  const PHOTO = new File([new Uint8Array([1, 2])], 'hx.png', { type: 'image/png' })
+  const CREE = { id: 7, acronyme: 'HX', nom: 'Hôpital X', image_url: null }
+  const AVEC_PHOTO = { ...CREE, image_url: 'https://img/hx.png' }
 
-  it('demande la position au serveur avec le jeton et l’adresse nettoyée', async () => {
-    fetch.mockResolvedValue(reponse(200, { data: { localisation: LOCALISATION } }))
+  it('crée l’hôpital puis téléverse sa photo sur la route image de son id, sans imposer de Content-Type', async () => {
+    fetch
+      .mockResolvedValueOnce(reponse(201, { data: { hopital: CREE } }))
+      .mockResolvedValueOnce(reponse(200, { data: { hopital: AVEC_PHOTO } }))
 
-    await store.localiserAdresse({ ...ADRESSE, adresse: ' 1 rue A ', ville: ' Québec ', code_postal: 'g1v 4g2' })
+    const hopital = await store.ajouterHopital({ acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE }, PHOTO)
 
-    const [url, options] = fetch.mock.calls[0]
-    expect(url).toMatch(/\/hopitaux\/geocodage$/)
-    expect(options.method).toBe('POST')
-    expect(options.headers.Authorization).toBe('Bearer jeton-admin')
-    expect(JSON.parse(options.body)).toEqual({ adresse: '1 rue A', ville: 'Québec', province: 'QC', code_postal: 'G1V 4G2' })
-    expect(store.localisation).toEqual(LOCALISATION)
-    expect(store.localisationEnCours).toBe(false)
+    expect(hopital).toEqual(AVEC_PHOTO)
+    expect(store.hopitaux).toEqual([AVEC_PHOTO])
+    expect(store.erreurAjout).toBe('')
+    const [url, options] = fetch.mock.calls[1]
+    expect(url).toMatch(/\/hopitaux\/7\/image$/)
+    expect(options.method).toBe('PUT')
+    expect(options.headers).toEqual({ Authorization: 'Bearer jeton-admin' })
+    expect(options.body.get('image')).toBeInstanceOf(File)
   })
 
-  it('affiche le message du serveur pour une adresse introuvable', async () => {
-    fetch.mockResolvedValue(reponse(400, { erreur: 'Adresse introuvable au Canada.' }))
+  it('garde l’hôpital créé et explique que la photo a échoué quand le téléversement échoue', async () => {
+    fetch
+      .mockResolvedValueOnce(reponse(201, { data: { hopital: CREE } }))
+      .mockResolvedValueOnce(reponse(400, { erreur: 'L’image doit être au format JPEG, PNG ou WebP' }))
 
-    await store.localiserAdresse({ ...ADRESSE, adresse: 'Nulle part' })
+    const hopital = await store.ajouterHopital({ acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE }, PHOTO)
 
-    expect(store.localisation).toBeNull()
-    expect(store.erreurLocalisation).toBe('Adresse introuvable au Canada.')
+    expect(hopital).toEqual(CREE)
+    expect(store.hopitaux).toEqual([CREE])
+    expect(store.erreurAjout).toContain('L’image doit être au format JPEG, PNG ou WebP')
+    expect(store.reconnexionRequise).toBe(false)
+    expect(store.envoiEnCours).toBe(false)
   })
 
-  it('signale une réponse sans coordonnées au lieu d’afficher une position vide', async () => {
-    fetch.mockResolvedValue(reponse(200, { data: { localisation: { adresseTrouvee: 'x' } } }))
+  it('n’essaie pas de téléverser la photo si la création échoue', async () => {
+    fetch.mockResolvedValueOnce(reponse(409, { erreur: 'Acronyme déjà pris' }))
 
-    await store.localiserAdresse(ADRESSE)
+    const hopital = await store.ajouterHopital({ acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE }, PHOTO)
 
-    expect(store.localisation).toBeNull()
-    expect(store.erreurLocalisation).not.toBe('')
+    expect(hopital).toBeNull()
+    expect(fetch).toHaveBeenCalledOnce()
   })
 
-  it('demande de se reconnecter sans jeton ou sur 401, sans afficher d’erreur de localisation', async () => {
-    fetch.mockResolvedValue(reponse(401, { erreur: 'Token invalide ou expiré' }))
+  it('remplace l’hôpital dans la liste après un changement de photo', async () => {
+    store.hopitaux = [{ id: 1, acronyme: 'CHUL' }, CREE]
+    fetch.mockResolvedValueOnce(reponse(200, { data: { hopital: AVEC_PHOTO } }))
 
-    await store.localiserAdresse(ADRESSE)
+    await store.televerserPhoto(7, PHOTO)
 
-    expect(store.reconnexionRequise).toBe(true)
-    expect(store.erreurLocalisation).toBe('')
-
-    localStorage.clear()
-    fetch.mockClear()
-    await store.localiserAdresse(ADRESSE)
-    expect(fetch).not.toHaveBeenCalled()
+    expect(store.hopitaux).toEqual([{ id: 1, acronyme: 'CHUL' }, AVEC_PHOTO])
   })
 
-  it('ignore une réponse arrivée après l’effacement de l’aperçu', async () => {
-    let terminer
-    fetch.mockImplementationOnce(() => new Promise((resolve) => { terminer = resolve }))
+  it('retire la photo avec DELETE et met la liste à jour', async () => {
+    store.hopitaux = [AVEC_PHOTO]
+    fetch.mockResolvedValueOnce(reponse(200, { data: { hopital: CREE } }))
 
-    const demande = store.localiserAdresse(ADRESSE)
-    store.effacerLocalisation()
-    terminer(reponse(200, { data: { localisation: LOCALISATION } }))
-    await demande
+    await store.retirerPhoto(7)
 
-    expect(store.localisation).toBeNull()
-    expect(store.localisationEnCours).toBe(false)
+    expect(fetch.mock.calls[0][0]).toMatch(/\/hopitaux\/7\/image$/)
+    expect(fetch.mock.calls[0][1].method).toBe('DELETE')
+    expect(store.hopitaux).toEqual([CREE])
+  })
+
+  it.each([
+    ['sans jeton', () => localStorage.clear()],
+    ['avec un jeton expiré', () => fetch.mockResolvedValueOnce(reponse(401, { erreur: 'Token invalide ou expiré' }))],
+  ])('signale une session expirée %s, avec le statut 401', async (_cas, preparer) => {
+    store.hopitaux = [AVEC_PHOTO]
+    preparer()
+
+    await expect(store.retirerPhoto(7)).rejects.toMatchObject({ status: 401 })
+    expect(store.hopitaux).toEqual([AVEC_PHOTO])
+  })
+
+  it('traduit une panne réseau en message clair', async () => {
+    fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await expect(store.televerserPhoto(7, PHOTO)).rejects.toThrow('Serveur injoignable. Vérifiez votre connexion.')
   })
 })
 

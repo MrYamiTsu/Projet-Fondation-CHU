@@ -207,7 +207,7 @@ describe('MapComponent (Map.vue)', () => {
       attachTo: document.body,
       props: {
         hospitals: [
-          { ...hospitals[0] },
+          { ...hospitals[0], image: 'https://res.cloudinary.com/demo/hopitaux/chul.jpg' },
           { code: '<b>HX</b>', name: 'Sans position', lat: null, lng: null, icon: 'fa-solid fa-hospital', image: '' },
         ],
         activeHospital: '',

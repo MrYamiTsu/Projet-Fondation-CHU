@@ -78,7 +78,7 @@ onUnmounted(store.clearMessages)
 
 <template>
   <main class="mx-auto max-w-7xl px-4 py-8 text-slate-900">
-    <RouterLink to="/admin" class="text-sm text-teal-800 underline">Retour à l’administration</RouterLink>
+    <RouterLink to="/admin" class="text-sm text-fchu-paisible underline">Retour à l’administration</RouterLink>
     <h1 class="mt-4 text-3xl font-bold">Ajouter un emplacement</h1>
     <p class="mt-2 text-sm text-slate-600">Les champs marqués d’un astérisque (*) sont obligatoires.</p>
 
@@ -158,7 +158,7 @@ onUnmounted(store.clearMessages)
       <button
         type="submit"
         :disabled="envoiEnCours"
-        class="rounded-lg bg-teal-800 px-5 py-3 font-semibold text-white disabled:opacity-50"
+        class="rounded-lg bg-fchu-paisible hover:bg-fchu-paisible-dark px-5 py-3 font-semibold text-white disabled:opacity-50"
       >
         {{ envoiEnCours ? 'Ajout en cours…' : 'Ajouter l’emplacement' }}
       </button>

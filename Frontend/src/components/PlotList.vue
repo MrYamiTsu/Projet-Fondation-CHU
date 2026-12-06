@@ -1,31 +1,29 @@
 <template>
-  <section
-    class="xl:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 flex flex-col justify-between"
-  >
-    <div>
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900">EMPLACEMENTS</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Liste de l'ensemble des espaces disponibles</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-slate-500 font-semibold"> {{ plots.length }} espace(s) </span>
-        </div>
+  <section class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6">
+    <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-5">
+      <div>
+        <h3 class="text-base sm:text-lg font-semibold text-fchu-paisible">Emplacements disponibles</h3>
+        <p class="text-sm text-slate-500 mt-0.5">Sélectionnez un espace pour consulter ses détails et disponibilités.</p>
       </div>
-      <div v-if="plots.length > 0" class="flex gap-4 overflow-x-auto pb-4 custom-scrollbar">
-        <PlotCard
-          v-for="plot in plots"
-          :key="plot.id"
-          :plot="plot"
-          @select="$emit('open-modal', plot)"
-        />
-      </div>
-      <div
-        v-else
-        class="text-center py-12 text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200"
-      >
-        <p class="text-xs">Aucun emplacement à afficher.</p>
-      </div>
+      <span class="text-xs font-medium text-slate-500">
+        {{ plots.length }} espace{{ plots.length > 1 ? 's' : '' }}
+      </span>
+    </div>
+
+    <div v-if="plots.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <PlotCard
+        v-for="plot in plots"
+        :key="plot.id"
+        :plot="plot"
+        @select="$emit('open-modal', plot)"
+      />
+    </div>
+
+    <div
+      v-else
+      class="text-center py-12 text-slate-500 bg-slate-50 rounded-lg border border-dashed border-slate-200"
+    >
+      <p class="text-sm">Aucun emplacement ne correspond à vos critères.</p>
     </div>
   </section>
 </template>

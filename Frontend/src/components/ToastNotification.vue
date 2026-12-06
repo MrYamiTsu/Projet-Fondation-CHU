@@ -12,10 +12,10 @@ const { message } = storeToRefs(toast)
       <div
         v-if="message"
         role="status"
-        class="pointer-events-auto flex items-center gap-4 rounded-lg bg-teal-800 px-5 py-3 text-white shadow-lg"
+        class="pointer-events-auto flex items-center gap-4 rounded-lg border border-fchu-espoir/30 bg-fchu-paisible px-5 py-3 text-white shadow-lg"
       >
         <span>{{ message }}</span>
-        <button type="button" class="text-sm underline" @click="toast.close">Fermer</button>
+        <button type="button" class="text-sm font-semibold text-fchu-espoir underline cursor-pointer" @click="toast.close">Fermer</button>
       </div>
     </Transition>
   </div>

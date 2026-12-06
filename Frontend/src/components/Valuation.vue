@@ -1,15 +1,11 @@
 <template>
-  <section
-    class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 flex flex-col justify-between h-full"
-  >
+  <section class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col justify-between h-full">
     <div>
-      <div class="flex items-center justify-between mb-6">
-        <h3 class="text-lg font-bold text-slate-900">VALORISATION</h3>
-      </div>
+      <h3 class="text-base sm:text-lg font-semibold text-fchu-paisible mb-4">Valorisation</h3>
       <div
-        class="min-h-[220px] flex items-center justify-center border-2 border border-slate-200 rounded-xl bg-slate-50/50 p-6 text-center"
+        class="min-h-[200px] flex items-center justify-center border border-slate-200 rounded-lg bg-slate-50 p-6 text-center"
       >
-        <span class="text-xs font-medium text-slate-400 tracking-wide uppercase">
+        <span class="text-xs font-medium text-slate-500">
           Section méthodologie
         </span>
       </div>

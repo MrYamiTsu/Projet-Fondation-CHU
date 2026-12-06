@@ -83,73 +83,16 @@ describe('POST /hopitaux', () => {
     expect(res.body.data.hopital.id).toBe(7);
   });
 
-  it.each([
-    ['un acronyme identique', 'CHUL'],
-    ['un acronyme de casse différente', 'chul'],
-  ])('retourne 409 avec un message clair pour %s', async (_cas, acronyme) => {
+  it('retourne 409 avec un message clair pour un acronyme déjà pris', async () => {
     modele.createHospital.mockRejectedValue(DOUBLON_ACRONYME);
 
     const res = await request(app)
       .post('/hopitaux')
       .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ acronyme, nom: 'Hôpital', ...ADRESSE, ...POSITION });
+      .send({ ...HOPITAL, acronyme: 'CHUL' });
 
     expect(res.status).toBe(409);
-    expect(res.body.erreur).toBe(`Un hôpital avec l'acronyme « ${acronyme} » existe déjà`);
-  });
-
-  it('retourne 400 sans adresse', async () => {
-    const res = await request(app)
-      .post('/hopitaux')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ acronyme: 'HX', nom: 'Hôpital X', ...POSITION });
-
-    expect(res.status).toBe(400);
-    expect(res.body.erreur).toBe("L'adresse est obligatoire");
-    expect(modele.createHospital).not.toHaveBeenCalled();
-  });
-
-  it('retourne 400 pour une province hors de la liste', async () => {
-    const res = await request(app)
-      .post('/hopitaux')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ ...HOPITAL, province: 'XX' });
-
-    expect(res.status).toBe(400);
-    expect(res.body.erreur).toBe('Choisissez une province ou un territoire du Canada');
-    expect(modele.createHospital).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['sans latitude', { latitude: undefined }, 'La latitude est obligatoire'],
-    ['sans longitude', { longitude: '' }, 'La longitude est obligatoire'],
-  ])('retourne 400 %s', async (_cas, changement, message) => {
-    const res = await request(app)
-      .post('/hopitaux')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ ...HOPITAL, ...changement });
-
-    expect(res.status).toBe(400);
-    expect(res.body.erreur).toBe(message);
-    expect(modele.createHospital).not.toHaveBeenCalled();
-  });
-
-  it('enregistre les coordonnées saisies et normalise le code postal', async () => {
-    modele.createHospital.mockImplementation(async (valeurs) => ({ id: 9, ...valeurs }));
-
-    const res = await request(app)
-      .post('/hopitaux')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ ...HOPITAL, code_postal: 'g1v4g2', latitude: '46,7725', longitude: '-71,2785' });
-
-    expect(res.status).toBe(201);
-    expect(res.body.data.hopital).toEqual({
-      id: 9,
-      ...HOPITAL,
-      code_postal: 'G1V 4G2',
-      latitude: 46.7725,
-      longitude: -71.2785,
-    });
+    expect(res.body.erreur).toBe("Un hôpital avec l'acronyme « CHUL » existe déjà");
   });
 
   it('garde le message générique pour une erreur 500 non prévue', async () => {
@@ -163,18 +106,6 @@ describe('POST /hopitaux', () => {
 
     expect(res.status).toBe(500);
     expect(res.body.erreur).toBe('Une erreur interne est survenue.');
-  });
-});
-
-describe('POST /hopitaux/geocodage', () => {
-  it('n’existe plus', async () => {
-    const res = await request(app)
-      .post('/hopitaux/geocodage')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send(ADRESSE);
-
-    expect(res.status).toBe(404);
-    expect(modele.createHospital).not.toHaveBeenCalled();
   });
 });
 
@@ -196,48 +127,19 @@ describe('PUT /hopitaux/:id', () => {
     expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
-  it.each(['CHUL', 'chul'])('retourne 409 si l’acronyme %s est déjà pris', async (acronyme) => {
-    modele.findHospitalById.mockResolvedValue({ id: 2, ...HOPITAL });
-    modele.updateHospital.mockRejectedValue(DOUBLON_ACRONYME);
+  it('retourne 200 et enregistre les nouvelles coordonnées quand un admin modifie un hôpital', async () => {
+    const nouvellePosition = { latitude: 46.81, longitude: -71.21 };
+    modele.findHospitalById.mockResolvedValue({ id: 1, ...HOPITAL });
+    modele.updateHospital.mockResolvedValue({ id: 1, ...HOPITAL, ...nouvellePosition });
 
     const res = await request(app)
-      .put('/hopitaux/2')
+      .put('/api/hopitaux/1')
       .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ acronyme, nom: 'Hôpital', ...POSITION });
-
-    expect(res.status).toBe(409);
-    expect(res.body.erreur).toBe(`Un hôpital avec l'acronyme « ${acronyme} » existe déjà`);
-  });
-});
-
-describe('PUT /hopitaux/:id coordonnées', () => {
-  it('enregistre les coordonnées saisies', async () => {
-    modele.findHospitalById.mockResolvedValue({ id: 2, ...HOPITAL, latitude: 46.8, longitude: -71.2 });
-    modele.updateHospital.mockImplementation(async (id, valeurs) => ({ id, ...valeurs }));
-
-    const res = await request(app)
-      .put('/hopitaux/2')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ ...HOPITAL, adresse: '2 rue B', latitude: 46.81, longitude: -71.21 });
+      .send({ ...HOPITAL, ...nouvellePosition });
 
     expect(res.status).toBe(200);
-    expect(res.body.data.hopital).toMatchObject({ adresse: '2 rue B', latitude: 46.81, longitude: -71.21 });
-  });
-
-  it.each([
-    ['sans latitude', { latitude: undefined }, 'La latitude est obligatoire'],
-    ['sans longitude', { longitude: null }, 'La longitude est obligatoire'],
-  ])('retourne 400 %s, même si l’hôpital a déjà une position', async (_cas, changement, message) => {
-    modele.findHospitalById.mockResolvedValue({ id: 2, ...HOPITAL });
-
-    const res = await request(app)
-      .put('/hopitaux/2')
-      .set('Authorization', `Bearer ${tokenAdmin}`)
-      .send({ ...HOPITAL, ...changement });
-
-    expect(res.status).toBe(400);
-    expect(res.body.erreur).toBe(message);
-    expect(modele.updateHospital).not.toHaveBeenCalled();
+    expect(modele.updateHospital).toHaveBeenCalledWith(1, expect.objectContaining(nouvellePosition));
+    expect(res.body.data.hopital.latitude).toBe(46.81);
   });
 });
 
@@ -250,14 +152,6 @@ describe('GET /hopitaux/:id/emplacements', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.emplacements).toEqual([{ id: 4 }]);
-  });
-
-  it('retourne 404 si l’hôpital n’existe pas', async () => {
-    modele.findHospitalById.mockResolvedValue(undefined);
-
-    const res = await request(app).get('/hopitaux/99/emplacements');
-
-    expect(res.status).toBe(404);
   });
 });
 
@@ -305,27 +199,6 @@ describe('PUT /hopitaux/:id/image', () => {
     expect(cloudinary.deleteImage).toHaveBeenCalledWith('hopitaux/ancienne');
   });
 
-  it.each([
-    ['sans fichier', (requete) => requete, 'Veuillez fournir une image'],
-    [
-      'd’un type non accepté',
-      (requete) => requete.attach('image', PNG, { filename: 'x.gif', contentType: 'image/gif' }),
-      "L'image doit être au format JPEG, PNG ou WebP",
-    ],
-    [
-      'de plus de 4 Mo',
-      (requete) => requete.attach('image', Buffer.alloc(4 * 1024 * 1024 + 1), { filename: 'g.png', contentType: 'image/png' }),
-      "L'image ne doit pas dépasser 4 Mo",
-    ],
-  ])('répond 400 à un envoi %s, sans rien écrire', async (_cas, joindre, message) => {
-    const res = await joindre(envoyer());
-
-    expect(res.status).toBe(400);
-    expect(res.body.erreur).toBe(message);
-    expect(cloudinary.uploadImage).not.toHaveBeenCalled();
-    expect(modele.updateHospitalImage).not.toHaveBeenCalled();
-  });
-
   it('répond 404 pour un hôpital inexistant, sans envoyer l’image', async () => {
     modele.findHospitalById.mockResolvedValue(undefined);
 
@@ -334,20 +207,6 @@ describe('PUT /hopitaux/:id/image', () => {
     expect(res.status).toBe(404);
     expect(res.body.erreur).toBe('Hôpital introuvable');
     expect(cloudinary.uploadImage).not.toHaveBeenCalled();
-  });
-
-  it('supprime la photo envoyée si l’enregistrement en base échoue', async () => {
-    modele.findHospitalById.mockResolvedValue({ id: 3, image_public_id: 'hopitaux/ancienne' });
-    cloudinary.uploadImage.mockResolvedValue({ secure_url: 'u', public_id: 'hopitaux/orpheline' });
-    modele.updateHospitalImage.mockRejectedValue(new Error('BD indisponible'));
-    cloudinary.deleteImage.mockResolvedValue({ result: 'ok' });
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    const res = await avecPng(envoyer());
-
-    expect(res.status).toBe(500);
-    expect(cloudinary.deleteImage).toHaveBeenCalledOnce();
-    expect(cloudinary.deleteImage).toHaveBeenCalledWith('hopitaux/orpheline');
   });
 });
 

@@ -81,25 +81,22 @@ function enNombre(valeur) {
   return FORMAT_NOMBRE.test(texte) ? Number(texte) : NaN;
 }
 
-function lireCoordonnee(valeur, limite, message) {
+function lireCoordonnee(valeur, libelle, limite) {
   if (valeur == null || (typeof valeur === 'string' && valeur.trim() === '')) {
-    return null;
+    throw createError(`${libelle} est obligatoire`);
   }
 
   const nombre = enNombre(valeur);
 
   if (!(Math.abs(nombre) <= limite)) {
-    throw createError(message);
+    throw createError(`${libelle} doit être un nombre entre -${limite} et ${limite}`);
   }
   return nombre;
 }
 
 export function validerCoordonnees(donnees) {
-  const latitude = lireCoordonnee(donnees?.latitude, 90, 'La latitude doit être un nombre entre -90 et 90');
-  const longitude = lireCoordonnee(donnees?.longitude, 180, 'La longitude doit être un nombre entre -180 et 180');
-
-  if ((latitude === null) !== (longitude === null)) {
-    throw createError('Indiquez la latitude et la longitude, ou laissez les deux vides');
-  }
-  return latitude === null ? null : { latitude, longitude };
+  return {
+    latitude: lireCoordonnee(donnees?.latitude, 'La latitude', 90),
+    longitude: lireCoordonnee(donnees?.longitude, 'La longitude', 180),
+  };
 }

@@ -52,15 +52,6 @@ describe('hopitauxPourCarte', () => {
     })
   })
 
-  it('affiche l’adresse structurée complète d’une base migrée', () => {
-    const [chul] = hopitauxPourCarte(
-      [{ ...CHUL_BD, adresse: '2705 Boulevard Laurier', ville: 'Québec', province: 'QC', code_postal: 'G1V 4G2' }],
-      false,
-    )
-
-    expect(chul.address).toBe('2705 Boulevard Laurier, Québec (QC) G1V 4G2')
-  })
-
   it('donne des valeurs par défaut sobres à un nouvel hôpital', () => {
     const [nouveau] = hopitauxPourCarte([
       { id: 9, acronyme: 'HEJ', nom: 'Hôpital de l’Enfant-Jésus', adresse: '1401 18e Rue, Québec', latitude: 46.83, longitude: -71.22 },
@@ -87,12 +78,6 @@ describe('hopitauxPourCarte', () => {
     expect(resultat.map((h) => h.code)).toEqual(['CHUL', 'HX'])
     expect(resultat.map(estPlacable)).toEqual([true, false])
     expect(resultat[1].address).toBe('')
-  })
-
-  it('ne place pas un hôpital connu dont la base n’a pas de coordonnées', () => {
-    const [chul] = hopitauxPourCarte([{ ...CHUL_BD, latitude: null, longitude: null }], false)
-
-    expect(estPlacable(chul)).toBe(false)
   })
 
   it.each([

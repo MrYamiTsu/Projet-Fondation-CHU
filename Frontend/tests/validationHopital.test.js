@@ -1,22 +1,30 @@
 import { describe, it, expect } from 'vitest'
-import { validerHopital, validerAdresse, validerCoordonnees } from '../src/utils/validationHopital.js'
+import { validerHopital, validerAdresse, validerCoordonnees, validerPhoto } from '../src/utils/validationHopital.js'
 
 const ADRESSE = { adresse: '10 Rue de l’Espinay', ville: 'Québec', province: 'QC', code_postal: '' }
-const VALIDE = { acronyme: 'CHUL', nom: 'Centre hospitalier', ...ADRESSE, latitude: '', longitude: '' }
+const VALIDE = { acronyme: 'CHUL', nom: 'Centre hospitalier', ...ADRESSE, latitude: '46,8123', longitude: '-71,2345' }
 
 describe('validerHopital', () => {
-  it('accepte un formulaire rempli sans code postal ni coordonnées', () => {
+  it('accepte un formulaire rempli sans code postal', () => {
     expect(validerHopital(VALIDE)).toEqual({})
   })
 
   it('signale chaque champ obligatoire vide ou fait d’espaces, dans l’ordre du formulaire', () => {
-    const erreurs = validerHopital({ ...VALIDE, acronyme: '   ', nom: '', adresse: '  ', ville: ' ', province: '' })
+    const erreurs = validerHopital({
+      acronyme: '   ',
+      nom: '',
+      adresse: '  ',
+      ville: ' ',
+      province: '',
+      latitude: ' ',
+      longitude: '',
+    })
 
-    expect(Object.keys(erreurs)).toEqual(['acronyme', 'nom', 'adresse', 'ville', 'province'])
+    expect(Object.keys(erreurs)).toEqual(['acronyme', 'nom', 'adresse', 'ville', 'province', 'latitude', 'longitude'])
   })
 
   it('traite les valeurs absentes comme vides', () => {
-    expect(Object.keys(validerHopital({}))).toEqual(['acronyme', 'nom', 'adresse', 'ville', 'province'])
+    expect(Object.keys(validerHopital({}))).toEqual(['acronyme', 'nom', 'adresse', 'ville', 'province', 'latitude', 'longitude'])
   })
 
   it('accepte les longueurs maximales et refuse un caractère de plus', () => {
@@ -52,7 +60,6 @@ describe('validerAdresse', () => {
 
 describe('validerCoordonnees', () => {
   it.each([
-    ['', ''],
     ['46,8123', '-71,2345'],
     ['-90', '180'],
     ['0', '0'],
@@ -60,9 +67,13 @@ describe('validerCoordonnees', () => {
     expect(validerCoordonnees({ latitude, longitude })).toEqual({})
   })
 
-  it('signale le champ manquant quand une seule coordonnée est remplie', () => {
-    expect(Object.keys(validerCoordonnees({ latitude: '46,8', longitude: ' ' }))).toEqual(['longitude'])
-    expect(Object.keys(validerCoordonnees({ latitude: '', longitude: '-71' }))).toEqual(['latitude'])
+  it.each([
+    ['', '', ['latitude', 'longitude']],
+    [undefined, null, ['latitude', 'longitude']],
+    ['46,8', ' ', ['longitude']],
+    ['', '-71', ['latitude']],
+  ])('exige latitude « %s » et longitude « %s »', (latitude, longitude, champs) => {
+    expect(Object.keys(validerCoordonnees({ latitude, longitude }))).toEqual(champs)
   })
 
   it.each([
@@ -72,5 +83,27 @@ describe('validerCoordonnees', () => {
     ['1e1', '1e1', ['latitude', 'longitude']],
   ])('refuse latitude « %s » et longitude « %s »', (latitude, longitude, champs) => {
     expect(Object.keys(validerCoordonnees({ latitude, longitude }))).toEqual(champs)
+  })
+})
+
+describe('validerPhoto', () => {
+  const image = (type, taille) => ({ type, size: taille })
+  const QUATRE_MO = 4 * 1024 * 1024
+
+  it.each([
+    ['aucune photo', null],
+    ['un JPEG', image('image/jpeg', 10)],
+    ['un PNG de 4 Mo pile', image('image/png', QUATRE_MO)],
+    ['un WebP', image('image/webp', 10)],
+  ])('accepte %s', (_cas, fichier) => {
+    expect(validerPhoto(fichier)).toBeNull()
+  })
+
+  it.each([
+    ['un GIF', image('image/gif', 10)],
+    ['un fichier sans type', image('', 10)],
+    ['un PNG de plus de 4 Mo', image('image/png', QUATRE_MO + 1)],
+  ])('refuse %s', (_cas, fichier) => {
+    expect(validerPhoto(fichier)).toBeTruthy()
   })
 })

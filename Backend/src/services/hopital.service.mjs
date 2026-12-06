@@ -4,9 +4,10 @@ import {
   findHospitalEmplacements,
   createHospital,
   updateHospital,
+  updateHospitalImage,
 } from '../models/hopital.mjs';
-import { geocoderAdresse } from '../utils/geocodage.mjs';
 import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from '../utils/adresseHopital.mjs';
+import { uploadImage, deleteImage, verifierImage } from '../utils/cloudinary.mjs';
 
 // Longueurs à garder synchronisées avec la table hopital et api/hopitaux.js.
 const LONGUEUR_MAX_ACRONYME = 50;
@@ -14,6 +15,9 @@ const LONGUEUR_MAX_NOM = 255;
 const UNIQUE_VIOLATION = '23505';
 // Nom à garder synchronisé avec creation_bd.sql et la migration 002.
 const INDEX_ACRONYME_UNIQUE = 'hopital_acronyme_unique_lower';
+// Limite à garder synchronisée avec api/_cloudinary.js (Vercel refuse les requêtes de plus de 4,5 Mo).
+const TAILLE_MAX_IMAGE_MO = 4;
+const DOSSIER_IMAGES = 'hopitaux';
 
 function createError(message, status) {
   const erreur = new Error(message);
@@ -59,27 +63,10 @@ function champsRecus(donnees) {
   );
 }
 
-function memeAdresse(adresse, autre) {
-  return CHAMPS_ADRESSE.every((champ) => adresse[champ] === autre[champ]);
-}
-
-async function localiser(adresse, coordonnees) {
-  const { latitude, longitude } = coordonnees ?? (await geocoderAdresse(adresse));
-  return { ...adresse, latitude, longitude };
-}
-
-async function localisationModifiee(hopital, donnees) {
+function adresseModifiee(hopital, donnees) {
   const actuelle = adresseActuelle(hopital);
   const recue = champsRecus(donnees);
-  const adresse = Object.keys(recue).length === 0 ? actuelle : validerAdresse({ ...actuelle, ...recue });
-  const coordonnees = validerCoordonnees(donnees);
-  const dejaPlace = hopital.latitude != null && hopital.longitude != null;
-
-  if (!coordonnees && memeAdresse(adresse, actuelle) && (dejaPlace || !adresse.adresse)) {
-    return { ...adresse, latitude: hopital.latitude, longitude: hopital.longitude };
-  }
-
-  return localiser(adresse, coordonnees);
+  return Object.keys(recue).length === 0 ? actuelle : validerAdresse({ ...actuelle, ...recue });
 }
 
 function toDuplicateError(erreur, acronyme) {
@@ -116,16 +103,13 @@ export async function getHospitalEmplacements(id) {
   return { hopital, emplacements };
 }
 
-export async function locateAddress(donnees) {
-  return geocoderAdresse(validerAdresse(donnees));
-}
-
 export async function addHospital(donnees) {
   const { acronyme, nom } = validateDonnees(donnees);
-  const localisation = await localiser(validerAdresse(donnees), validerCoordonnees(donnees));
+  const adresse = validerAdresse(donnees);
+  const coordonnees = validerCoordonnees(donnees);
 
   try {
-    return await createHospital({ acronyme, nom, ...localisation });
+    return await createHospital({ acronyme, nom, ...adresse, ...coordonnees });
   } catch (erreur) {
     throw toDuplicateError(erreur, acronyme);
   }
@@ -134,17 +118,18 @@ export async function addHospital(donnees) {
 export async function modifyHospital(id, donnees) {
   const idValide = validateId(id, "Identifiant d'hôpital invalide");
   const { acronyme, nom } = validateDonnees(donnees);
+  const coordonnees = validerCoordonnees(donnees);
   const hopitalActuel = await findHospitalById(idValide);
 
   if (!hopitalActuel) {
     throw createError('Hôpital introuvable', 404);
   }
 
-  const localisation = await localisationModifiee(hopitalActuel, donnees);
+  const adresse = adresseModifiee(hopitalActuel, donnees);
   let hopital;
 
   try {
-    hopital = await updateHospital(idValide, { acronyme, nom, ...localisation });
+    hopital = await updateHospital(idValide, { acronyme, nom, ...adresse, ...coordonnees });
   } catch (erreur) {
     throw toDuplicateError(erreur, acronyme);
   }
@@ -152,6 +137,59 @@ export async function modifyHospital(id, donnees) {
   if (!hopital) {
     throw createError('Hôpital introuvable', 404);
   }
+
+  return hopital;
+}
+
+async function trouverHopital(id) {
+  const hopital = await findHospitalById(id);
+
+  if (!hopital) {
+    throw createError('Hôpital introuvable', 404);
+  }
+
+  return hopital;
+}
+
+async function supprimerImageCloudinary(publicId, contexte) {
+  try {
+    await deleteImage(publicId);
+  } catch (erreur) {
+    console.error(`${contexte} :`, erreur);
+  }
+}
+
+export async function addHospitalImage(id, fichier) {
+  const idValide = validateId(id, "Identifiant d'hôpital invalide");
+  verifierImage(fichier, TAILLE_MAX_IMAGE_MO);
+  const hopitalActuel = await trouverHopital(idValide);
+  const upload = await uploadImage(fichier.buffer, DOSSIER_IMAGES);
+  let hopital;
+
+  try {
+    hopital = await updateHospitalImage(idValide, upload.secure_url, upload.public_id);
+  } catch (erreur) {
+    await supprimerImageCloudinary(upload.public_id, "Suppression de l'image orpheline impossible");
+    throw erreur;
+  }
+
+  if (hopitalActuel.image_public_id) {
+    await supprimerImageCloudinary(hopitalActuel.image_public_id, "Suppression de l'ancienne image impossible");
+  }
+
+  return hopital;
+}
+
+export async function deleteHospitalImage(id) {
+  const idValide = validateId(id, "Identifiant d'hôpital invalide");
+  const hopitalActuel = await trouverHopital(idValide);
+
+  if (!hopitalActuel.image_public_id) {
+    throw createError("Cet hôpital n'a pas d'image", 404);
+  }
+
+  const hopital = await updateHospitalImage(idValide, null, null);
+  await supprimerImageCloudinary(hopitalActuel.image_public_id, "Suppression de l'image Cloudinary impossible");
 
   return hopital;
 }

@@ -1,16 +1,19 @@
 import express from 'express';
+import multer from 'multer';
 
 import {
   getHospitalById,
   getAllHospitals,
   getHospitalEmplacements,
-  locateAddress,
   addHospital,
   modifyHospital,
+  addHospitalImage,
+  deleteHospitalImage,
 } from '../controllers/hospital.controller.mjs';
 import { verifyToken, requireAdmin } from '../middlewares/auth.middleware.mjs';
 
 const router = express.Router();
+const upload = multer({ storage: multer.memoryStorage() });
 
 router.get('/', getAllHospitals);
 
@@ -18,10 +21,12 @@ router.get('/:id/emplacements', getHospitalEmplacements);
 
 router.get('/:id', getHospitalById);
 
-router.post('/geocodage', verifyToken, requireAdmin, locateAddress);
-
 router.post('/', verifyToken, requireAdmin, addHospital);
 
 router.put('/:id', verifyToken, requireAdmin, modifyHospital);
+
+router.put('/:id/image', verifyToken, requireAdmin, upload.single('image'), addHospitalImage);
+
+router.delete('/:id/image', verifyToken, requireAdmin, deleteHospitalImage);
 
 export default router;

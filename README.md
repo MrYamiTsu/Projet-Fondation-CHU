@@ -226,7 +226,7 @@ alter table hopital
 commit;
 ```
 
-La migration `004` ajoute la photo facultative d'un hôpital : `image_url` (adresse de l'image sur Cloudinary) et `image_public_id` (identifiant Cloudinary, utilisé pour la remplacer ou la supprimer). Les deux colonnes sont facultatives : les hôpitaux existants restent sans photo et la carte de l'accueil garde son illustration par défaut. Aucune nouvelle variable d'environnement : les variables `CLOUDINARY_*` des plans d'étage sont réutilisées.
+La migration `004` ajoute la photo facultative d'un hôpital : `image_url` (adresse de l'image sur Cloudinary) et `image_public_id` (identifiant Cloudinary, utilisé pour la remplacer ou la supprimer). Les deux colonnes sont facultatives : les hôpitaux existants restent sans photo et la carte de l'accueil affiche une icône à la place. Aucune nouvelle variable d'environnement : les variables `CLOUDINARY_*` des plans d'étage sont réutilisées.
 
 **Appliquer `004` avant de déployer le code qui l'utilise.** Sans ces colonnes, la liste des hôpitaux, la carte, l'ajout et la modification continuent de fonctionner, mais l'ajout, le remplacement et le retrait d'une photo échouent (erreur 500 ; une photo déjà envoyée à Cloudinary est alors supprimée). L'inverse est sans risque : l'ancien code ignore les nouvelles colonnes.
 
@@ -254,6 +254,30 @@ alter table hopital
    drop column if exists image_public_id,
    drop column if exists image_url;
 commit;
+```
+
+La migration `005` ajoute L'Hôtel-Dieu de Québec (`HDQ`, 11 Côte du Palais, Québec, QC, G1R 2J6), seulement si aucun hôpital n'a déjà l'acronyme `HDQ`, quelle que soit la casse. Elle ne modifie aucun hôpital existant et peut être appliquée avant ou après le déploiement.
+
+```bash
+# Bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/005_hopital_hdq.sql
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/005_hopital_hdq.sql
+```
+
+Avec Docker :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/005_hopital_hdq.sql'
+```
+
+Retour arrière, seulement si aucun emplacement n'est rattaché à HDQ :
+
+```sql
+delete from hopital where acronyme = 'HDQ';
 ```
 
 ## Scripts npm

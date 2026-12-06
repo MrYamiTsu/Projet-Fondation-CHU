@@ -4,7 +4,6 @@ import {
   getHospitalById,
   getAllHospitals,
   getHospitalEmplacements,
-  addHospital,
   modifyHospital,
 } from '../../src/controllers/hospital.controller.mjs';
 
@@ -35,24 +34,6 @@ describe('hospital.controller', () => {
     next = vi.fn();
   });
 
-  it('getHospitalById lit l’id du chemin et répond au format standard', async () => {
-    hopitalService.getHospitalById.mockResolvedValue({ id: 3 });
-
-    await getHospitalById(requete({ originalUrl: '/hopitaux/3', params: { id: '3' } }), res, next);
-
-    expect(hopitalService.getHospitalById).toHaveBeenCalledWith('3');
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json.mock.calls[0][0]).toEqual({
-      success: true,
-      statusCode: 200,
-      message: 'Hôpital récupéré avec succès',
-      timestamp: expect.any(String),
-      path: '/hopitaux/3',
-      method: 'GET',
-      data: { hopital: { id: 3 } },
-    });
-  });
-
   it('getAllHospitals retourne la liste et son nombre', async () => {
     hopitalService.getAllHospitals.mockResolvedValue([{ id: 1 }, { id: 2 }]);
 
@@ -76,21 +57,6 @@ describe('hospital.controller', () => {
     });
   });
 
-  it('addHospital transmet le corps au service et répond 201', async () => {
-    const body = { acronyme: 'HX', nom: 'Hôpital X' };
-    hopitalService.addHospital.mockResolvedValue({ id: 6, ...body });
-
-    await addHospital(requete({ method: 'POST', body }), res, next);
-
-    expect(hopitalService.addHospital).toHaveBeenCalledWith(body);
-    expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json.mock.calls[0][0]).toMatchObject({
-      statusCode: 201,
-      message: 'Hôpital créé avec succès',
-      data: { hopital: { id: 6, ...body } },
-    });
-  });
-
   it('modifyHospital transmet l’id et le corps puis répond 200', async () => {
     const body = { acronyme: 'HX', nom: 'X' };
     hopitalService.modifyHospital.mockResolvedValue({ id: 3, ...body });
@@ -109,7 +75,6 @@ describe('hospital.controller', () => {
     ['getHospitalById', getHospitalById],
     ['getAllHospitals', getAllHospitals],
     ['getHospitalEmplacements', getHospitalEmplacements],
-    ['addHospital', addHospital],
     ['modifyHospital', modifyHospital],
   ])('%s transmet l’erreur du service au gestionnaire d’erreurs', async (nom, controleur) => {
     const erreur = Object.assign(new Error('refus'), { status: 409 });

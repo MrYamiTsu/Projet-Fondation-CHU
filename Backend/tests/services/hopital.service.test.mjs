@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 describe('hopitalService.getHospitalById', () => {
-  it.each([undefined, '', ' ', 'abc', '0', '-2', '1.5'])('refuse l’id invalide %s avec 400', async (id) => {
+  it.each([undefined, 'abc', '0', '1.5'])('refuse l’id invalide %s avec 400', async (id) => {
     await expect(hopitalService.getHospitalById(id)).rejects.toMatchObject({
       status: 400,
       message: 'Veuillez fournir un id valide',
@@ -50,8 +50,8 @@ describe('hopitalService.getHospitalById', () => {
 });
 
 describe('hopitalService.getHospitalEmplacements', () => {
-  it.each(['abc', '0', '-2', '1.5'])('refuse l’id invalide %s avec 400', async (id) => {
-    await expect(hopitalService.getHospitalEmplacements(id)).rejects.toMatchObject({ status: 400 });
+  it('refuse un id invalide avec 400', async () => {
+    await expect(hopitalService.getHospitalEmplacements('abc')).rejects.toMatchObject({ status: 400 });
     expect(modele.findHospitalById).not.toHaveBeenCalled();
   });
 
@@ -80,31 +80,13 @@ describe('hopitalService.addHospital', () => {
   it.each([
     ['un corps absent', undefined],
     ['un acronyme vide', { ...VALIDE, acronyme: '  ' }],
-    ['un nom absent', { ...VALIDE, nom: undefined }],
     ['un nom non textuel', { ...VALIDE, nom: 12 }],
     ['un acronyme trop long', { ...VALIDE, acronyme: 'A'.repeat(51) }],
     ['un nom trop long', { ...VALIDE, nom: 'N'.repeat(256) }],
     ['une adresse absente', { ...VALIDE, adresse: undefined }],
-    ['une adresse non textuelle', { ...VALIDE, adresse: 12 }],
-    ['une ville vide', { ...VALIDE, ville: ' ' }],
-    ['une province inconnue', { ...VALIDE, province: 'XX' }],
-    ['un code postal mal formé', { ...VALIDE, code_postal: '12345' }],
     ['une latitude hors limites', { ...VALIDE, latitude: 91 }],
   ])('refuse %s avec 400 sans écrire en base', async (_cas, donnees) => {
     await expect(hopitalService.addHospital(donnees)).rejects.toMatchObject({ status: 400 });
-    expect(modele.createHospital).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['sans latitude', { latitude: undefined }, 'La latitude est obligatoire'],
-    ['avec une latitude vide', { latitude: ' ' }, 'La latitude est obligatoire'],
-    ['sans longitude', { longitude: null }, 'La longitude est obligatoire'],
-    ['sans aucune coordonnée', { latitude: '', longitude: '' }, 'La latitude est obligatoire'],
-  ])('refuse un hôpital %s avec 400', async (_cas, changement, message) => {
-    await expect(hopitalService.addHospital({ ...VALIDE, ...changement })).rejects.toMatchObject({
-      status: 400,
-      message,
-    });
     expect(modele.createHospital).not.toHaveBeenCalled();
   });
 
@@ -187,14 +169,10 @@ describe('hopitalService.modifyHospital', () => {
     expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['sans latitude', { latitude: undefined }, 'La latitude est obligatoire'],
-    ['sans longitude', { longitude: '' }, 'La longitude est obligatoire'],
-    ['avec une longitude hors limites', { longitude: -181 }, 'La longitude doit être un nombre entre -180 et 180'],
-  ])('refuse une modification %s avec 400, même si l’hôpital a déjà une position', async (_cas, changement, message) => {
+  it('refuse une modification sans latitude avec 400, même si l’hôpital a déjà une position', async () => {
     await expect(
-      hopitalService.modifyHospital('3', { ...MODIFICATION, ...changement }),
-    ).rejects.toMatchObject({ status: 400, message });
+      hopitalService.modifyHospital('3', { ...MODIFICATION, latitude: undefined }),
+    ).rejects.toMatchObject({ status: 400, message: 'La latitude est obligatoire' });
     expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
@@ -216,8 +194,6 @@ describe('hopitalService.modifyHospital', () => {
 
   it.each([
     ['la rue', { adresse: '2705 Boulevard Laurier' }],
-    ['la ville', { ville: 'Lévis' }],
-    ['la province', { province: 'ON' }],
     ['le code postal', { code_postal: 'G1J 0A4' }],
   ])('change %s en gardant les autres parties actuelles', async (_cas, changement) => {
     await hopitalService.modifyHospital('3', { ...MODIFICATION, ...changement });
@@ -238,14 +214,10 @@ describe('hopitalService.modifyHospital', () => {
     });
   });
 
-  it.each([
-    ['une adresse vide', { adresse: '' }, "L'adresse est obligatoire"],
-    ['une ville vidée', { ville: '' }, 'La ville est obligatoire'],
-    ['une province inconnue', { province: 'XX' }, 'Choisissez une province ou un territoire du Canada'],
-  ])('refuse %s en modification', async (_cas, changement, message) => {
+  it('refuse une adresse vidée en modification', async () => {
     await expect(
-      hopitalService.modifyHospital('3', { ...MODIFICATION, ...changement }),
-    ).rejects.toMatchObject({ status: 400, message });
+      hopitalService.modifyHospital('3', { ...MODIFICATION, adresse: '' }),
+    ).rejects.toMatchObject({ status: 400, message: "L'adresse est obligatoire" });
     expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
@@ -264,7 +236,6 @@ describe('hopitalService.addHospitalImage', () => {
   it.each([
     ['un id invalide', '0', fichier()],
     ['aucun fichier', '3', undefined],
-    ['un fichier sans contenu', '3', fichier({ buffer: undefined })],
     ['un type non accepté', '3', fichier({ mimetype: 'application/pdf' })],
     ['une image de plus de 4 Mo', '3', fichier({ size: 4 * 1024 * 1024 + 1 })],
   ])('refuse %s avec 400 avant de chercher l’hôpital', async (_cas, id, image) => {

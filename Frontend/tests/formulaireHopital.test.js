@@ -1,19 +1,12 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import FormulaireHopital from '../src/components/FormulaireHopital.vue'
 import { useHopitauxStore } from '../src/stores/hopitaux.js'
 import { useAuthStore } from '../src/stores/auth.js'
 
-const LOCALISATION = {
-  adresseTrouvee: '10 rue de l’Espinay, Québec G1L3L5',
-  latitude: 46.82751,
-  longitude: -71.23669,
-  codePostal: 'G1L 3L5',
-  source: 'adresses-quebec',
-}
 let store
 
 beforeEach(() => {
@@ -34,7 +27,15 @@ async function remplir(wrapper, valeurs) {
   }
 }
 
-const boutonLocaliser = (wrapper) => wrapper.findAll('button').find((b) => b.text() === 'Localiser')
+async function choisirPhoto(wrapper, fichier) {
+  const champ = wrapper.find('#hopital-photo')
+  Object.defineProperty(champ.element, 'files', { value: [fichier], configurable: true })
+  await champ.trigger('change')
+}
+
+const photoPng = (taille = 3) => new File([new Uint8Array(taille)], 'chul.png', { type: 'image/png' })
+const COMPLET = { acronyme: 'HX', nom: 'Hôpital X', adresse: '10 Rue de l’Espinay', ville: 'Québec', latitude: '46,8', longitude: '-71,2' }
+
 const invalide = (wrapper, id) => wrapper.find(`#hopital-${id}`).attributes('aria-invalid')
 const ADRESSE = { adresse: '10 Rue de l’Espinay', ville: 'Québec' }
 
@@ -78,7 +79,7 @@ describe('FormulaireHopital', () => {
       code_postal: 'g1j0a4',
       latitude: '46,8',
       longitude: '-71,2',
-    })
+    }, null)
     expect(wrapper.find('#hopital-acronyme').element.value).toBe('')
     expect(wrapper.find('#hopital-latitude').element.value).toBe('')
     expect(wrapper.find('#hopital-province').element.value).toBe('QC')
@@ -88,12 +89,47 @@ describe('FormulaireHopital', () => {
     store.ajouterHopital.mockResolvedValue(null)
     const wrapper = await monter()
 
-    await remplir(wrapper, { acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE })
+    await remplir(wrapper, { acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE, latitude: '46,8', longitude: '-71,2' })
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(store.ajouterHopital).toHaveBeenCalledOnce()
     expect(wrapper.find('#hopital-ville').element.value).toBe('Québec')
+  })
+
+  it('n’envoie pas un formulaire sans coordonnées et les marque toutes deux en erreur', async () => {
+    const wrapper = await monter()
+
+    await remplir(wrapper, { acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE })
+    await wrapper.find('form').trigger('submit')
+
+    expect(store.ajouterHopital).not.toHaveBeenCalled()
+    expect(invalide(wrapper, 'latitude')).toBe('true')
+    expect(invalide(wrapper, 'longitude')).toBe('true')
+    expect(document.activeElement.id).toBe('hopital-latitude')
+    wrapper.unmount()
+  })
+
+  it('marque latitude et longitude comme obligatoires', async () => {
+    const wrapper = await monter()
+
+    expect(wrapper.find('#hopital-latitude').attributes('required')).toBeDefined()
+    expect(wrapper.find('#hopital-longitude').attributes('required')).toBeDefined()
+  })
+
+  it('ouvre Google Maps dans un nouvel onglet sur l’adresse saisie', async () => {
+    const wrapper = await monter()
+    const lien = () => wrapper.find('a[href^="https://www.google.com/maps/"]')
+
+    expect(lien().attributes('href')).toBe('https://www.google.com/maps/@?api=1&map_action=map')
+    expect(lien().attributes('target')).toBe('_blank')
+    expect(lien().attributes('rel')).toBe('noopener noreferrer')
+
+    await remplir(wrapper, { ...ADRESSE, 'code-postal': 'G1L 3L5' })
+
+    expect(lien().attributes('href')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=10%20Rue%20de%20l%E2%80%99Espinay%2C%20Qu%C3%A9bec%20(QC)%20G1L%203L5',
+    )
   })
 
   it('n’affiche aucune erreur de champ avant la première soumission', async () => {
@@ -115,7 +151,7 @@ describe('FormulaireHopital', () => {
     expect(invalide(wrapper, 'nom')).toBe('true')
   })
 
-  it('retire l’erreur « coordonnée manquante » dès que l’autre coordonnée est remplie', async () => {
+  it('retire l’erreur de la longitude manquante dès qu’elle est saisie', async () => {
     const wrapper = await monter()
     await wrapper.find('#hopital-latitude').setValue('46,8')
     await wrapper.find('form').trigger('submit')
@@ -124,120 +160,6 @@ describe('FormulaireHopital', () => {
     await wrapper.find('#hopital-longitude').setValue('-71,2')
 
     expect(invalide(wrapper, 'longitude')).toBe('false')
-  })
-
-  it('localise l’adresse structurée et pré-remplit les coordonnées modifiables', async () => {
-    const localiser = vi.spyOn(store, 'localiserAdresse').mockImplementation(async () => {
-      store.localisation = LOCALISATION
-    })
-    const wrapper = await monter()
-
-    await remplir(wrapper, ADRESSE)
-    await boutonLocaliser(wrapper).trigger('click')
-    await flushPromises()
-
-    expect(localiser).toHaveBeenCalledWith(expect.objectContaining({ ...ADRESSE, province: 'QC' }))
-    expect(wrapper.find('#hopital-latitude').element.value).toBe('46.82751')
-    expect(wrapper.find('#hopital-longitude').element.value).toBe('-71.23669')
-    expect(wrapper.find('a[href^="https://www.openstreetmap.org/"]').attributes('rel')).toContain('noopener')
-  })
-
-  it('pré-remplit le code postal trouvé quand le champ est vide', async () => {
-    vi.spyOn(store, 'localiserAdresse').mockImplementation(async () => {
-      store.localisation = LOCALISATION
-    })
-    const wrapper = await monter()
-
-    await remplir(wrapper, ADRESSE)
-    await boutonLocaliser(wrapper).trigger('click')
-    await flushPromises()
-
-    expect(wrapper.find('#hopital-code-postal').element.value).toBe('G1L 3L5')
-  })
-
-  it('ne remplace jamais un code postal saisi par l’administrateur', async () => {
-    vi.spyOn(store, 'localiserAdresse').mockImplementation(async () => {
-      store.localisation = LOCALISATION
-    })
-    const wrapper = await monter()
-
-    await remplir(wrapper, { ...ADRESSE, 'code-postal': 'G1L 9Z9' })
-    await boutonLocaliser(wrapper).trigger('click')
-    await flushPromises()
-
-    expect(wrapper.find('#hopital-code-postal').element.value).toBe('G1L 9Z9')
-    expect(wrapper.find('#hopital-latitude').element.value).toBe('46.82751')
-  })
-
-  it('efface le code postal pré-rempli quand l’adresse change, et le garde s’il a été retouché', async () => {
-    vi.spyOn(store, 'localiserAdresse').mockImplementation(async () => {
-      store.localisation = LOCALISATION
-    })
-    const wrapper = await monter()
-    await remplir(wrapper, ADRESSE)
-    await boutonLocaliser(wrapper).trigger('click')
-    await flushPromises()
-
-    await wrapper.find('#hopital-ville').setValue('Lévis')
-    expect(wrapper.find('#hopital-code-postal').element.value).toBe('')
-
-    await boutonLocaliser(wrapper).trigger('click')
-    await flushPromises()
-    await wrapper.find('#hopital-code-postal').setValue('G1L 3L6')
-    await wrapper.find('#hopital-adresse').setValue('12 Rue de l’Espinay')
-    expect(wrapper.find('#hopital-code-postal').element.value).toBe('G1L 3L6')
-    expect(wrapper.find('#hopital-latitude').element.value).toBe('')
-  })
-
-  it.each([
-    ['adresses-quebec', 'Adresses Québec, MRNF'],
-    ['openstreetmap', 'OpenStreetMap (via RNCan)'],
-    ['rncan', 'Ressources naturelles Canada'],
-  ])('crédite la source %s du résultat affiché', async (source, attribution) => {
-    const wrapper = await monter()
-    store.localisation = { ...LOCALISATION, source }
-    await flushPromises()
-
-    expect(wrapper.find('[aria-live="polite"]').text()).toContain(attribution)
-  })
-
-  it('efface les coordonnées trouvées quand l’adresse change, mais garde celles ajustées à la main', async () => {
-    vi.spyOn(store, 'localiserAdresse').mockImplementation(async () => {
-      store.localisation = LOCALISATION
-    })
-    const wrapper = await monter()
-    await remplir(wrapper, ADRESSE)
-    await boutonLocaliser(wrapper).trigger('click')
-    await flushPromises()
-
-    await wrapper.find('#hopital-ville').setValue('Lévis')
-    expect(wrapper.find('#hopital-latitude').element.value).toBe('')
-    expect(store.localisation).toBeNull()
-
-    await remplir(wrapper, { latitude: '46,7', longitude: '-71,1' })
-    await wrapper.find('#hopital-province').setValue('ON')
-    expect(wrapper.find('#hopital-latitude').element.value).toBe('46,7')
-  })
-
-  it('ne localise pas une adresse incomplète et marque seulement les champs d’adresse fautifs', async () => {
-    const localiser = vi.spyOn(store, 'localiserAdresse').mockResolvedValue()
-    const wrapper = await monter()
-
-    await wrapper.find('#hopital-adresse').setValue('10 Rue de l’Espinay')
-    await boutonLocaliser(wrapper).trigger('click')
-
-    expect(localiser).not.toHaveBeenCalled()
-    expect(invalide(wrapper, 'ville')).toBe('true')
-    expect(invalide(wrapper, 'adresse')).toBe('false')
-    expect(invalide(wrapper, 'acronyme')).toBe('false')
-  })
-
-  it('affiche l’erreur de localisation dans une alerte', async () => {
-    const wrapper = await monter()
-    store.erreurLocalisation = 'Le service de localisation ne répond pas.'
-    await flushPromises()
-
-    expect(wrapper.find('[role="alert"]').text()).toBe('Le service de localisation ne répond pas.')
   })
 
   it('ouvre la fenêtre de connexion quand la session a expiré', async () => {
@@ -259,5 +181,90 @@ describe('FormulaireHopital', () => {
     await flushPromises()
 
     expect(wrapper.find('[role="alert"] button').exists()).toBe(false)
+  })
+
+  describe('photo facultative', () => {
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(() => 'blob:apercu')
+      URL.revokeObjectURL = vi.fn()
+    })
+
+    afterEach(() => {
+      delete URL.createObjectURL
+      delete URL.revokeObjectURL
+    })
+
+    it('envoie la photo choisie avec l’hôpital puis vide le champ', async () => {
+      const wrapper = await monter()
+      const photo = photoPng()
+
+      await remplir(wrapper, COMPLET)
+      await choisirPhoto(wrapper, photo)
+      expect(wrapper.find('img').attributes('alt')).toBeTruthy()
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(store.ajouterHopital.mock.calls[0][1]).toBe(photo)
+      expect(wrapper.find('img').exists()).toBe(false)
+    })
+
+    it('vide la sélection avec Retirer, sans rien envoyer, et rend le focus au champ', async () => {
+      const wrapper = await monter()
+      await choisirPhoto(wrapper, photoPng())
+      const [, retirer] = wrapper.findAll('#hopital-photo ~ div button')
+
+      await retirer.trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('img').exists()).toBe(false)
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:apercu')
+      expect(document.activeElement.id).toBe('hopital-photo')
+      expect(store.ajouterHopital).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('permet de retirer une photo invalide puis d’ajouter l’hôpital sans photo', async () => {
+      const wrapper = await monter()
+      await remplir(wrapper, COMPLET)
+      await choisirPhoto(wrapper, new File(['x'], 'plan.gif', { type: 'image/gif' }))
+
+      await wrapper.find('#hopital-photo-erreur + button').trigger('click')
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.find('#hopital-photo').element.value).toBe('')
+      expect(store.ajouterHopital).toHaveBeenCalledOnce()
+      expect(store.ajouterHopital.mock.calls[0][1]).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('rouvre le sélecteur de fichiers avec Changer', async () => {
+      const wrapper = await monter()
+      await choisirPhoto(wrapper, photoPng())
+      const ouvrir = vi.spyOn(wrapper.find('#hopital-photo').element, 'click').mockImplementation(() => {})
+
+      await wrapper.findAll('#hopital-photo ~ div button')[0].trigger('click')
+
+      expect(ouvrir).toHaveBeenCalledOnce()
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['un type non accepté', new File(['x'], 'plan.gif', { type: 'image/gif' })],
+      ['une image de plus de 4 Mo', photoPng(4 * 1024 * 1024 + 1)],
+    ])('refuse %s, lie l’erreur au champ et n’envoie rien', async (_cas, fichier) => {
+      const wrapper = await monter()
+
+      await remplir(wrapper, COMPLET)
+      await choisirPhoto(wrapper, fichier)
+      await wrapper.find('form').trigger('submit')
+
+      const champ = wrapper.find('#hopital-photo')
+      expect(store.ajouterHopital).not.toHaveBeenCalled()
+      expect(champ.attributes('aria-invalid')).toBe('true')
+      expect(champ.attributes('aria-describedby')).toBe('hopital-photo-erreur')
+      expect(document.activeElement.id).toBe('hopital-photo')
+      wrapper.unmount()
+    })
   })
 })

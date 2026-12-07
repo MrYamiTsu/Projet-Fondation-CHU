@@ -1,9 +1,9 @@
 <template>
-  <main class="min-h-screen bg-gray-50 px-4 py-10 md:px-8">
-    <div class="mx-auto max-w-6xl">
-      <header class="mb-8">
-        <h1 class="text-2xl font-bold text-slate-900">Mes réservations</h1>
-        <p class="mt-2 text-sm text-gray-500">Consultez vos demandes de réservation et leur statut.</p>
+  <main class="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-8 pb-14 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-[1440px]">
+      <header class="mb-6 sm:mb-8">
+        <h1 class="text-2xl sm:text-3xl font-bold text-fchu-paisible">Mes réservations</h1>
+        <p class="mt-1.5 text-sm text-slate-600">Consultez vos demandes de réservation et leur statut.</p>
       </header>
 
       <div
@@ -42,7 +42,7 @@
         <article
           v-for="reservation in visibleReservations"
           :key="reservation.id"
-          class="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
+          class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
         >
           <div class="mb-5 flex items-start justify-between gap-4">
             <div>

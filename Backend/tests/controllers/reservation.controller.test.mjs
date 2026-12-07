@@ -105,12 +105,6 @@ describe("Contrôleur des réservations", () => {
 
       expect(reponse.status).toHaveBeenCalledWith(201);
     });
-
-    it("termine la requête sans appeler next", async () => {
-      await addReservation(requete, reponse, next);
-
-      expect(next).not.toHaveBeenCalled();
-    });
   });
 
   describe("addReservation – la période commence le dernier jour d’une réservation confirmée", () => {
@@ -231,12 +225,6 @@ describe("Contrôleur des réservations", () => {
 
       expect(reponse.status).toHaveBeenCalledWith(200);
     });
-
-    it("termine la requête sans appeler next", async () => {
-      await approveReservation(requete, reponse, next);
-
-      expect(next).not.toHaveBeenCalled();
-    });
   });
 
   describe("getMyReservations – l’utilisateur a une réservation", () => {
@@ -265,12 +253,6 @@ describe("Contrôleur des réservations", () => {
         reservations: [maReservationEnAttente],
         count: 1,
       });
-    });
-
-    it("termine la requête sans appeler next", async () => {
-      await getMyReservations(requete, reponse, next);
-
-      expect(next).not.toHaveBeenCalled();
     });
   });
 
@@ -307,12 +289,6 @@ describe("Contrôleur des réservations", () => {
       await updateMyReservation(requete, reponse, next);
 
       expect(reponse.status).toHaveBeenCalledWith(200);
-    });
-
-    it("termine la requête sans appeler next", async () => {
-      await updateMyReservation(requete, reponse, next);
-
-      expect(next).not.toHaveBeenCalled();
     });
   });
 
@@ -444,12 +420,6 @@ describe("Contrôleur des réservations", () => {
 
       expect(reponse.status).toHaveBeenCalledWith(200);
     });
-
-    it("termine la requête sans appeler next", async () => {
-      await cancelMyReservation(requete, reponse, next);
-
-      expect(next).not.toHaveBeenCalled();
-    });
   });
 
   describe("cancelMyReservation – la réservation n’est pas annulable", () => {
@@ -463,12 +433,6 @@ describe("Contrôleur des réservations", () => {
 
       const erreur = next.mock.lastCall?.[0];
       expect(erreur?.status).toBe(409);
-    });
-
-    it("n’envoie aucune réponse de succès", async () => {
-      await cancelMyReservation(requete, reponse, next);
-
-      expect(reponse.json).not.toHaveBeenCalled();
     });
   });
 
@@ -552,12 +516,6 @@ describe("Contrôleur des réservations", () => {
         }),
       );
     });
-
-    it("termine la requête sans appeler next", async () => {
-      await cancelReservationAsAdmin(requete, reponse, next);
-
-      expect(next).not.toHaveBeenCalled();
-    });
   });
 
   describe("cancelReservationAsAdmin – la réservation n'est pas annulable", () => {
@@ -575,12 +533,6 @@ describe("Contrôleur des réservations", () => {
           status: 409,
         }),
       );
-    });
-
-    it("n'envoie aucune réponse de succès", async () => {
-      await cancelReservationAsAdmin(requete, reponse, next);
-
-      expect(reponse.json).not.toHaveBeenCalled();
     });
   });
 

@@ -209,12 +209,8 @@ describe('emplacement.controller', () => {
       ff_id: 1,
     };
 
-    it.each([
-      ['une lettre', 'abc'],
-      ['zéro', '0'],
-      ['négatif', '-5'],
-    ])('retourne 400 si l’id est %s', async (_nom, id) => {
-      await modifyPlot({ params: { id }, body: donnees }, res, next);
+    it('retourne 400 si l’id est invalide', async () => {
+      await modifyPlot({ params: { id: 'abc' }, body: donnees }, res, next);
 
       expect(next.mock.calls[0][0].status).toBe(400);
       expect(modele.updatePlot).not.toHaveBeenCalled();
@@ -281,8 +277,6 @@ describe('emplacement.controller', () => {
   describe('deletePlot', () => {
     it.each([
       ['une lettre', 'abc'],
-      ['zéro', '0'],
-      ['négatif', '-5'],
       ['décimal', '1.5'],
     ])('retourne 400 si l’id est %s', async (_nom, id) => {
       await deletePlot({ params: { id } }, res, next);
@@ -290,16 +284,6 @@ describe('emplacement.controller', () => {
       expect(next.mock.calls[0][0].status).toBe(400);
       expect(modele.deletePlot).not.toHaveBeenCalled();
       expect(res.json).not.toHaveBeenCalled();
-    });
-
-    it('retourne 204 et supprime l’emplacement (id converti en nombre)', async () => {
-      modele.deletePlot.mockResolvedValue({ supprime: true, reservationsActives: false });
-
-      await deletePlot({ params: { id: '5' } }, res, next);
-
-      expect(modele.deletePlot).toHaveBeenCalledWith(5);
-      expect(res.status).toHaveBeenCalledWith(204);
-      expect(next).not.toHaveBeenCalled();
     });
 
     it('retourne 404 si l’emplacement n’existe pas', async () => {

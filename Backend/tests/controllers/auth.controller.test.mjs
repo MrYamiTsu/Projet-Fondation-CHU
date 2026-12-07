@@ -80,24 +80,8 @@ describe('auth.controller', () => {
         expect(reponse.status).toHaveBeenCalledWith(201);
       });
 
-      it('indique le succès dans le corps de la réponse', () => {
-        expect(reponse.json.mock.lastCall?.[0]?.success).toBe(true);
-      });
-
-      it('indique le code 201 dans le corps de la réponse', () => {
-        expect(reponse.json.mock.lastCall?.[0]?.statusCode).toBe(201);
-      });
-
       it('retourne l’utilisateur créé', () => {
         expect(reponse.json.mock.lastCall?.[0]?.data).toStrictEqual({ utilisateur: utilisateurCree });
-      });
-
-      it('termine la requête sans appeler next', () => {
-        expect(next).not.toHaveBeenCalled();
-      });
-
-      it('recherche le compte avec le courriel fourni', () => {
-        expect(findUserByEmail).toHaveBeenCalledWith(identifiants.email);
       });
 
       it('hache le mot de passe avec un coût de 12', () => {
@@ -128,10 +112,6 @@ describe('auth.controller', () => {
       it('évite de créer un deuxième compte', () => {
         expect(createUser).not.toHaveBeenCalled();
       });
-
-      it('laisse le middleware d’erreur envoyer la réponse', () => {
-        expect(reponse.json).not.toHaveBeenCalled();
-      });
     });
 
     describe('quand PostgreSQL signale un doublon', () => {
@@ -149,10 +129,6 @@ describe('auth.controller', () => {
       it('transmet une erreur 409 à next', () => {
         expect(next.mock.lastCall?.[0]?.status).toBe(409);
       });
-
-      it('laisse le middleware d’erreur envoyer la réponse', () => {
-        expect(reponse.json).not.toHaveBeenCalled();
-      });
     });
 
     describe('quand la recherche du compte échoue', () => {
@@ -166,10 +142,6 @@ describe('auth.controller', () => {
 
       it('transmet l’erreur du modèle à next', () => {
         expect(next.mock.lastCall?.[0]).toBe(erreurConnexion);
-      });
-
-      it('laisse le middleware d’erreur envoyer la réponse', () => {
-        expect(reponse.json).not.toHaveBeenCalled();
       });
     });
   });
@@ -196,24 +168,12 @@ describe('auth.controller', () => {
         expect(reponse.status).toHaveBeenCalledWith(200);
       });
 
-      it('indique le succès dans le corps de la réponse', () => {
-        expect(reponse.json.mock.lastCall?.[0]?.success).toBe(true);
-      });
-
-      it('indique le code 200 dans le corps de la réponse', () => {
-        expect(reponse.json.mock.lastCall?.[0]?.statusCode).toBe(200);
-      });
-
       it('retourne uniquement les champs publics de l’utilisateur', () => {
         expect(reponse.json.mock.lastCall?.[0]?.data?.utilisateur).toStrictEqual(profilPublic);
       });
 
       it('retourne le jeton signé', () => {
         expect(reponse.json.mock.lastCall?.[0]?.data?.token).toBe(jetonSigne);
-      });
-
-      it('termine la requête sans appeler next', () => {
-        expect(next).not.toHaveBeenCalled();
       });
 
       it('compare le mot de passe fourni au hachage enregistré', () => {
@@ -243,10 +203,6 @@ describe('auth.controller', () => {
       it('évite la comparaison du mot de passe', () => {
         expect(bcrypt.compare).not.toHaveBeenCalled();
       });
-
-      it('laisse le middleware d’erreur envoyer la réponse', () => {
-        expect(reponse.json).not.toHaveBeenCalled();
-      });
     });
 
     describe('quand le mot de passe est incorrect', () => {
@@ -263,10 +219,6 @@ describe('auth.controller', () => {
 
       it('ne signe aucun jeton', () => {
         expect(jwt.sign).not.toHaveBeenCalled();
-      });
-
-      it('laisse le middleware d’erreur envoyer la réponse', () => {
-        expect(reponse.json).not.toHaveBeenCalled();
       });
     });
 

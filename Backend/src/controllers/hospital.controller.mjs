@@ -1,28 +1,11 @@
-import { findHospitalById, findAllHospitals } from "../models/hopital.mjs";
+import * as hopitalService from '../services/hopital.service.mjs';
+import { envoyerSucces } from '../utils/reponse.mjs';
 
 export async function getHospitalById(req, res, next) {
-  const id = req.query.id;
-
-  if (!id || String(id).trim() === "" || isNaN(Number(id)) || Number(id) <= 0) {
-    const erreur = new Error("Veuillez fournir un id valide");
-    erreur.status = 400;
-
-    return next(erreur);
-  }
-
-  const idNumerique = Number(id);
-
   try {
-    const hopital = await findHospitalById(idNumerique);
+    const hopital = await hopitalService.getHospitalById(req.params.id);
 
-    if (!hopital) {
-      const erreur = new Error("Aucun hôpital trouvé avec cet id");
-      erreur.status = 404;
-
-      return next(erreur);
-    }
-
-    return res.status(200).json(hopital);
+    return envoyerSucces(req, res, 200, 'Hôpital récupéré avec succès', { hopital });
   } catch (erreur) {
     return next(erreur);
   }
@@ -30,9 +13,66 @@ export async function getHospitalById(req, res, next) {
 
 export async function getAllHospitals(req, res, next) {
   try {
-    const hopitaux = await findAllHospitals();
+    const hopitaux = await hopitalService.getAllHospitals();
 
-    return res.status(200).json(hopitaux);
+    return envoyerSucces(req, res, 200, 'Hôpitaux récupérés avec succès', {
+      hopitaux,
+      count: hopitaux.length,
+    });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
+export async function getHospitalEmplacements(req, res, next) {
+  try {
+    const { hopital, emplacements } = await hopitalService.getHospitalEmplacements(req.params.id);
+
+    return envoyerSucces(req, res, 200, 'Emplacements récupérés avec succès', {
+      hopital,
+      emplacements,
+      count: emplacements.length,
+    });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
+export async function addHospital(req, res, next) {
+  try {
+    const hopital = await hopitalService.addHospital(req.body);
+
+    return envoyerSucces(req, res, 201, 'Hôpital créé avec succès', { hopital });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
+export async function modifyHospital(req, res, next) {
+  try {
+    const hopital = await hopitalService.modifyHospital(req.params.id, req.body);
+
+    return envoyerSucces(req, res, 200, 'Hôpital modifié avec succès', { hopital });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
+export async function addHospitalImage(req, res, next) {
+  try {
+    const hopital = await hopitalService.addHospitalImage(req.params.id, req.file);
+
+    return envoyerSucces(req, res, 200, "Image de l'hôpital enregistrée avec succès", { hopital });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
+export async function deleteHospitalImage(req, res, next) {
+  try {
+    const hopital = await hopitalService.deleteHospitalImage(req.params.id);
+
+    return envoyerSucces(req, res, 200, "Image de l'hôpital supprimée avec succès", { hopital });
   } catch (erreur) {
     return next(erreur);
   }

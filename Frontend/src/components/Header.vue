@@ -77,6 +77,19 @@
               <div class="my-1 border-t border-slate-100" role="separator"></div>
 
               <p class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400" role="presentation">
+                Hôpitaux
+              </p>
+              <RouterLink
+                :to="{ name: 'admin-hopitaux' }"
+                role="menuitem"
+                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+              >
+                Gérer les hôpitaux
+              </RouterLink>
+
+              <div class="my-1 border-t border-slate-100" role="separator"></div>
+
+              <p class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400" role="presentation">
                 Réservations
               </p>
               <RouterLink
@@ -230,6 +243,12 @@
             class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
           >
             Ajouter un emplacement
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'admin-hopitaux' }"
+            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+          >
+            Gérer les hôpitaux
           </RouterLink>
           <RouterLink
             :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"

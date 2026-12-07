@@ -113,7 +113,7 @@
             :class="[
               'p-3 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between gap-3',
               selectedPlotId === plot.id
-                ? 'border-[#122D5A] bg-blue-50/60 ring-2 ring-[#122D5A]/30'
+                ? 'border-[#122D5A] bg-fchu-paisible-soft/70 ring-2 ring-[#122D5A]/30'
                 : 'border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50',
             ]"
           >

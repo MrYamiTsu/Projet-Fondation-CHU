@@ -78,8 +78,8 @@ onUnmounted(store.clearMessages)
 
 <template>
   <main class="mx-auto max-w-7xl px-4 py-8 text-slate-900">
-    <RouterLink to="/admin" class="text-sm text-fchu-paisible underline">Retour à l’administration</RouterLink>
-    <h1 class="mt-4 text-3xl font-bold">Ajouter un emplacement</h1>
+    <RouterLink to="/admin" class="text-sm font-medium text-fchu-paisible underline hover:text-fchu-paisible-dark">Retour à l’administration</RouterLink>
+    <h1 class="mt-4 text-2xl sm:text-3xl font-bold text-fchu-paisible">Ajouter un emplacement</h1>
     <p class="mt-2 text-sm text-slate-600">Les champs marqués d’un astérisque (*) sont obligatoires.</p>
 
     <form class="mt-6 space-y-6" @submit.prevent="submit">
@@ -90,7 +90,7 @@ onUnmounted(store.clearMessages)
           :disabled="envoiEnCours"
           class="rounded-xl border border-slate-200 bg-white px-5 pb-5"
         >
-          <legend class="px-2 text-lg font-semibold">{{ section.titre }}</legend>
+          <legend class="px-2 text-base sm:text-lg font-semibold text-fchu-paisible">{{ section.titre }}</legend>
 
           <div class="mt-3 grid gap-4 sm:grid-cols-2">
             <div
@@ -158,7 +158,7 @@ onUnmounted(store.clearMessages)
       <button
         type="submit"
         :disabled="envoiEnCours"
-        class="rounded-lg bg-fchu-paisible hover:bg-fchu-paisible-dark px-5 py-3 font-semibold text-white disabled:opacity-50"
+        class="w-full sm:w-auto cursor-pointer rounded-lg bg-fchu-paisible hover:bg-fchu-paisible-dark px-5 py-3 font-semibold text-white transition-colors disabled:opacity-50"
       >
         {{ envoiEnCours ? 'Ajout en cours…' : 'Ajouter l’emplacement' }}
       </button>
@@ -179,7 +179,7 @@ textarea {
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #122D5A;
   outline-offset: 2px;
 }
 </style>

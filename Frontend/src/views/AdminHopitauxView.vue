@@ -29,8 +29,8 @@ onMounted(() => {
 
 <template>
   <main class="mx-auto max-w-7xl px-4 py-8 text-slate-900">
-    <RouterLink to="/admin" class="text-sm text-teal-800 underline">Retour à l’administration</RouterLink>
-    <h1 class="mt-4 text-3xl font-bold">Hôpitaux</h1>
+    <RouterLink to="/admin" class="text-sm font-medium text-fchu-paisible underline hover:text-fchu-paisible-dark">Retour à l’administration</RouterLink>
+    <h1 class="mt-4 text-2xl sm:text-3xl font-bold text-fchu-paisible">Hôpitaux</h1>
     <p class="mt-2 text-sm text-slate-600">Consultez les hôpitaux, ajoutez-en un et affichez ses emplacements.</p>
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-[22rem_1fr]">
@@ -52,13 +52,13 @@ onMounted(() => {
               :key="hopital.id"
               class="relative overflow-hidden rounded-xl border bg-white pb-1 motion-safe:transition-colors"
               :class="hopitalSelectionne?.id === hopital.id
-                ? 'border-[#002855] ring-2 ring-[#002855]/20'
+                ? 'border-fchu-paisible ring-2 ring-fchu-paisible/20'
                 : 'border-slate-200 hover:border-slate-300'"
             >
               <PhotoHopital :hopital="hopital" />
               <button
                 type="button"
-                class="block w-full cursor-pointer px-3 pt-2 pb-1.5 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-teal-700 focus-visible:after:ring-inset"
+                class="block w-full cursor-pointer px-3 pt-2 pb-1.5 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-fchu-paisible focus-visible:after:ring-inset"
                 :aria-pressed="hopitalSelectionne?.id === hopital.id"
                 @click="store.selectionnerHopital(hopital)"
               >
@@ -115,7 +115,7 @@ onMounted(() => {
                 <th scope="row" class="py-2 pr-4 font-medium">
                   <RouterLink
                     :to="{ name: 'emplacement-detail', params: { id: emplacement.id } }"
-                    class="text-teal-800 underline"
+                    class="text-fchu-paisible underline hover:text-fchu-paisible-dark"
                   >
                     {{ afficher(emplacement.lieu_specifique) }}
                   </RouterLink>

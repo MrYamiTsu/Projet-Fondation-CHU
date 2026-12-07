@@ -47,7 +47,7 @@ input[aria-invalid='true'] {
 }
 
 input:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #122D5A;
   outline-offset: 2px;
 }
 </style>

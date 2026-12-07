@@ -185,7 +185,7 @@ async function ajouter() {
           :href="lienCarte"
           target="_blank"
           rel="noopener noreferrer"
-          class="mt-3 inline-block text-sm font-semibold text-teal-800 underline hover:text-teal-900"
+          class="mt-3 inline-block text-sm font-semibold text-fchu-paisible underline hover:text-fchu-paisible-dark"
         >
           Ouvrir l’adresse dans Google Maps<span class="sr-only"> (nouvel onglet)</span>
         </a>
@@ -218,7 +218,7 @@ async function ajouter() {
     <button
       type="submit"
       :disabled="envoiEnCours"
-      class="mt-4 rounded-lg bg-teal-800 px-5 py-2.5 font-semibold text-white disabled:opacity-50"
+      class="mt-4 w-full sm:w-auto cursor-pointer rounded-lg bg-fchu-paisible px-5 py-2.5 font-semibold text-white transition-colors hover:bg-fchu-paisible-dark disabled:opacity-50"
     >
       {{ envoiEnCours ? 'Ajout en cours…' : 'Ajouter l’hôpital' }}
     </button>
@@ -239,7 +239,7 @@ select[aria-invalid='true'] {
 }
 
 select:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #122D5A;
   outline-offset: 2px;
 }
 </style>

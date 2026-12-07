@@ -1,8 +1,8 @@
 <template>
-  <main class="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
-    <div class="mx-auto max-w-6xl">
+  <main class="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-8 pb-14 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-[1440px]">
       <header class="mb-6 sm:mb-8">
-        <h1 class="text-2xl font-bold text-fchu-paisible">Mes réservations</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-fchu-paisible">Mes réservations</h1>
         <p class="mt-1.5 text-sm text-slate-600">Consultez vos demandes de réservation et leur statut.</p>
       </header>
 

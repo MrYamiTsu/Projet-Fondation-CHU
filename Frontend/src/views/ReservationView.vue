@@ -1,17 +1,18 @@
 <template>
-  <main class="bg-white min-h-screen max-w-7xl mx-auto px-4 md:px-8 py-8">
-    <div class="max-w-6xl mx-auto mb-6">
-      <button
-        type="button"
-        @click="router.push(detailsRoute)"
-        class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors cursor-pointer group"
-      >
-        <i class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
-        <span>Retour aux détails</span>
-      </button>
-    </div>
+  <div class="min-h-[calc(100vh-4rem)] bg-slate-50">
+    <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-14">
+      <div class="mb-6">
+        <button
+          type="button"
+          @click="router.push(detailsRoute)"
+          class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors cursor-pointer group"
+        >
+          <i class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
+          <span>Retour aux détails</span>
+        </button>
+      </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       <aside class="lg:sticky lg:top-24">
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div class="aspect-4/3 bg-gray-50 relative flex items-center justify-center overflow-hidden">
@@ -120,8 +121,8 @@
         </p>
       </form>
     </div>
-
-  </main>
+    </main>
+  </div>
 
   <Teleport to="body">
     <div role="status" aria-live="polite" aria-atomic="true"

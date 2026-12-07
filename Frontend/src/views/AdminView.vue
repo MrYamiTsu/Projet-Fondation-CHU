@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
+  <div class="min-h-[calc(100vh-4rem)] bg-slate-50 text-slate-800 flex flex-col font-sans">
     <!-- Notification Toast -->
     <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="opacity-0 translate-y-2"
       enter-to-class="opacity-100 translate-y-0" leave-active-class="transition duration-150 ease-in"
@@ -19,11 +19,11 @@
     </Transition>
 
     <!-- Contenu Principal -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-14 space-y-6">
       <!-- En-tête de page -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-xl sm:text-2xl font-bold text-fchu-paisible">
+          <h1 class="text-2xl sm:text-3xl font-bold text-fchu-paisible">
             Gestion des espaces et des accès
           </h1>
           <p class="text-sm text-slate-500 mt-1">

@@ -1,5 +1,5 @@
 <template>
-    <main class="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+    <main class="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-8 pb-14 sm:px-6 lg:px-8">
         <!-- Message d'alerte si non connecté -->
         <div v-if="!authStore.isAuthenticated"
             class="max-w-xl mx-auto bg-fchu-paisible text-white p-5 sm:p-6 rounded-xl flex items-center gap-4">

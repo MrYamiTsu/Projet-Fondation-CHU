@@ -78,7 +78,7 @@ onUnmounted(store.clearMessages)
 
 <template>
   <div class="min-h-[calc(100vh-4rem)] bg-slate-50">
-    <main class="mx-auto max-w-7xl px-4 py-8 pb-14 sm:px-6 lg:px-8 text-slate-900">
+    <main class="mx-auto max-w-[1440px] px-4 py-8 pb-14 sm:px-6 lg:px-8 text-slate-900">
       <RouterLink
         to="/admin"
         class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors group"

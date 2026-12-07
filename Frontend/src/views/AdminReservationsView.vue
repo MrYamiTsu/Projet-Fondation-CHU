@@ -88,48 +88,14 @@
                   </span>
                 </td>
                 <td class="cell-actions" data-label="Actions">
-                  <div v-if="idAConfirmer === reservation.id" class="validation">
-                    <span class="validation-question">Confirmer cette réservation ?</span>
-                    <button type="button" class="btn" :disabled="busy" @click="fermerValidation">
-                      Retour
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn--confirm btn--solid"
-                      :disabled="busy"
-                      @click="confirmer(reservation.id)"
-                    >
-                      {{
-                        processingReservationId === reservation.id
-                          ? 'Confirmation…'
-                          : 'Oui, confirmer'
-                      }}
-                    </button>
-                  </div>
-
-                  <div v-else-if="idAAnnuler === reservation.id" class="validation">
-                    <span class="validation-question">Annuler cette réservation ?</span>
-                    <button type="button" class="btn" :disabled="busy" @click="fermerValidation">
-                      Retour
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn--cancel btn--solid"
-                      :disabled="busy"
-                      @click="annuler(reservation.id)"
-                    >
-                      {{ processingReservationId === reservation.id ? 'Annulation…' : 'Oui, annuler' }}
-                    </button>
-                  </div>
-
-                  <div v-else-if="peutConfirmer(reservation) || peutAnnuler(reservation)" class="actions">
+                  <div v-if="peutConfirmer(reservation) || peutAnnuler(reservation)" class="actions">
                     <button
                       v-if="peutConfirmer(reservation)"
                       type="button"
                       class="btn btn--confirm"
                       :disabled="busy"
                       :aria-label="`Confirmer la réservation n° ${reservation.id}`"
-                      @click="demanderConfirmation(reservation.id)"
+                      @click="demanderAction(reservation, 'confirm')"
                     >
                       Confirmer
                     </button>
@@ -139,7 +105,7 @@
                       class="btn btn--cancel"
                       :disabled="busy"
                       :aria-label="`Annuler la réservation n° ${reservation.id}`"
-                      @click="demanderAnnulation(reservation.id)"
+                      @click="demanderAction(reservation, 'cancel')"
                     >
                       Annuler
                     </button>
@@ -167,6 +133,17 @@
         <p v-else class="state">La liste n’a pas pu être chargée.</p>
       </section>
     </div>
+
+    <ConfirmReservationActionModal
+      :is-open="actionEnCours !== null"
+      :action="actionEnCours?.type || 'confirm'"
+      :item-name="actionEnCours ? `Réservation n° ${actionEnCours.reservation.id}` : ''"
+      :item-details="actionEnCours ? `${nomUtilisateur(actionEnCours.reservation)} • Emplacement n° ${actionEnCours.reservation.emplacement_id ?? '—'}` : ''"
+      :period-text="actionEnCours ? `Du ${afficherDate(actionEnCours.reservation.date_debut)} au ${afficherDate(actionEnCours.reservation.date_fin)}` : ''"
+      :timeout-seconds="20"
+      :on-confirm="executerAction"
+      @close="fermerValidation"
+    />
   </main>
 </template>
 
@@ -177,6 +154,7 @@ import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useReservationStore } from '../stores/reservations.js'
+import ConfirmReservationActionModal from '../components/ConfirmReservationActionModal.vue'
 
 const reservationStore = useReservationStore()
 const { allReservations, allLoading, allError, processingReservationId } =
@@ -199,8 +177,7 @@ const LIBELLES_STATUT = {
 }
 
 const successMessage = ref('')
-const idAConfirmer = ref(null)
-const idAAnnuler = ref(null) 
+const actionEnCours = ref(null)
 
 const busy = computed(() => allLoading.value || processingReservationId.value !== null)
 
@@ -259,24 +236,16 @@ function peutAnnuler(reservation) {
 }
 
 function enValidation(reservation) {
-  return idAConfirmer.value === reservation.id || idAAnnuler.value === reservation.id
+  return actionEnCours.value?.reservation.id === reservation.id
 }
 
-function demanderConfirmation(id) {
+function demanderAction(reservation, type) {
   successMessage.value = ''
-  idAAnnuler.value = null
-  idAConfirmer.value = id
-}
-
-function demanderAnnulation(id) {
-  successMessage.value = ''
-  idAConfirmer.value = null
-  idAAnnuler.value = id
+  actionEnCours.value = { reservation, type }
 }
 
 function fermerValidation() {
-  idAConfirmer.value = null
-  idAAnnuler.value = null
+  actionEnCours.value = null
 }
 
 function choisirFiltre(valeur) {
@@ -300,24 +269,16 @@ async function charger() {
   }
 }
 
-async function confirmer(id) {
-  try {
-    await reservationStore.confirmReservationAsAdmin(id)
-    successMessage.value = `La réservation n° ${id} a été confirmée.`
-  } catch {
+async function executerAction() {
+  if (!actionEnCours.value) return
+  const { reservation, type } = actionEnCours.value
+  if (type === 'confirm') {
+    await reservationStore.confirmReservationAsAdmin(reservation.id)
+    successMessage.value = `La réservation n° ${reservation.id} a été confirmée.`
+  } else {
+    await reservationStore.cancelReservationAsAdmin(reservation.id)
+    successMessage.value = `La réservation n° ${reservation.id} a été annulée.`
   }
-
-  fermerValidation()
-}
-
-async function annuler(id) {
-  try {
-    await reservationStore.cancelReservationAsAdmin(id)
-    successMessage.value = `La réservation n° ${id} a été annulée.`
-  } catch {
-  }
-
-  fermerValidation()
 }
 
 onMounted(charger)

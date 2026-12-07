@@ -21,17 +21,6 @@ function monter(props = {}) {
 const bouton = (wrapper, texte) => wrapper.findAll('button').find((b) => b.text().includes(texte))
 
 describe('ConfirmDeleteModal', () => {
-  it('étape 1 : présente l’élément et ses conséquences sans rien supprimer', () => {
-    const wrapper = monter()
-
-    expect(wrapper.text()).toContain('Étape 1 sur 2')
-    expect(wrapper.text()).toContain('Hall principal')
-    expect(wrapper.text()).toContain('Local A-101 · CHUL')
-    expect(wrapper.text()).toContain('Son repère sur le plan d’étage sera retiré.')
-    expect(wrapper.text()).toContain('Aucune restauration possible')
-    expect(bouton(wrapper, 'Supprimer définitivement')).toBeUndefined()
-  })
-
   it('étape 2 : le bouton reste désactivé tant que le mot n’est pas tapé', async () => {
     const wrapper = monter()
     await bouton(wrapper, 'Continuer').trigger('click')

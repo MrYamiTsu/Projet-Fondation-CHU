@@ -1,0 +1,53 @@
+<script setup>
+import { computed } from 'vue'
+
+defineOptions({ inheritAttrs: false })
+
+const props = defineProps({
+  id: { type: String, required: true },
+  libelle: { type: String, required: true },
+  aide: { type: String, default: '' },
+  erreur: { type: String, default: '' },
+})
+
+const valeur = defineModel({ type: String, default: '' })
+
+const description = computed(() => {
+  if (props.erreur) return `${props.id}-erreur`
+  return props.aide ? `${props.id}-aide` : undefined
+})
+</script>
+
+<template>
+  <div>
+    <label :for="id" class="mb-1 block text-sm font-medium">{{ libelle }}</label>
+    <p v-if="aide" :id="`${id}-aide`" class="mb-1 text-xs text-slate-500">{{ aide }}</p>
+    <input
+      :id="id"
+      v-model="valeur"
+      type="text"
+      v-bind="$attrs"
+      :aria-invalid="Boolean(erreur)"
+      :aria-describedby="description"
+    >
+    <p v-if="erreur" :id="`${id}-erreur`" class="mt-1 text-sm text-red-700">{{ erreur }}</p>
+  </div>
+</template>
+
+<style scoped>
+input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.4rem;
+}
+
+input[aria-invalid='true'] {
+  border-color: #b91c1c;
+}
+
+input:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+</style>

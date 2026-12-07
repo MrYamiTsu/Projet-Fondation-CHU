@@ -139,6 +139,147 @@ psql -U postgres -d projet_integrateur -f Backend/bd/creation_bd.sql
 psql -U postgres -d projet_integrateur -f Backend/bd/seed.sql
 ```
 
+### Migrations
+
+Les scripts de `Backend/bd/` ne s'exécutent qu'à la création d'une base. Pour une base existante (Neon ou volume Docker déjà créé), appliquer les scripts de `Backend/bd/migrations/` dans l'ordre. Ils sont transactionnels et rejouables sans effet de bord.
+
+Avant la migration `001`, vérifier que la base contient bien les acronymes `CHUL`, `NCH`, `HSFA` et `HSS` (sinon l'hôpital concerné n'est pas renseigné) :
+
+```bash
+# Bash
+psql "$DATABASE_URL" -c "select acronyme from hopital;"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/001_hopital_adresse_coordonnees.sql
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -c "select acronyme from hopital;"
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/001_hopital_adresse_coordonnees.sql
+```
+
+Avec Docker (Bash ou PowerShell), `Backend/bd` étant monté dans le conteneur :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/001_hopital_adresse_coordonnees.sql'
+```
+
+La migration `002` rend l'acronyme d'un hôpital unique sans tenir compte de la casse (`CHUL` et `chul` sont des doublons). Avant de l'appliquer, vérifier qu'aucun doublon n'existe : la requête ne doit renvoyer aucune ligne. S'il en reste, la migration s'arrête sans rien modifier et liste les acronymes à corriger.
+
+```bash
+# Bash
+psql "$DATABASE_URL" -c "select lower(acronyme), count(*) from hopital where acronyme is not null group by 1 having count(*) > 1;"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/002_hopital_acronyme_unique.sql
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -c "select lower(acronyme), count(*) from hopital where acronyme is not null group by 1 having count(*) > 1;"
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/002_hopital_acronyme_unique.sql
+```
+
+Avec Docker :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/002_hopital_acronyme_unique.sql'
+```
+
+La migration `003` découpe l'adresse d'un hôpital en `adresse` (numéro et rue), `ville`, `province` (symbole de Postes Canada à 2 lettres) et `code_postal` (facultatif, format `A1A 1A1`). Les nouvelles colonnes sont facultatives : rien n'est supprimé. Seules les adresses de la forme « numéro et rue, Québec » (une seule virgule) et sans ville sont découpées (`ville` = `Québec`, `province` = `QC`) ; aucun code postal n'est inventé. Elle corrige aussi la position et le code postal de `CHUL`, `NCH`, `HSFA` et `HSS` avec les valeurs d'Adresses Québec, seulement si leurs coordonnées valent encore les valeurs approximatives d'origine et que leur code postal est vide.
+
+**Appliquer `003` avant de déployer le code qui l'utilise.** Sans ces colonnes, la liste des hôpitaux et la carte continuent de fonctionner, mais l'ajout et la modification d'un hôpital échouent (erreur 500). L'inverse est sans risque : l'ancien code ignore les nouvelles colonnes.
+
+Avant de l'appliquer :
+
+1. Créer une sauvegarde ou une branche Neon de la base.
+2. Voir quelles lignes seront découpées (`sera_decoupee` = `t`) ; celles à `f` garderont leur adresse telle quelle et devront être complétées depuis l'administration (ville et province obligatoires à la prochaine modification de l'adresse) :
+
+```bash
+# Bash
+psql "$DATABASE_URL" -c "select id, acronyme, adresse, adresse ~ '^[^,]+, Québec$' as sera_decoupee from hopital order by id;"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/003_hopital_adresse_structuree.sql
+psql "$DATABASE_URL" -c "select id, acronyme, adresse, ville, province, code_postal from hopital order by id;"
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -c "select id, acronyme, adresse, adresse ~ '^[^,]+, Québec$' as sera_decoupee from hopital order by id;"
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/003_hopital_adresse_structuree.sql
+psql $env:DATABASE_URL -c "select id, acronyme, adresse, ville, province, code_postal from hopital order by id;"
+```
+
+Avec Docker :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/003_hopital_adresse_structuree.sql'
+```
+
+Retour arrière (uniquement après avoir redéployé l'ancien code) : la ville est recollée à l'adresse, la province et le code postal sont perdus.
+
+```sql
+begin;
+update hopital set adresse = adresse || ', ' || ville where ville is not null and adresse is not null;
+alter table hopital
+   drop constraint if exists check_hopital_province,
+   drop constraint if exists check_hopital_code_postal,
+   drop column if exists code_postal,
+   drop column if exists province,
+   drop column if exists ville;
+commit;
+```
+
+La migration `004` ajoute la photo facultative d'un hôpital : `image_url` (adresse de l'image sur Cloudinary) et `image_public_id` (identifiant Cloudinary, utilisé pour la remplacer ou la supprimer). Les deux colonnes sont facultatives : les hôpitaux existants restent sans photo et la carte de l'accueil affiche une icône à la place. Aucune nouvelle variable d'environnement : les variables `CLOUDINARY_*` des plans d'étage sont réutilisées.
+
+**Appliquer `004` avant de déployer le code qui l'utilise.** Sans ces colonnes, la liste des hôpitaux, la carte, l'ajout et la modification continuent de fonctionner, mais l'ajout, le remplacement et le retrait d'une photo échouent (erreur 500 ; une photo déjà envoyée à Cloudinary est alors supprimée). L'inverse est sans risque : l'ancien code ignore les nouvelles colonnes.
+
+```bash
+# Bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/004_hopital_image.sql
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/004_hopital_image.sql
+```
+
+Avec Docker :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/004_hopital_image.sql'
+```
+
+Retour arrière (uniquement après avoir redéployé l'ancien code) : les liens vers les photos sont perdus, mais les images restent sur Cloudinary (dossier `hopitaux`) et doivent y être supprimées à la main.
+
+```sql
+begin;
+alter table hopital
+   drop column if exists image_public_id,
+   drop column if exists image_url;
+commit;
+```
+
+La migration `005` ajoute L'Hôtel-Dieu de Québec (`HDQ`, 11 Côte du Palais, Québec, QC, G1R 2J6), seulement si aucun hôpital n'a déjà l'acronyme `HDQ`, quelle que soit la casse. Elle ne modifie aucun hôpital existant et peut être appliquée avant ou après le déploiement.
+
+```bash
+# Bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/005_hopital_hdq.sql
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/005_hopital_hdq.sql
+```
+
+Avec Docker :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/005_hopital_hdq.sql'
+```
+
+Retour arrière, seulement si aucun emplacement n'est rattaché à HDQ :
+
+```sql
+delete from hopital where acronyme = 'HDQ';
+```
+
 ## Scripts npm
 
 Commandes à la racine :

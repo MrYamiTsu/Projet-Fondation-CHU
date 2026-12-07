@@ -15,7 +15,7 @@ const CALCULS = `
   )
 `;
 
-const SELECT_EMPLACEMENT = `
+export const SELECT_EMPLACEMENT = `
   ${CALCULS}
   SELECT emplacement.*, hopital.acronyme, calculs.superficie_ajuste, calculs.poid_relatif
   FROM emplacement

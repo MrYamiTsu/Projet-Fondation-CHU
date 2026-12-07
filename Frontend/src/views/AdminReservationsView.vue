@@ -213,10 +213,19 @@ function libelleStatut(statut) {
   return LIBELLES_STATUT[statut] || statut || '—'
 }
 
+const FORMATEUR_DATE = new Intl.DateTimeFormat('fr-CA', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
 function afficherDate(valeur) {
   if (!valeur) return '—'
-  const [annee, mois, jour] = String(valeur).slice(0, 10).split('-')
-  return `${jour}/${mois}/${annee}`
+  const [annee, mois, jour] = String(valeur).slice(0, 10).split('-').map(Number)
+  if (!annee || !mois || !jour) return '—'
+  const date = new Date(annee, mois - 1, jour)
+  if (Number.isNaN(date.getTime())) return '—'
+  return FORMATEUR_DATE.format(date)
 }
 
 function nomUtilisateur(reservation) {

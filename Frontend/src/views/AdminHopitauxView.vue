@@ -30,7 +30,13 @@ onMounted(() => {
 <template>
   <div class="min-h-[calc(100vh-4rem)] bg-slate-50">
     <main class="mx-auto max-w-7xl px-4 py-8 pb-14 sm:px-6 lg:px-8 text-slate-900">
-    <RouterLink to="/admin" class="text-sm font-medium text-fchu-paisible underline hover:text-fchu-paisible-dark">Retour à l’administration</RouterLink>
+      <RouterLink
+        to="/admin"
+        class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors group"
+      >
+        <i class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
+        <span>Retour à l’administration</span>
+      </RouterLink>
     <h1 class="mt-4 text-2xl sm:text-3xl font-bold text-fchu-paisible">Hôpitaux</h1>
     <p class="mt-2 text-sm text-slate-600">Consultez les hôpitaux, ajoutez-en un et affichez ses emplacements.</p>
 

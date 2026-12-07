@@ -2,7 +2,13 @@
   
   <main class="reservations-page">
     <div class="page-content">
-      <RouterLink :to="{ name: 'admin' }" class="back-link">Retour à l’administration</RouterLink>
+      <RouterLink
+        :to="{ name: 'admin' }"
+        class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors group"
+      >
+        <i class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
+        <span>Retour à l’administration</span>
+      </RouterLink>
 
       <header class="page-header">
         <div>

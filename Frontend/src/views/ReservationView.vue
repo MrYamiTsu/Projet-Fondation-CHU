@@ -1,9 +1,12 @@
 <template>
   <main class="bg-white min-h-screen max-w-7xl mx-auto px-4 md:px-8 py-8">
     <div class="max-w-6xl mx-auto mb-6">
-      <button @click="router.push(detailsRoute)"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 text-xs font-bold transition-all duration-200 cursor-pointer shadow-xs border border-slate-200/80 group">
-        <i class="fa-solid fa-arrow-left text-xs group-hover:-translate-x-1 transition-transform"></i>
+      <button
+        type="button"
+        @click="router.push(detailsRoute)"
+        class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors cursor-pointer group"
+      >
+        <i class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
         <span>Retour aux détails</span>
       </button>
     </div>

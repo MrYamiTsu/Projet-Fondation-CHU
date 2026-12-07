@@ -23,7 +23,7 @@ export default function errorHandler(error, req, res, next) {
     console.error(error);
   }
 
-  let message = status >= 500
+  let message = status >= 500 && !error.expose
     ? 'Une erreur interne est survenue.'
     : error.message || 'Requête invalide.';
 

@@ -36,7 +36,7 @@ export function sendError(res, err) {
     console.error(err);
   }
 
-  const message = status >= 500 ? 'Une erreur interne est survenue.' : err.message;
+  const message = status >= 500 && !err.expose ? 'Une erreur interne est survenue.' : err.message;
   return res.status(status).json({ success: false, message, erreur: message });
 }
 

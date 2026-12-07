@@ -107,11 +107,15 @@
           <!-- Image supérieure -->
           <div class="relative h-28 w-full overflow-hidden bg-slate-100">
             <img
+              v-if="hospital.image"
               :src="hospital.image"
               :alt="hospital.name"
               class="w-full h-full object-cover"
               loading="lazy"
             />
+            <div v-else class="w-full h-full flex items-center justify-center text-[#122D5A]/40" aria-hidden="true">
+              <i :class="[hospital.icon, 'text-3xl']"></i>
+            </div>
             <div class="absolute top-2 left-2 flex items-center gap-1.5">
               <span class="px-2 py-0.5 rounded-md bg-[#122D5A] text-white text-[11px] font-bold shadow-xs">
                 {{ hospital.displayCode || hospital.code }}
@@ -159,6 +163,8 @@ import 'leaflet/dist/leaflet.css'
 import FloorPlanView from './FloorPlanView.vue'
 import { usePlotsStore } from '../stores/plots.js'
 import { useEtagesStore } from '../stores/etages.js'
+import { estPlacable } from '../utils/hopitauxCarte.js'
+import { echapperHtml } from '../utils/echapperHtml.js'
 
 const props = defineProps({
   hospitals: { type: Array, required: true },
@@ -178,53 +184,11 @@ let map = null
 let markers = {}
 let resizeObserver = null
 
-// Coordonnées géographiques exactes vérifiées à Québec
-const HOSPITAL_GEO = {
-  CHUL: {
-    lat: 46.7690455,
-    lng: -71.2823684,
-    name: "CHUL (Centre hospitalier de l'Université Laval)",
-    address: '2705 Boulevard Laurier, Québec',
-    zoom: 15.5,
-  },
-  HDQ: {
-    lat: 46.81529,
-    lng: -71.21085,
-    name: "L'Hôtel-Dieu de Québec (HDQ)",
-    address: '11 Côte du Palais, Québec',
-    zoom: 15.5,
-  },
-  NCH: {
-    lat: 46.83873,
-    lng: -71.22799,
-    name: "Hôpital de l'Enfant-Jésus / NCH (HEJ_NCH)",
-    address: '1401 18e Rue, Québec',
-    zoom: 15.5,
-  },
-  HSFA: {
-    lat: 46.82774,
-    lng: -71.23651,
-    name: "Hôpital Saint-François d'Assise (HSFA)",
-    address: "10 Rue de l'Espinay, Québec",
-    zoom: 15.5,
-  },
-  HSS: {
-    lat: 46.7998,
-    lng: -71.2465,
-    name: 'Hôpital du Saint-Sacrement (HSS)',
-    address: '1050 Chemin Sainte-Foy, Québec',
-    zoom: 15.5,
-  },
-}
-
 const QUEBEC_CENTER = [46.8035, -71.253]
 const QUEBEC_DEFAULT_ZOOM = 11.5
 
 function getHospitalsBounds() {
-  const coords = props.hospitals
-    .map((h) => HOSPITAL_GEO[h.code])
-    .filter(Boolean)
-    .map((geo) => [geo.lat, geo.lng])
+  const coords = props.hospitals.filter(estPlacable).map((h) => [h.lat, h.lng])
   return coords.length > 0 ? L.latLngBounds(coords) : null
 }
 
@@ -247,6 +211,10 @@ const activeHospitalInfo = computed(() => {
   if (!props.activeHospital) return null
   return props.hospitals.find((h) => h.code === props.activeHospital) || { name: props.activeHospital }
 })
+
+function trouverHopital(code) {
+  return props.hospitals.find((h) => h.code === code)
+}
 
 function getPlotsCount(code) {
   if (!plotsStore.plots || !Array.isArray(plotsStore.plots)) return 0
@@ -273,7 +241,7 @@ function buildMarkerHtml(code, isActive) {
         white-space: nowrap;
       ">
         <i class="fa-solid fa-hospital" style="font-size: 10px; color: ${isActive ? '#31F5FF' : '#cbd5e1'};"></i>
-        <span>${code}</span>
+        <span>${echapperHtml(code)}</span>
       </div>
       <div style="
         width: 0; height: 0;
@@ -321,36 +289,7 @@ function initMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributeurs',
   }).addTo(map)
 
-  props.hospitals.forEach((hospital) => {
-    const geo = HOSPITAL_GEO[hospital.code]
-    if (!geo) return
-
-    const icon = L.divIcon({
-      className: 'custom-hospital-marker',
-      html: buildMarkerHtml(hospital.displayCode || hospital.code, props.activeHospital === hospital.code),
-      iconSize: [0, 0],
-      iconAnchor: [0, 0],
-      popupAnchor: [0, -32],
-    })
-
-    const marker = L.marker([geo.lat, geo.lng], { icon }).addTo(map)
-    const count = getPlotsCount(hospital.code)
-
-    const popupHtml = `
-      <div style="padding: 2px; font-family: inherit; font-size: 12px;">
-        <strong style="color: #122D5A; font-size: 13px;">${hospital.shortName || hospital.name}</strong>
-        <p style="color: #64748b; margin: 2px 0 6px 0; font-size: 11px;">${geo.address}</p>
-        <span style="font-weight: bold; color: #059669;">${count} espaces disponibles</span>
-      </div>
-    `
-    marker.bindPopup(popupHtml)
-
-    marker.on('click', () => {
-      selectHospital(hospital.code)
-    })
-
-    markers[hospital.code] = marker
-  })
+  placerMarqueurs()
 
   if (window.ResizeObserver && mapContainer.value) {
     resizeObserver = new ResizeObserver(() => {
@@ -362,12 +301,46 @@ function initMap() {
   nextTick(() => {
     setTimeout(() => {
       map?.invalidateSize()
-      if (props.activeHospital && HOSPITAL_GEO[props.activeHospital]) {
+      if (props.activeHospital) {
         flyToHospital(props.activeHospital)
       } else {
         fitAllHospitals(false)
       }
     }, 200)
+  })
+}
+
+function placerMarqueurs() {
+  Object.values(markers).forEach((marker) => marker.remove())
+  markers = {}
+  if (!map) return
+
+  props.hospitals.filter(estPlacable).forEach((hospital) => {
+    const icon = L.divIcon({
+      className: 'custom-hospital-marker',
+      html: buildMarkerHtml(hospital.displayCode || hospital.code, props.activeHospital === hospital.code),
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+      popupAnchor: [0, -32],
+    })
+
+    const marker = L.marker([hospital.lat, hospital.lng], { icon }).addTo(map)
+    const count = getPlotsCount(hospital.code)
+
+    const popupHtml = `
+      <div style="padding: 2px; font-family: inherit; font-size: 12px;">
+        <strong style="color: #122D5A; font-size: 13px;">${echapperHtml(hospital.shortName || hospital.name)}</strong>
+        <p style="color: #64748b; margin: 2px 0 6px 0; font-size: 11px;">${echapperHtml(hospital.address)}</p>
+        <span style="font-weight: bold; color: #059669;">${count} espaces disponibles</span>
+      </div>
+    `
+    marker.bindPopup(popupHtml)
+
+    marker.on('click', () => {
+      selectHospital(hospital.code)
+    })
+
+    markers[hospital.code] = marker
   })
 }
 
@@ -391,9 +364,9 @@ function destroyMap() {
 
 function flyToHospital(code) {
   if (!map) return
-  const geo = HOSPITAL_GEO[code]
-  if (geo) {
-    map.flyTo([geo.lat, geo.lng], geo.zoom || 15.5, { duration: 1.2 })
+  const hospital = trouverHopital(code)
+  if (hospital && estPlacable(hospital)) {
+    map.flyTo([hospital.lat, hospital.lng], hospital.zoom || 15.5, { duration: 1.2 })
   }
 }
 
@@ -430,12 +403,18 @@ watch(
     updateMarkerIcons()
     if (newVal) {
       etagesStore.fetchEtagesByHospital(newVal)
-      if (HOSPITAL_GEO[newVal]) {
-        flyToHospital(newVal)
-      }
+      flyToHospital(newVal)
     } else {
       flyToDefault()
     }
+  }
+)
+
+watch(
+  () => props.hospitals,
+  () => {
+    placerMarqueurs()
+    if (props.activeHospital) flyToHospital(props.activeHospital)
   }
 )
 

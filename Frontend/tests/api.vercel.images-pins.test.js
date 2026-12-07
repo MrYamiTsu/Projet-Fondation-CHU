@@ -7,6 +7,7 @@ vi.mock('../api/_db.js', () => ({ default: { query: (...args) => query(...args) 
 
 const { default: etages } = await import('../api/etages.js')
 const { default: pins } = await import('../api/pins.js')
+const { default: hopitaux } = await import('../api/hopitaux.js')
 const { signer } = await import('../api/_cloudinary.js')
 
 const SECRET = 'fondation_chu_secret_jwt_key_2026_super_secure'
@@ -157,6 +158,143 @@ describe('DELETE /api/etages/:id/image', () => {
     expect(globalThis.fetch.mock.calls[0][1].body.get('public_id')).toBe('etages/plan')
   })
 
+})
+
+describe('PUT /api/hopitaux/:id/image', () => {
+  const png = (taille = 3) => new Blob([new Uint8Array(taille)], { type: 'image/png' })
+  const envoyer = async (options) => {
+    const res = reponse()
+    await hopitaux(await requeteMultipart({ route: '3/image', token: tokenAdmin, fichier: png(), ...options }), res)
+    return res
+  }
+  const uploadReussi = (publicId = 'hopitaux/nouvelle') =>
+    new Response(JSON.stringify({ secure_url: 'https://img/nouvelle.png', public_id: publicId }))
+
+  it('envoie la photo dans le dossier hopitaux, l’enregistre et supprime l’ancienne', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_public_id: 'hopitaux/ancienne' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_url: 'https://img/nouvelle.png' }] })
+    globalThis.fetch
+      .mockResolvedValueOnce(uploadReussi())
+      .mockResolvedValueOnce(new Response(JSON.stringify({ result: 'ok' })))
+
+    const res = await envoyer()
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data.hopital).toEqual({ id: 3, image_url: 'https://img/nouvelle.png' })
+    expect(query.mock.calls[1][1]).toEqual(['https://img/nouvelle.png', 'hopitaux/nouvelle', 3])
+    expect(globalThis.fetch.mock.calls[0][1].body.get('folder')).toBe('hopitaux')
+    expect(globalThis.fetch.mock.calls[1][1].body.get('public_id')).toBe('hopitaux/ancienne')
+  })
+
+  it('lit le fichier sans toucher à req.body, dont le getter Vercel consommerait le flux', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_public_id: null }] })
+      .mockResolvedValueOnce({ rows: [{ id: 3 }] })
+    globalThis.fetch.mockResolvedValueOnce(uploadReussi())
+    const req = await requeteMultipart({ route: '3/image', token: tokenAdmin, fichier: png() })
+    Object.defineProperty(req, 'body', { get() { throw new Error('flux déjà consommé') } })
+    const res = reponse()
+
+    await hopitaux(req, res)
+
+    expect(res.statusCode).toBe(200)
+    expect(globalThis.fetch).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['sans jeton', undefined, 401],
+    ['par un utilisateur non admin', tokenUser, 403],
+  ])('refuse un envoi %s', async (_cas, token, status) => {
+    const res = await envoyer({ token })
+
+    expect(res.statusCode).toBe(status)
+    expect(query).not.toHaveBeenCalled()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['sans fichier', { fichier: undefined }, 'Veuillez fournir une image'],
+    ['d’un type non accepté', { fichier: new Blob(['x'], { type: 'image/gif' }) }, "L'image doit être au format JPEG, PNG ou WebP"],
+    ['de plus de 4 Mo', { fichier: png(4 * 1024 * 1024 + 1) }, "L'image ne doit pas dépasser 4 Mo"],
+    ['avec un id invalide', { route: 'abc/image' }, "Identifiant d'hôpital invalide"],
+  ])('répond 400 à un envoi %s, sans rien écrire', async (_cas, options, message) => {
+    const res = await envoyer(options)
+
+    expect(res.statusCode).toBe(400)
+    expect(res.body.message).toBe(message)
+    expect(query).not.toHaveBeenCalled()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it('répond 404 pour un hôpital inexistant, sans envoyer l’image', async () => {
+    query.mockResolvedValueOnce({ rows: [] })
+
+    const res = await envoyer()
+
+    expect(res.statusCode).toBe(404)
+    expect(res.body.message).toBe('Hôpital introuvable')
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it('supprime la photo envoyée si l’enregistrement en base échoue', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_public_id: 'hopitaux/ancienne' }] })
+      .mockRejectedValueOnce(new Error('BD indisponible'))
+    globalThis.fetch
+      .mockResolvedValueOnce(uploadReussi('hopitaux/orpheline'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ result: 'ok' })))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const res = await envoyer()
+
+    expect(res.statusCode).toBe(500)
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2)
+    expect(globalThis.fetch.mock.calls[1][1].body.get('public_id')).toBe('hopitaux/orpheline')
+  })
+})
+
+describe('DELETE /api/hopitaux/:id/image', () => {
+  const retirer = async (token = tokenAdmin) => {
+    const res = reponse()
+    await hopitaux(requeteJson({ method: 'DELETE', route: '3/image', token }), res)
+    return res
+  }
+
+  it('vide les colonnes image puis supprime la photo Cloudinary', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_public_id: 'hopitaux/photo' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_url: null }] })
+    globalThis.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ result: 'ok' })))
+
+    const res = await retirer()
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data.hopital).toEqual({ id: 3, image_url: null })
+    expect(query.mock.calls[1][1]).toEqual([null, null, 3])
+    expect(globalThis.fetch.mock.calls[0][1].body.get('public_id')).toBe('hopitaux/photo')
+  })
+
+  it('répond 403 à un utilisateur non admin', async () => {
+    const res = await retirer(tokenUser)
+
+    expect(res.statusCode).toBe(403)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['un hôpital inexistant', [], 'Hôpital introuvable'],
+    ['un hôpital sans photo', [{ id: 3, image_public_id: null }], "Cet hôpital n'a pas d'image"],
+  ])('répond 404 pour %s, sans appeler Cloudinary', async (_cas, rows, message) => {
+    query.mockResolvedValueOnce({ rows })
+
+    const res = await retirer()
+
+    expect(res.statusCode).toBe(404)
+    expect(res.body.message).toBe(message)
+    expect(query).toHaveBeenCalledOnce()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
 })
 
 describe('api/pins', () => {

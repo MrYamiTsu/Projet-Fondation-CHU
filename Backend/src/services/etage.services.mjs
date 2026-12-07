@@ -1,9 +1,8 @@
 import * as EtageRepository from "../repository/etage.repository.mjs";
 import * as PinRepository from "../repository/pin.repository.mjs";
-import { uploadImage, deleteImage } from "../utils/cloudinary.mjs";
+import { uploadImage, deleteImage, verifierImage } from "../utils/cloudinary.mjs";
 
-const TYPES_IMAGE = ["image/jpeg", "image/png", "image/webp"];
-const TAILLE_MAX_IMAGE = 5 * 1024 * 1024; // 5 Mo
+const TAILLE_MAX_IMAGE_MO = 5;
 
 export async function getEtageById(id) {
   if (
@@ -97,23 +96,7 @@ export async function addImageToEtage(id, fichier) {
     throw erreur;
   }
 
-  if (!fichier || !Buffer.isBuffer(fichier.buffer)) {
-    const erreur = new Error("Veuillez fournir une image");
-    erreur.status = 400;
-    throw erreur;
-  }
-
-  if (!TYPES_IMAGE.includes(fichier.mimetype)) {
-    const erreur = new Error("L'image doit être au format JPEG, PNG ou WebP");
-    erreur.status = 400;
-    throw erreur;
-  }
-
-  if (fichier.size > TAILLE_MAX_IMAGE) {
-    const erreur = new Error("L'image ne doit pas dépasser 5 Mo");
-    erreur.status = 400;
-    throw erreur;
-  }
+  verifierImage(fichier, TAILLE_MAX_IMAGE_MO);
 
   const etage = await EtageRepository.getEtageById(Number(id));
   if (!etage) {

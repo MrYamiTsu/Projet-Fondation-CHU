@@ -36,7 +36,7 @@
       <form class="w-full bg-white p-5 sm:p-7 rounded-xl border border-slate-200 space-y-5"
         @submit.prevent="onSubmit">
         <div class="space-y-1">
-          <h2 class="text-xl font-semibold text-gray-900">Aperçu d'un emplacement</h2>
+          <h2 class="text-xl font-semibold text-fchu-paisible">Aperçu d'un emplacement</h2>
           <p class="text-sm text-gray-500">Remplis les informations ci-dessous.</p>
         </div>
 
@@ -45,7 +45,7 @@
             Nom ou phrase à afficher <span class="text-red-500">*</span>
           </label>
           <input type="text" name="nom" id="nom" v-model="form.nom" required placeholder="Ex. : Marie Tremblay"
-            class="block w-full px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg placeholder:text-gray-400 transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500" />
+            class="block w-full px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg placeholder:text-gray-400 transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-fchu-paisible/20 focus:border-fchu-paisible" />
         </div>
 
         <div>
@@ -54,7 +54,7 @@
           </label>
           <div class="relative">
             <select id="type" name="type" v-model="form.type" required
-              class="block w-full appearance-none px-3.5 py-2.5 pr-10 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 invalid:text-gray-400">
+              class="block w-full appearance-none px-3.5 py-2.5 pr-10 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-fchu-paisible/20 focus:border-fchu-paisible invalid:text-gray-400">
               <option value="" disabled selected hidden>-- Choisir --</option>
               <option value="NO" class="text-gray-900">Nomination</option>
               <option value="PC" class="text-gray-900">Partenaire corporatif</option>
@@ -72,7 +72,7 @@
           </label>
           <input id="file_input" name="image" type="file" accept="image/png, image/jpeg, image/webp, image/gif"
             @change="onFileChange"
-            class="block w-full text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg cursor-pointer transition focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 file:mr-4 file:py-2.5 file:px-4 file:border-0 file:border-r file:border-gray-300 file:bg-gray-100 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200 file:cursor-pointer" />
+            class="block w-full text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg cursor-pointer transition focus:outline-none focus:ring-4 focus:ring-fchu-paisible/20 focus:border-fchu-paisible file:mr-4 file:py-2.5 file:px-4 file:border-0 file:border-r file:border-gray-300 file:bg-gray-100 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200 file:cursor-pointer" />
           <p class="mt-1.5 text-xs text-gray-500">PNG, JPG, WEBP ou GIF (max. 5 Mo).</p>
           <p v-if="fileError" class="mt-1.5 text-xs text-red-600">{{ fileError }}</p>
 

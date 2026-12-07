@@ -1,17 +1,17 @@
 <template>
-  <div class="min-h-screen bg-slate-100/90 text-slate-800 flex flex-col font-sans">
+  <div class="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
     <!-- Notification Toast -->
     <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="opacity-0 translate-y-2"
       enter-to-class="opacity-100 translate-y-0" leave-active-class="transition duration-150 ease-in"
       leave-from-class="opacity-100 translate-y-0" leave-to-class="opacity-0 translate-y-2">
       <div v-if="toastMessage"
-        class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-xs font-semibold"
+        class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-lg shadow-lg border text-xs font-semibold"
         :class="toastType === 'success'
-          ? 'bg-emerald-900 text-emerald-100 border-emerald-600/50'
+          ? 'bg-fchu-paisible text-white border-fchu-espoir/30'
           : 'bg-red-900 text-red-100 border-red-600/50'
           ">
         <i :class="toastType === 'success'
-          ? 'fa-solid fa-circle-check text-emerald-300 text-sm'
+          ? 'fa-solid fa-circle-check text-fchu-espoir text-sm'
           : 'fa-solid fa-circle-exclamation text-red-300 text-sm'
           "></i>
         <span>{{ toastMessage }}</span>
@@ -19,123 +19,95 @@
     </Transition>
 
     <!-- Contenu Principal -->
-    <main class="flex-1 max-w-[1700px] w-full mx-auto px-4 lg:px-8 py-8 space-y-6">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       <!-- En-tête de page -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-black text-slate-900 tracking-tight">
-            Gestion du parc d'espaces et des accès
+          <h1 class="text-xl sm:text-2xl font-bold text-fchu-paisible">
+            Gestion des espaces et des accès
           </h1>
-          <p class="text-xs text-slate-500 mt-1">
-            Supervisez les opportunités de toponymie des 5 hôpitaux, gérez la disponibilité en temps réel et les accès
-            autorisés.
+          <p class="text-sm text-slate-500 mt-1">
+            Supervisez les emplacements, la disponibilité et les accès utilisateurs.
           </p>
         </div>
 
         <div class="flex items-center gap-2.5">
           <button @click="router.push({ name: 'ajouter-emplacement' })"
-            class="px-4 py-2.5 bg-[#122D5A] hover:bg-[#0B1E3F] text-white font-bold text-xs rounded-xl transition-colors shadow-sm flex items-center gap-2 cursor-pointer">
+            class="px-4 py-2 bg-fchu-paisible hover:bg-fchu-paisible-dark text-white font-semibold text-xs sm:text-sm rounded-lg transition-colors flex items-center gap-2 cursor-pointer">
             <i class="fa-solid fa-plus text-xs text-fchu-espoir"></i>
             <span>Ajouter un emplacement</span>
           </button>
         </div>
       </div>
 
-      <!-- KPI Cards (Indicateurs clés - style épuré institutionnel) -->
+      <!-- Indicateurs clés -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Total -->
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total des espaces</span>
-            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs">
-              <i class="fa-solid fa-layer-group"></i>
-            </div>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-black text-slate-900">{{ plotsStore.totalPlots }}</span>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <span class="text-xs font-medium text-slate-500">Total des espaces</span>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-fchu-paisible">{{ plotsStore.totalPlots }}</span>
             <span class="text-xs text-slate-500">référencés</span>
           </div>
-          <p class="text-[11px] text-slate-400 mt-1">Sur l'ensemble des 5 sites hospitaliers</p>
+          <p class="text-xs text-slate-400 mt-1">Sur l'ensemble des sites hospitaliers</p>
         </div>
 
-        <!-- Disponibles -->
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Disponibles</span>
-            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
-              <i class="fa-solid fa-circle-check"></i>
-            </div>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-black text-emerald-700">{{ plotsStore.availablePlots }}</span>
-            <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <span class="text-xs font-medium text-slate-500">Disponibles</span>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-emerald-700">{{ plotsStore.availablePlots }}</span>
+            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
               {{ plotsStore.totalPlots ? Math.round((plotsStore.availablePlots / plotsStore.totalPlots) * 100) : 0 }}%
               libre
             </span>
           </div>
-          <p class="text-[11px] text-slate-400 mt-1">Prêts pour attribution nominative</p>
+          <p class="text-xs text-slate-400 mt-1">Prêts pour attribution nominative</p>
         </div>
 
-        <!-- Réservés -->
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Attribués / Réservés</span>
-            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs">
-              <i class="fa-solid fa-handshake"></i>
-            </div>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-black text-slate-800">{{ plotsStore.reservedPlots }}</span>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <span class="text-xs font-medium text-slate-500">Attribués / Réservés</span>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-slate-800">{{ plotsStore.reservedPlots }}</span>
             <span class="text-xs text-slate-500">engagements actifs</span>
           </div>
-          <p class="text-[11px] text-slate-400 mt-1">Toponymie durable en cours</p>
+          <p class="text-xs text-slate-400 mt-1">Toponymie durable en cours</p>
         </div>
 
-        <!-- Valeur totale -->
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Potentiel philanthropique</span>
-            <div class="w-8 h-8 rounded-lg bg-fchu-paisible-soft text-fchu-paisible flex items-center justify-center text-xs">
-              <i class="fa-solid fa-chart-line"></i>
-            </div>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-black text-slate-900">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+          <span class="text-xs font-medium text-slate-500">Potentiel philanthropique</span>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-fchu-paisible">
               {{ formatShortPrice(plotsStore.totalValuation) }}
             </span>
             <span class="text-xs font-medium text-slate-500">CAD</span>
           </div>
-          <p class="text-[11px] text-slate-400 mt-1">Valeur totale cumulée du réseau</p>
+          <p class="text-xs text-slate-400 mt-1">Valeur totale cumulée du réseau</p>
         </div>
       </div>
 
-      <!-- Barre d'onglets épurée -->
-      <div class="flex border-b border-slate-200 gap-8">
+      <!-- Barre d'onglets -->
+      <div class="flex border-b border-slate-200 gap-6 overflow-x-auto">
         <button @click="activeTab = 'plots'" :class="[
-          'pb-3 text-xs font-bold transition-all border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
+          'pb-3 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
           activeTab === 'plots'
-            ? 'border-[#122D5A] text-[#122D5A]'
-            : 'border-transparent text-slate-400 hover:text-slate-700',
+            ? 'border-fchu-paisible text-fchu-paisible'
+            : 'border-transparent text-slate-500 hover:text-slate-700',
         ]">
-          <i class="fa-solid fa-list text-xs"></i>
-          <span>Emplacements de valorisation ({{ plotsStore.totalPlots }})</span>
+          <span>Emplacements ({{ plotsStore.totalPlots }})</span>
         </button>
         <button @click="activeTab = 'users'" :class="[
-          'pb-3 text-xs font-bold transition-all border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
+          'pb-3 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
           activeTab === 'users'
-            ? 'border-[#122D5A] text-[#122D5A]'
-            : 'border-transparent text-slate-400 hover:text-slate-700',
+            ? 'border-fchu-paisible text-fchu-paisible'
+            : 'border-transparent text-slate-500 hover:text-slate-700',
         ]">
-          <i class="fa-solid fa-users text-xs"></i>
-          <span>Gestion des utilisateurs ({{ authStore.users.length }})</span>
+          <span>Utilisateurs ({{ authStore.users.length }})</span>
         </button>
         <button @click="activeTab = 'etages'" :class="[
-          'pb-3 text-xs font-bold transition-all border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
+          'pb-3 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
           activeTab === 'etages'
-            ? 'border-[#122D5A] text-[#122D5A]'
-            : 'border-transparent text-slate-400 hover:text-slate-700',
+            ? 'border-fchu-paisible text-fchu-paisible'
+            : 'border-transparent text-slate-500 hover:text-slate-700',
         ]">
-          <i class="fa-solid fa-map-location-dot text-xs"></i>
           <span>Plans d'étages</span>
         </button>
       </div>
@@ -215,7 +187,7 @@
                         class="w-12 h-10 rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0" />
                       <div>
                         <span class="font-bold text-slate-900 block text-sm">{{ plot.name }}</span>
-                        <span class="text-[11px] text-slate-400 font-mono">Ref: #{{ plot.id }}</span>
+                        <span class="text-[11px] text-slate-400">Ref: #{{ plot.id }}</span>
                       </div>
                     </div>
                   </td>
@@ -292,7 +264,7 @@
       <div v-if="activeTab === 'users'" class="space-y-4">
         <div class="relative w-full sm:w-72">
           <input v-model="userSearch" type="text" placeholder="Rechercher par nom ou courriel..."
-            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-600" />
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
         </div>
         <div class="flex items-center justify-between">
           <div>
@@ -335,7 +307,7 @@
                     </div>
                   </div>
                 </td>
-                <td class="py-3.5 px-4 text-slate-600 font-mono text-[11px]">{{ user.email }}</td>
+                <td class="py-3.5 px-4 text-slate-600 text-xs">{{ user.email }}</td>
                 <td class="py-3.5 px-4">
                   <span :class="[
                     'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5',

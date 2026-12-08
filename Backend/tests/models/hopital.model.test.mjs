@@ -58,14 +58,18 @@ describe('hopital.model', () => {
     code_postal: 'G1V 4G2',
     latitude: 46.8,
     longitude: -71.2,
+    icone: 'fa-solid fa-eye',
+    nom_court: 'X',
+    specialite: null,
+    quartier: 'Montcalm',
   };
-  const VALEURS = ['HX', 'Hôpital X', '1 rue A', 'Québec', 'QC', 'G1V 4G2', 46.8, -71.2];
+  const VALEURS = ['HX', 'Hôpital X', '1 rue A', 'Québec', 'QC', 'G1V 4G2', 46.8, -71.2, 'fa-solid fa-eye', 'X', null, 'Montcalm'];
 
   it('insère dans la table hopital avec des paramètres', async () => {
     await createHospital(HOPITAL);
 
     expect(derniereRequete()).toContain(
-      'INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)',
+      'INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, icone, nom_court, specialite, quartier)',
     );
     expect(pool.query.mock.calls[0][1]).toEqual(VALEURS);
   });
@@ -75,7 +79,8 @@ describe('hopital.model', () => {
 
     expect(derniereRequete()).toContain('UPDATE hopital');
     expect(derniereRequete()).toContain('ville = $4, province = $5, code_postal = $6');
-    expect(derniereRequete()).toContain('WHERE id = $9');
+    expect(derniereRequete()).toContain('icone = $9, nom_court = $10, specialite = $11, quartier = $12');
+    expect(derniereRequete()).toContain('WHERE id = $13');
     expect(pool.query.mock.calls[0][1]).toEqual([...VALEURS, 3]);
   });
 });

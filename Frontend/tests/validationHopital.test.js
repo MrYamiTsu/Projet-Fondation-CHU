@@ -85,6 +85,32 @@ describe('validerCoordonnees', () => {
   })
 })
 
+describe('validerHopital — apparence facultative', () => {
+  it('accepte une apparence vide ou absente', () => {
+    expect(validerHopital({ ...VALIDE, icone: '  ', nom_court: '', specialite: '', quartier: '' })).toEqual({})
+  })
+
+  it.each(['fa-solid fa-eye', ' fa-hospital ', 'fa-solid fa-child-reaching'])('accepte l’icône « %s »', (icone) => {
+    expect(validerHopital({ ...VALIDE, icone })).toEqual({})
+  })
+
+  it.each(['eye', 'fa-solid  fa-eye', 'fa-solid" onclick="x', 'Fa-Solid fa-eye'])('refuse l’icône « %s »', (icone) => {
+    expect(Object.keys(validerHopital({ ...VALIDE, icone }))).toEqual(['icone'])
+  })
+
+  it('refuse chaque champ d’apparence trop long', () => {
+    const erreurs = validerHopital({
+      ...VALIDE,
+      icone: `fa-${'a'.repeat(98)}`,
+      nom_court: 'N'.repeat(101),
+      specialite: 'S'.repeat(256),
+      quartier: 'Q'.repeat(101),
+    })
+
+    expect(Object.keys(erreurs)).toEqual(['icone', 'nom_court', 'specialite', 'quartier'])
+  })
+})
+
 describe('validerPhoto', () => {
   const image = (type, taille) => ({ type, size: taille })
   const QUATRE_MO = 4 * 1024 * 1024

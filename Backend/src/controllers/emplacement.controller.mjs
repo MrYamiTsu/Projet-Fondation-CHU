@@ -61,6 +61,26 @@ export async function modifyPlot(req, res, next) {
   }
 }
 
+export async function addImageToPlot(req, res, next) {
+  try {
+    const emplacement = await plotService.addImageToPlot(req.params.id, req.file);
+
+    return envoyerSucces(req, res, 200, "Image de l'emplacement enregistrée avec succès", { emplacement });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
+export async function deleteImageFromPlot(req, res, next) {
+  try {
+    const emplacement = await plotService.deleteImageFromPlot(req.params.id);
+
+    return envoyerSucces(req, res, 200, "Image de l'emplacement supprimée avec succès", { emplacement });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
 export async function deletePlot(req,res,next) {
     try{
         await plotService.deleteAPlot(req.params.id);

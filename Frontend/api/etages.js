@@ -10,6 +10,15 @@ import {
 import { uploadImage, deleteImage, lireImage } from './_cloudinary.js';
 
 const MESSAGE_ID = 'Veuillez fournir un id entier positif valide';
+const MESSAGE_HOPITAL_ID = "Veuillez fournir un id d'hôpital entier positif valide";
+// Limite du type integer de PostgreSQL : au-delà, la requête échoue en 500.
+const ID_HOPITAL_MAX = 2147483647;
+
+const SELECT_ETAGES = `
+  SELECT etage.*, hopital.acronyme, hopital.nom AS hopital_nom
+    FROM etage
+    JOIN hopital ON etage.hopital_id = hopital.id
+`;
 
 const REQUETE_PINS = `
   SELECT p.id, p.hopital_id, p.etage_id, p.emplacement_id, p.x, p.y,
@@ -132,17 +141,26 @@ export default async function handler(req, res) {
       return res.status(200).json(etage);
     }
 
+    const hopitalId = req.query?.hopital_id;
+    if (hopitalId !== undefined) {
+      const idHopital = parseId(hopitalId, MESSAGE_HOPITAL_ID);
+      if (idHopital > ID_HOPITAL_MAX) {
+        throw new HttpError(400, MESSAGE_HOPITAL_ID);
+      }
+      const { rows } = await pool.query(
+        `${SELECT_ETAGES} WHERE etage.hopital_id = $1 ORDER BY etage.niveau ASC`,
+        [idHopital],
+      );
+      return res.status(200).json(await ajouterPins(rows));
+    }
+
     const nom = req.query?.nom;
     if (typeof nom !== 'string' || nom.trim() === '') {
       throw new HttpError(400, "Veuillez fournir un nom d'hôpital valide");
     }
 
     const { rows } = await pool.query(
-      `SELECT etage.*, hopital.acronyme, hopital.nom AS hopital_nom
-         FROM etage
-         JOIN hopital ON etage.hopital_id = hopital.id
-        WHERE hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1
-        ORDER BY etage.niveau ASC`,
+      `${SELECT_ETAGES} WHERE hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1 ORDER BY etage.niveau ASC`,
       [`%${nom.trim()}%`],
     );
     return res.status(200).json(await ajouterPins(rows));

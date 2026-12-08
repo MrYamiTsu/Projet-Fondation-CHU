@@ -78,11 +78,11 @@ async function retirer() {
     <label
       v-if="!apercuVisible"
       :for="id"
-      class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center peer-focus-visible:ring-2 peer-focus-visible:ring-teal-700 peer-focus-visible:ring-offset-2 motion-safe:transition-colors"
-      :class="erreur ? 'border-red-600 bg-red-50/50' : 'border-slate-300 bg-slate-50 hover:border-teal-700 hover:bg-teal-50/60'"
+      class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center peer-focus-visible:ring-2 peer-focus-visible:ring-fchu-paisible peer-focus-visible:ring-offset-2 motion-safe:transition-colors"
+      :class="erreur ? 'border-red-600 bg-red-50/50' : 'border-slate-300 bg-slate-50 hover:border-fchu-paisible hover:bg-fchu-paisible-soft'"
     >
       <span
-        class="flex size-11 items-center justify-center rounded-xl border border-[#002855]/20 bg-[#002855]/10 text-[#002855]"
+        class="flex size-11 items-center justify-center rounded-xl border border-fchu-paisible/20 bg-fchu-paisible-soft text-fchu-paisible"
         aria-hidden="true"
       >
         <i class="fa-solid fa-camera"></i>
@@ -139,7 +139,7 @@ async function retirer() {
 
 <style scoped>
 button:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid var(--color-fchu-paisible);
   outline-offset: 2px;
 }
 </style>

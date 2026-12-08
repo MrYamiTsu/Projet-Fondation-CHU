@@ -10,7 +10,7 @@
       <!-- En-tête -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-[#002855] text-white flex items-center justify-center text-xs font-bold">
+          <div class="w-8 h-8 rounded-lg bg-[#122D5A] text-white flex items-center justify-center text-xs font-bold">
             <i class="fa-solid fa-cloud-arrow-up"></i>
           </div>
           <div>
@@ -86,7 +86,7 @@
             :class="[
               'rounded-xl border-2 border-dashed p-5 text-center cursor-pointer transition-colors',
               isDragging
-                ? 'border-[#002855] bg-blue-50/50'
+                ? 'border-[#122D5A] bg-fchu-paisible-soft/50'
                 : 'border-slate-300 hover:border-slate-400 bg-slate-50/60',
             ]"
             @click="triggerFileInput"
@@ -123,11 +123,11 @@
 
             <!-- Si aucun fichier sélectionné -->
             <div v-else class="space-y-2 py-2">
-              <div class="w-10 h-10 rounded-full bg-blue-50 text-[#002855] flex items-center justify-center mx-auto text-base">
+              <div class="w-10 h-10 rounded-full bg-fchu-paisible-soft text-[#122D5A] flex items-center justify-center mx-auto text-base">
                 <i class="fa-solid fa-arrow-up-from-bracket"></i>
               </div>
               <div class="text-xs">
-                <span class="font-bold text-[#002855]">Cliquez pour sélectionner un fichier</span>
+                <span class="font-bold text-[#122D5A]">Cliquez pour sélectionner un fichier</span>
                 <span class="text-slate-500"> ou glissez-déposez ici</span>
               </div>
               <p class="text-[11px] text-slate-400">
@@ -167,7 +167,7 @@
             type="button"
             @click="uploadImage"
             :disabled="!selectedFile || isSubmitting"
-            class="px-4 py-2 bg-[#002855] hover:bg-[#001e40] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            class="px-4 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <i v-if="isSubmitting" class="fa-solid fa-circle-notch fa-spin"></i>
             <i v-else class="fa-solid fa-cloud-arrow-up"></i>

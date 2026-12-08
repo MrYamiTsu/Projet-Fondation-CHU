@@ -8,8 +8,6 @@ const API_BASE = (rawApi && (!String(rawApi).includes('localhost') || isDev))
   : (isDev ? 'http://localhost:3000' : '')
 const API_URL = `${API_BASE}/api/auth`
 
-// Date d'expiration (ms) lue dans le jeton JWT, ou null si illisible.
-// Le décodage sert seulement à l'affichage : c'est le serveur qui vérifie la signature.
 export function getTokenExpiry(jwt) {
   if (typeof jwt !== 'string') return null
   const payload = jwt.split('.')[1]
@@ -33,6 +31,7 @@ export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref(savedUser ? JSON.parse(savedUser) : null)
   const token = ref(localStorage.getItem('token') || null)
   const isLoading = ref(false)
+  const isLoginOpen = ref(false)
 
   const users = ref(JSON.parse(localStorage.getItem('chu_users') || '[]'))
 
@@ -76,7 +75,7 @@ export const useAuthStore = defineStore('auth', () => {
       setSession(data.data.utilisateur, data.data.token)
       return { success: true, user: currentUser.value }
     } catch (error) {
-      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+      return { success: false, message: 'Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.' }
     } finally {
       isLoading.value = false
     }
@@ -108,10 +107,18 @@ export const useAuthStore = defineStore('auth', () => {
 
       return await login(email, password)
     } catch (error) {
-      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+      return { success: false, message: 'Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.' }
     } finally {
       isLoading.value = false
     }
+  }
+
+  function openLogin() {
+    isLoginOpen.value = true
+  }
+
+  function closeLogin() {
+    isLoginOpen.value = false
   }
 
   function logout() {
@@ -121,7 +128,6 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('chu_current_user')
   }
 
-  // Vrai si une session existait mais que son jeton est expiré (ou absent).
   function hasExpiredSession(now = Date.now()) {
     if (!currentUser.value) return false
     return !token.value || isTokenExpired(token.value, now)
@@ -150,20 +156,68 @@ export const useAuthStore = defineStore('auth', () => {
     return { success: true, user: newUser }
   }
 
+  async function fetchUsers() {
+    if (!token.value) {
+      users.value = []
+      return { success: false, message: 'Token manquant' }
+    }
+
+    isLoading.value = true
+    try {
+      const res = await fetch(`${API_URL}/users`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token.value}`,
+        },
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        return {
+          success: false,
+          message: data.erreur || data.message || 'Impossible de récupérer les utilisateurs',
+        }
+      }
+
+      const rawList = data.data?.users || data.users || []
+      users.value = rawList.map((u) => ({
+        id: u.id,
+        prenom: u.prenom,
+        nom: u.nom,
+        name: u.name || `${u.prenom || ''} ${u.nom || ''}`.trim() || u.email,
+        email: u.email,
+        role: u.role || 'user',
+        admin: u.role === 'admin' || Boolean(u.admin),
+      }))
+
+      localStorage.setItem('chu_users', JSON.stringify(users.value))
+      return { success: true, users: users.value }
+    } catch (error) {
+      return { success: false, message: 'Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.' }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   return {
     currentUser,
     token,
     tokenExpiry,
     users,
     isLoading,
+    isLoginOpen,
     isAuthenticated,
     isAdmin,
     login,
     signup,
     logout,
+    openLogin,
+    closeLogin,
     hasExpiredSession,
     toggleUserAdmin,
     deleteUser,
     addUser,
+    fetchUsers
   }
 })

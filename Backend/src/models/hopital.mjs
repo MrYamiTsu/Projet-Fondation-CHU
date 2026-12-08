@@ -1,4 +1,6 @@
+
 import pool from '../db.mjs';
+import { SELECT_EMPLACEMENT } from './emplacement.mjs';
 
 export async function findHospitalById(id) {
   const request = `
@@ -7,10 +9,11 @@ export async function findHospitalById(id) {
     WHERE id = $1
   `;
 
-const result = await pool.query(request, [id]);
+  const result = await pool.query(request, [id]);
 
-  return result.rows;
+  return result.rows[0];
 }
+
 
 export async function findAllHospitals() {
   const request = `
@@ -22,4 +25,66 @@ export async function findAllHospitals() {
   const result = await pool.query(request);
 
   return result.rows;
+}
+
+
+export async function findHospitalEmplacements(id) {
+  const request = `
+    ${SELECT_EMPLACEMENT}
+    WHERE emplacement.composante_id = $1
+    ORDER BY emplacement.id
+  `;
+
+  const result = await pool.query(request, [id]);
+
+  return result.rows;
+}
+
+
+export async function createHospital({ acronyme, nom, adresse, ville, province, code_postal, latitude, longitude }) {
+  const request = `
+    INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    RETURNING *
+  `;
+
+  const result = await pool.query(request, [acronyme, nom, adresse, ville, province, code_postal, latitude, longitude]);
+
+  return result.rows[0];
+}
+
+
+export async function updateHospital(id, { acronyme, nom, adresse, ville, province, code_postal, latitude, longitude }) {
+  const request = `
+    UPDATE hopital
+    SET acronyme = $1,
+        nom = $2,
+        adresse = $3,
+        ville = $4,
+        province = $5,
+        code_postal = $6,
+        latitude = $7,
+        longitude = $8
+    WHERE id = $9
+    RETURNING *
+  `;
+
+  const result = await pool.query(request, [acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, id]);
+
+  return result.rows[0];
+}
+
+
+export async function updateHospitalImage(id, imageUrl, imagePublicId) {
+  const request = `
+    UPDATE hopital
+    SET image_url = $1,
+        image_public_id = $2
+    WHERE id = $3
+    RETURNING *
+  `;
+
+  const result = await pool.query(request, [imageUrl, imagePublicId, id]);
+
+  return result.rows[0];
 }

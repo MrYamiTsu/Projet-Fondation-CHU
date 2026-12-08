@@ -45,3 +45,12 @@ export async function deleteUser(req, res, next) {
     return next(erreur);
   }
 }
+
+export async function getUsers(req, res, next) {
+  try {
+    const users = await authService.getUsers();
+    return envoyerSucces(req, res, 200, 'Utilisateurs récupérés avec succès', { users });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}

@@ -7,6 +7,27 @@ cloudinary.config({
   secure: true,
 });
 
+const TYPES_IMAGE = ["image/jpeg", "image/png", "image/webp"];
+const OCTETS_PAR_MO = 1024 * 1024;
+
+function erreurImage(message) {
+  const erreur = new Error(message);
+  erreur.status = 400;
+  return erreur;
+}
+
+export function verifierImage(fichier, tailleMaxMo) {
+  if (!fichier || !Buffer.isBuffer(fichier.buffer)) {
+    throw erreurImage("Veuillez fournir une image");
+  }
+  if (!TYPES_IMAGE.includes(fichier.mimetype)) {
+    throw erreurImage("L'image doit être au format JPEG, PNG ou WebP");
+  }
+  if (fichier.size > tailleMaxMo * OCTETS_PAR_MO) {
+    throw erreurImage(`L'image ne doit pas dépasser ${tailleMaxMo} Mo`);
+  }
+}
+
 export function uploadImage(buffer, dossier) {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(

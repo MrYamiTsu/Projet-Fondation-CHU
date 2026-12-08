@@ -1,15 +1,8 @@
 <template>
   <div
-    class="min-h-screen flex flex-col justify-between bg-slate-100 text-slate-800 selection:bg-blue-500 selection:text-white">
+    class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-800 selection:bg-fchu-paisible selection:text-white">
     <div>
-      <Header :current-user="authStore.currentUser" @open-auth="isAuthModalOpen = true" @logout="handleLogout">
-        <template #auth>
-          <Auth :is-open="isAuthModalOpen" :users="authStore.users" @close="isAuthModalOpen = false"
-            @login="handleLoginSuccess" @signup="handleSignUpSuccess" />
-        </template>
-      </Header>
-
-      <div v-if="accessAlert" class="max-w-[1600px] mx-auto px-4 lg:px-8 pt-6">
+      <div v-if="accessAlert" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <div class="p-4 rounded-2xl flex items-center justify-between gap-4 border shadow-lg" :class="accessAlert.type === 'danger'
           ? 'bg-red-950/90 text-red-100 border-red-500/50'
           : 'bg-amber-950/90 text-amber-100 border-amber-500/50'
@@ -27,8 +20,8 @@
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button v-if="!authStore.isAuthenticated" @click="isAuthModalOpen = true"
-              class="px-3 py-1.5 bg-teal-500 text-slate-950 font-black text-xs uppercase tracking-wider rounded-lg cursor-pointer hover:bg-teal-400 transition-colors">
+            <button v-if="!authStore.isAuthenticated" type="button" @click.stop="authStore.openLogin()"
+              class="px-3 py-1.5 bg-fchu-espoir text-fchu-paisible font-semibold text-xs rounded-md cursor-pointer hover:bg-fchu-espoir/90 transition-colors">
               Se connecter
             </button>
             <button @click="accessAlert = null" class="text-xs opacity-75 hover:opacity-100 p-1 cursor-pointer"
@@ -39,9 +32,9 @@
         </div>
       </div>
 
-      <main class="max-w-[1600px] mx-auto px-4 lg:px-8 py-8 space-y-8">
+      <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
         <!-- Section Carte Interactive & Cartes d'Hôpitaux + Valorisation -->
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-stretch">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
           <Map
             class="xl:col-span-8"
             :hospitals="hospitals"
@@ -70,21 +63,43 @@
         </div>
       </main>
     </div>
+
+    <footer class="mt-12 border-t border-white/10 bg-fchu-paisible text-white/80">
+      <div class="mx-auto flex max-w-[1440px] flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
+        <div class="flex items-center gap-3.5">
+          <div class="py-0.5 pr-1 shrink-0">
+            <img
+              :src="logoEspoir"
+              alt="Fondation du CHU de Québec"
+              class="fchu-logo h-9 w-auto"
+            />
+          </div>
+          <div class="border-l border-white/15 pl-3.5">
+            <p class="text-sm font-semibold text-white">Fondation du CHU de Québec</p>
+            <p class="text-xs text-white/65">Gestion des espaces et commandites</p>
+          </div>
+        </div>
+        <p class="text-xs text-white/60">
+          &copy; {{ new Date().getFullYear() }} Fondation du CHU de Québec
+        </p>
+      </div>
+    </footer>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import Header from '../components/Header.vue'
 import Map from '../components/Map.vue'
 import Valuation from '../components/Valuation.vue'
 import PlotList from '../components/PlotList.vue'
 import PlotFilters from '../components/PlotFilter.vue'
-import Auth from '../components/Auth.vue'
+import logoEspoir from '../assets/brand/FCHUQC_logo-Espoir-144.png'
 
-import { hospitals, hospitalPins } from '../data/mockData.js'
+import { hospitalPins } from '../data/mockData.js'
+import { hopitauxPourCarte } from '../utils/hopitauxCarte.js'
 import { useAuthStore } from '../stores/auth.js'
+import { useHopitauxStore } from '../stores/hopitaux.js'
 import { usePlotsStore } from '../stores/plots.js'
 import { useReservationStore } from '../stores/reservations.js'
 
@@ -93,8 +108,10 @@ const route = useRoute()
 const authStore = useAuthStore()
 const plotsStore = usePlotsStore()
 const reservationStore = useReservationStore()
+const hopitauxStore = useHopitauxStore()
 
-const isAuthModalOpen = ref(false)
+const hospitals = computed(() => hopitauxPourCarte(hopitauxStore.hopitaux, Boolean(hopitauxStore.erreur)))
+
 const accessAlert = ref(null)
 
 const defaultFilters = {
@@ -202,6 +219,7 @@ function checkRouteAlerts() {
       title: 'Session expirée',
       message: 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
     }
+    authStore.openLogin()
     isAuthModalOpen.value = true
   } else if (route.query.reason === 'login_required' || route.query.authModal === '1') {
     accessAlert.value = {
@@ -210,7 +228,7 @@ function checkRouteAlerts() {
       message:
         'Veuillez vous connecter avec un compte administrateur pour accéder au panneau de gestion.',
     }
-    isAuthModalOpen.value = true
+    authStore.openLogin()
   }
 }
 
@@ -236,6 +254,7 @@ function scrollToTarget(isInstant = false) {
 onMounted(() => {
   checkRouteAlerts()
   plotsStore.getPlots()
+  hopitauxStore.fetchHopitaux()
   reservationStore.getAllConfirmedReservations()
   scrollToTarget(true)
 })
@@ -346,20 +365,12 @@ function openPlotDetail(plotOrId) {
   }
 }
 
-function handleLoginSuccess(user) {
-  isAuthModalOpen.value = false
-  accessAlert.value = null
-  if (user?.admin && route.query.reason) {
-    router.push('/admin')
-  }
-}
-
-function handleSignUpSuccess() {
-  isAuthModalOpen.value = false
-  accessAlert.value = null
-}
-
-function handleLogout() {
-  authStore.logout()
-}
+watch(
+  () => authStore.currentUser,
+  (user) => {
+    if (!user) return
+    accessAlert.value = null
+    if (user.admin && route.query.reason) router.push('/admin')
+  },
+)
 </script>

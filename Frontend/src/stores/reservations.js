@@ -270,7 +270,7 @@ export const useReservationStore = defineStore('reservations', () => {
     const token = localStorage.getItem('token')
 
     if (!token) {
-      throw new Error('Connecte-toi avec un compte administrateur.')
+      throw new Error('Veuillez vous connecter avec un compte administrateur.')
     }
 
     let response
@@ -283,13 +283,13 @@ export const useReservationStore = defineStore('reservations', () => {
         },
       })
     } catch {
-      throw new Error('Impossible de contacter le serveur backend.')
+      throw new Error('Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.')
     }
 
     const result = await response.json().catch(() => null)
 
     if (response.status === 401) {
-      throw new Error('Ta session a expiré. Reconnecte-toi.')
+      throw new Error('Votre session a expiré. Veuillez vous reconnecter.')
     }
 
     if (response.status === 403) {
@@ -298,12 +298,12 @@ export const useReservationStore = defineStore('reservations', () => {
 
     if (!response.ok) {
       throw new Error(
-        result?.message || result?.erreur || result?.error || `Erreur HTTP ${response.status}`,
+        result?.message || result?.erreur || result?.error || 'Une erreur est survenue lors du chargement. Veuillez réessayer.',
       )
     }
 
     if (!result?.data) {
-      throw new Error('Réponse du serveur invalide.')
+      throw new Error('Les données reçues sont incomplètes. Veuillez réessayer.')
     }
 
     return result.data

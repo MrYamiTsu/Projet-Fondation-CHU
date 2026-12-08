@@ -1,7 +1,21 @@
-// Appels à l'API REST de Cloudinary (signés), sans dépendance npm.
-// Équivalent de Backend/src/utils/cloudinary.mjs pour les fonctions Vercel.
 import { createHash } from 'node:crypto';
-import { HttpError } from './_http.js';
+import { HttpError, readMultipartFile } from './_http.js';
+
+const TYPES_IMAGE = ['image/jpeg', 'image/png', 'image/webp'];
+// Vercel refuse les requêtes de plus de 4,5 Mo : on reste en dessous.
+const TAILLE_MAX_IMAGE = 4 * 1024 * 1024;
+
+export async function lireImage(req) {
+  const fichier = await readMultipartFile(req, 'image', TAILLE_MAX_IMAGE);
+
+  if (!TYPES_IMAGE.includes(fichier.type)) {
+    throw new HttpError(400, "L'image doit être au format JPEG, PNG ou WebP");
+  }
+  if (fichier.size > TAILLE_MAX_IMAGE) {
+    throw new HttpError(400, "L'image ne doit pas dépasser 4 Mo");
+  }
+  return fichier;
+}
 
 function config() {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
@@ -15,7 +29,6 @@ function config() {
   return { cloudName, apiKey, apiSecret };
 }
 
-// Signature Cloudinary : paramètres triés "a=1&b=2" + secret, en SHA-1.
 export function signer(params, apiSecret) {
   const chaine = Object.keys(params)
     .sort()

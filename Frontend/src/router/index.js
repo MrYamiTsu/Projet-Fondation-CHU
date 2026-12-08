@@ -78,6 +78,12 @@ const router = createRouter({
       meta: { requiresAdmin: true },
     },
     {
+      path: '/admin/hopitaux',
+      name: 'admin-hopitaux',
+      component: () => import('../views/AdminHopitauxView.vue'),
+      meta: { requiresAdmin: true },
+    },
+    {
       path: '/profil',
       name: 'profil',
       component: ProfilView,
@@ -95,7 +101,6 @@ router.beforeEach((to) => {
 
   const requiresAuth = requiresAdmin || to.matched.some((route) => route.meta.requiresAuth)
 
-  // Jeton expiré : on ferme la session avant d'entrer sur une page protégée.
   if (authStore.hasExpiredSession()) {
     authStore.logout()
     if (requiresAuth) {

@@ -10,7 +10,7 @@
       <!-- En-tête -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-[#002855] text-white flex items-center justify-center text-xs font-bold">
+          <div class="w-8 h-8 rounded-lg bg-[#122D5A] text-white flex items-center justify-center text-xs font-bold">
             <i class="fa-solid fa-location-dot"></i>
           </div>
           <div>
@@ -85,7 +85,7 @@
               v-model="searchQuery"
               type="text"
               placeholder="Rechercher par numéro, nom, secteur..."
-              class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#002855] transition-colors"
+              class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#122D5A] transition-colors"
             />
           </div>
         </div>
@@ -113,7 +113,7 @@
             :class="[
               'p-3 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between gap-3',
               selectedPlotId === plot.id
-                ? 'border-[#002855] bg-blue-50/60 ring-2 ring-[#002855]/30'
+                ? 'border-[#122D5A] bg-fchu-paisible-soft/70 ring-2 ring-[#122D5A]/30'
                 : 'border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50',
             ]"
           >
@@ -148,7 +148,7 @@
             </div>
 
             <div class="text-right shrink-0">
-              <span v-if="plot.price" class="font-bold text-[#002855] text-xs">
+              <span v-if="plot.price" class="font-bold text-[#122D5A] text-xs">
                 {{ plot.formattedPrice || `${plot.price} $` }}
               </span>
               <div v-if="selectedPlotId === plot.id" class="text-emerald-600 text-[11px] font-bold flex items-center gap-1 justify-end">
@@ -183,7 +183,7 @@
           type="button"
           @click="submitPin"
           :disabled="!selectedPlotId || isSubmitting"
-          class="px-4 py-2 bg-[#002855] hover:bg-[#001e40] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+          class="px-4 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <i v-if="isSubmitting" class="fa-solid fa-circle-notch fa-spin"></i>
           <i v-else class="fa-solid fa-location-dot"></i>

@@ -1,9 +1,3 @@
-// GET    /api/etages?nom=<hôpital>
-// GET    /api/etages/:id
-// PUT    /api/etages/:id/image   (multipart, champ "image", admin)
-// DELETE /api/etages/:id/image   (admin)
-// vercel.json réécrit /api/etages/<chemin> vers /api/etages?route=<chemin>.
-// Reprend Backend/src/models/etage.mjs et Backend/src/services/etage.services.mjs.
 import pool from './_db.js';
 import {
   HttpError,
@@ -12,13 +6,9 @@ import {
   parseId,
   routeSegments,
   requireAdmin,
-  readMultipartFile,
 } from './_http.js';
-import { uploadImage, deleteImage } from './_cloudinary.js';
+import { uploadImage, deleteImage, lireImage } from './_cloudinary.js';
 
-const TYPES_IMAGE = ['image/jpeg', 'image/png', 'image/webp'];
-// Vercel refuse les requêtes de plus de 4,5 Mo : on reste en dessous.
-export const TAILLE_MAX_IMAGE = 4 * 1024 * 1024;
 const MESSAGE_ID = 'Veuillez fournir un id entier positif valide';
 
 const REQUETE_PINS = `
@@ -56,14 +46,7 @@ async function etageParId(id) {
 async function envoyerImage(req, res, idBrut) {
   requireAdmin(req);
   const id = parseId(idBrut, MESSAGE_ID);
-  const fichier = await readMultipartFile(req, 'image', TAILLE_MAX_IMAGE);
-
-  if (!TYPES_IMAGE.includes(fichier.type)) {
-    throw new HttpError(400, "L'image doit être au format JPEG, PNG ou WebP");
-  }
-  if (fichier.size > TAILLE_MAX_IMAGE) {
-    throw new HttpError(400, "L'image ne doit pas dépasser 4 Mo");
-  }
+  const fichier = await lireImage(req);
 
   const etage = await etageParId(id);
   const upload = await uploadImage(fichier, 'etages');
@@ -76,12 +59,10 @@ async function envoyerImage(req, res, idBrut) {
     );
     maj = rows[0];
   } catch (err) {
-    // la BD a échoué : on retire la nouvelle image pour ne pas laisser d'orphelin
     await deleteImage(upload.public_id).catch(() => {});
     throw err;
   }
 
-  // l'ancienne image n'est plus utilisée : on la supprime
   if (etage.image_public_id) {
     await deleteImage(etage.image_public_id).catch((err) =>
       console.error("Suppression de l'ancienne image impossible :", err),

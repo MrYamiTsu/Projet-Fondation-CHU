@@ -1,31 +1,24 @@
 <template>
-  <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 flex flex-col gap-6">
+  <section class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 flex flex-col gap-5">
     <!-- En-tête de la carte -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-[#002855]/10 border border-[#002855]/20 flex items-center justify-center text-[#002855]">
-            <i class="fa-solid fa-map-location-dot text-sm"></i>
-          </div>
-          <div>
-            <h3 class="text-lg font-bold text-slate-900 tracking-tight">
-              Carte des sites & Plans d'étages
-            </h3>
-            <p class="text-xs text-slate-500">
-              Réseau hospitalier du CHU de Québec &bull; Université Laval
-            </p>
-          </div>
-        </div>
+        <h3 class="text-base sm:text-lg font-semibold text-fchu-paisible">
+          Carte des sites &amp; Plans d'étages
+        </h3>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+          Réseau hospitalier du CHU de Québec &bull; Université Laval
+        </p>
       </div>
 
       <!-- Contrôles d'état / Zoom -->
       <div class="flex items-center gap-2 flex-wrap">
         <template v-if="activeHospital">
-          <div class="flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-900 px-3 py-1.5 rounded-xl text-xs font-semibold">
+          <div class="flex items-center gap-2 bg-fchu-paisible-soft border border-fchu-paisible/20 text-fchu-paisible px-3 py-1.5 rounded-lg text-xs font-medium">
             <span>Site ciblé : <strong>{{ activeHospital }}</strong></span>
             <button
               @click="resetSelection"
-              class="ml-1 text-blue-700 hover:text-blue-950 hover:bg-blue-100 p-0.5 rounded cursor-pointer"
+              class="ml-1 text-fchu-paisible hover:text-fchu-paisible-dark p-0.5 rounded cursor-pointer"
               title="Désélectionner"
             >
               ✕
@@ -33,74 +26,55 @@
           </div>
           <button
             @click="resetSelection"
-            class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+            class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs rounded-lg border border-slate-300 transition-colors cursor-pointer"
             title="Revenir à la vue générale de Québec"
           >
-            <i class="fa-solid fa-earth-americas text-[#002855] text-xs"></i>
-            <span>Vue globale de Québec</span>
+            Vue globale de Québec
           </button>
         </template>
         <template v-else>
-          <span class="text-xs font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-            <i class="fa-solid fa-location-dot text-[#002855] text-xs"></i>
-            <span>{{ hospitals.length }} sites à Québec</span>
+          <span class="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
+            {{ hospitals.length }} sites à Québec
           </span>
         </template>
       </div>
     </div>
 
     <!-- 1. Carte géographique Leaflet permanente (Québec) -->
-    <div class="relative rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100">
+    <div class="relative rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
       <div
         ref="mapContainer"
-        class="w-full h-[380px] z-0"
+        class="w-full h-[260px] sm:h-[340px] lg:h-[380px] z-0"
       ></div>
 
       <!-- Bouton reset flottant si zoomé -->
       <button
         v-if="activeHospital"
         @click="resetSelection"
-        class="absolute top-3 right-3 z-[400] bg-white hover:bg-slate-50 text-slate-800 px-3 py-1.5 rounded-lg border border-slate-300 shadow-sm text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+        class="absolute top-3 right-3 z-[400] bg-white hover:bg-slate-50 text-slate-800 px-3 py-1.5 rounded-md border border-slate-300 shadow-sm text-xs font-medium flex items-center gap-1.5 cursor-pointer"
         title="Dézoomer"
       >
-        <i class="fa-solid fa-magnifying-glass-minus text-[#002855]"></i>
+        <i class="fa-solid fa-magnifying-glass-minus text-[#122D5A]"></i>
         <span>Vue globale</span>
       </button>
     </div>
 
-    <!-- 2. Panneau du plan d'étage (affiché sous la carte quand un hôpital est sélectionné) -->
-    <div v-if="activeHospital">
-      <FloorPlanView
-        :hospital-code="activeHospital"
-        :hospital-info="activeHospitalInfo"
-        :etages="etagesStore.etages"
-        :current-etage="etagesStore.currentEtage"
-        :selected-pin="etagesStore.selectedPin"
-        :date-range="dateRange"
-        @update:date-range="$emit('update:date-range', $event)"
-        @select-etage="etagesStore.selectEtage"
-        @select-pin="etagesStore.selectPin"
-        @view-plot="handlePlotSelect"
-        @close="resetSelection"
-      />
-    </div>
-
-    <!-- 3. Grille des cartes des 4 hôpitaux -->
+    <!-- 2. Grille des cartes des établissements hospitaliers -->
     <div class="space-y-3">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <span class="text-xs font-medium text-slate-600">
           Sélectionner un établissement hospitalier
         </span>
         <button
           v-if="activeHospital"
           @click="resetSelection"
-          class="text-xs font-bold text-[#002855] hover:underline cursor-pointer"
+          class="text-xs font-medium text-[#122D5A] hover:underline cursor-pointer"
         >
           Voir tous les sites
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <button
           v-for="hospital in hospitals"
           :key="hospital.code"
@@ -109,21 +83,25 @@
           :class="[
             'text-left rounded-xl border transition-all cursor-pointer overflow-hidden flex flex-col justify-between bg-white',
             activeHospital === hospital.code
-              ? 'border-[#002855] ring-2 ring-[#002855]/20 shadow-sm'
+              ? 'border-[#122D5A] ring-2 ring-[#122D5A]/20 shadow-sm'
               : 'border-slate-200 hover:border-slate-300 hover:shadow-xs',
           ]"
         >
           <!-- Image supérieure -->
           <div class="relative h-28 w-full overflow-hidden bg-slate-100">
             <img
+              v-if="hospital.image"
               :src="hospital.image"
               :alt="hospital.name"
               class="w-full h-full object-cover"
               loading="lazy"
             />
+            <div v-else class="w-full h-full flex items-center justify-center text-[#122D5A]/40" aria-hidden="true">
+              <i :class="[hospital.icon, 'text-3xl']"></i>
+            </div>
             <div class="absolute top-2 left-2 flex items-center gap-1.5">
-              <span class="px-2 py-0.5 rounded-md bg-[#002855] text-white text-[11px] font-bold shadow-xs">
-                {{ hospital.code }}
+              <span class="px-2 py-0.5 rounded-md bg-[#122D5A] text-white text-[11px] font-bold shadow-xs">
+                {{ hospital.displayCode || hospital.code }}
               </span>
             </div>
             <div
@@ -150,13 +128,30 @@
               <span class="text-slate-500 font-medium">
                 {{ hospital.city }}
               </span>
-              <span class="font-bold text-[#002855]">
+              <span class="font-bold text-[#122D5A]">
                 {{ getPlotsCount(hospital.code) }} espaces
               </span>
             </div>
           </div>
         </button>
       </div>
+    </div>
+
+    <!-- 3. Panneau du plan d'étage (affiché sous les cartes quand un hôpital est sélectionné) -->
+    <div v-if="activeHospital">
+      <FloorPlanView
+        :hospital-code="activeHospital"
+        :hospital-info="activeHospitalInfo"
+        :etages="etagesStore.etages"
+        :current-etage="etagesStore.currentEtage"
+        :selected-pin="etagesStore.selectedPin"
+        :date-range="dateRange"
+        @update:date-range="$emit('update:date-range', $event)"
+        @select-etage="etagesStore.selectEtage"
+        @select-pin="etagesStore.selectPin"
+        @view-plot="handlePlotSelect"
+        @close="resetSelection"
+      />
     </div>
   </section>
 </template>
@@ -168,6 +163,8 @@ import 'leaflet/dist/leaflet.css'
 import FloorPlanView from './FloorPlanView.vue'
 import { usePlotsStore } from '../stores/plots.js'
 import { useEtagesStore } from '../stores/etages.js'
+import { estPlacable } from '../utils/hopitauxCarte.js'
+import { echapperHtml } from '../utils/echapperHtml.js'
 
 const props = defineProps({
   hospitals: { type: Array, required: true },
@@ -187,45 +184,37 @@ let map = null
 let markers = {}
 let resizeObserver = null
 
-// Coordonnées géographiques réelles à Québec
-const HOSPITAL_GEO = {
-  CHUL: {
-    lat: 46.7725,
-    lng: -71.2785,
-    name: "CHUL (Centre hospitalier de l'Université Laval)",
-    address: '2705 Boulevard Laurier, Québec',
-    zoom: 15.5,
-  },
-  NCH: {
-    lat: 46.837,
-    lng: -71.229,
-    name: 'Nouveau complexe hospitalier (NCH)',
-    address: '1825 Boulevard Henri-Bourassa, Québec',
-    zoom: 15.5,
-  },
-  HSFA: {
-    lat: 46.8322,
-    lng: -71.2372,
-    name: "Hôpital Saint-François d'Assise (HSFA)",
-    address: "10 Rue de l'Espinay, Québec",
-    zoom: 15.5,
-  },
-  HSS: {
-    lat: 46.7972,
-    lng: -71.2547,
-    name: 'Hôpital du Saint-Sacrement (HSS)',
-    address: '1050 Chemin Sainte-Foy, Québec',
-    zoom: 15.5,
-  },
+const QUEBEC_CENTER = [46.8035, -71.253]
+const QUEBEC_DEFAULT_ZOOM = 11.5
+
+function getHospitalsBounds() {
+  const coords = props.hospitals.filter(estPlacable).map((h) => [h.lat, h.lng])
+  return coords.length > 0 ? L.latLngBounds(coords) : null
 }
 
-const QUEBEC_CENTER = [46.818, -71.25]
-const QUEBEC_DEFAULT_ZOOM = 12
+function fitAllHospitals(animate = false) {
+  if (!map) return
+  const bounds = getHospitalsBounds()
+  if (!bounds) return
+  try {
+    if (animate && typeof map.flyToBounds === 'function') {
+      map.flyToBounds(bounds, { paddingTopLeft: [50, 55], paddingBottomRight: [50, 35], maxZoom: 12, duration: 1.0 })
+    } else {
+      map.fitBounds(bounds, { paddingTopLeft: [50, 55], paddingBottomRight: [50, 35], maxZoom: 12, animate: false })
+    }
+  } catch {
+    map.setView(QUEBEC_CENTER, QUEBEC_DEFAULT_ZOOM)
+  }
+}
 
 const activeHospitalInfo = computed(() => {
   if (!props.activeHospital) return null
   return props.hospitals.find((h) => h.code === props.activeHospital) || { name: props.activeHospital }
 })
+
+function trouverHopital(code) {
+  return props.hospitals.find((h) => h.code === code)
+}
 
 function getPlotsCount(code) {
   if (!plotsStore.plots || !Array.isArray(plotsStore.plots)) return 0
@@ -233,8 +222,8 @@ function getPlotsCount(code) {
 }
 
 function buildMarkerHtml(code, isActive) {
-  const bg = isActive ? '#002855' : '#1e293b'
-  const border = isActive ? '#38bdf8' : '#ffffff'
+  const bg = '#122D5A'
+  const border = isActive ? '#31F5FF' : '#ffffff'
 
   return `
     <div style="display:flex; flex-direction:column; align-items:center; transform: translate(-50%, -100%); cursor:pointer;">
@@ -251,8 +240,8 @@ function buildMarkerHtml(code, isActive) {
         box-shadow: 0 2px 6px rgba(0,0,0,0.25);
         white-space: nowrap;
       ">
-        <i class="fa-solid fa-hospital" style="font-size: 10px; color: ${isActive ? '#7dd3fc' : '#94a3b8'};"></i>
-        <span>${code}</span>
+        <i class="fa-solid fa-hospital" style="font-size: 10px; color: ${isActive ? '#31F5FF' : '#cbd5e1'};"></i>
+        <span>${echapperHtml(code)}</span>
       </div>
       <div style="
         width: 0; height: 0;
@@ -265,12 +254,17 @@ function buildMarkerHtml(code, isActive) {
   `
 }
 
+function getHospitalLabel(code) {
+  const h = props.hospitals.find((item) => item.code === code)
+  return h?.displayCode || code
+}
+
 function updateMarkerIcons() {
   for (const code of Object.keys(markers)) {
     const isActive = props.activeHospital === code
     const icon = L.divIcon({
       className: 'custom-hospital-marker',
-      html: buildMarkerHtml(code, isActive),
+      html: buildMarkerHtml(getHospitalLabel(code), isActive),
       iconSize: [0, 0],
       iconAnchor: [0, 0],
       popupAnchor: [0, -32],
@@ -295,36 +289,7 @@ function initMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributeurs',
   }).addTo(map)
 
-  props.hospitals.forEach((hospital) => {
-    const geo = HOSPITAL_GEO[hospital.code]
-    if (!geo) return
-
-    const icon = L.divIcon({
-      className: 'custom-hospital-marker',
-      html: buildMarkerHtml(hospital.code, props.activeHospital === hospital.code),
-      iconSize: [0, 0],
-      iconAnchor: [0, 0],
-      popupAnchor: [0, -32],
-    })
-
-    const marker = L.marker([geo.lat, geo.lng], { icon }).addTo(map)
-    const count = getPlotsCount(hospital.code)
-
-    const popupHtml = `
-      <div style="padding: 2px; font-family: inherit; font-size: 12px;">
-        <strong style="color: #002855; font-size: 13px;">${hospital.shortName || hospital.name}</strong>
-        <p style="color: #64748b; margin: 2px 0 6px 0; font-size: 11px;">${geo.address}</p>
-        <span style="font-weight: bold; color: #059669;">${count} espaces disponibles</span>
-      </div>
-    `
-    marker.bindPopup(popupHtml)
-
-    marker.on('click', () => {
-      selectHospital(hospital.code)
-    })
-
-    markers[hospital.code] = marker
-  })
+  placerMarqueurs()
 
   if (window.ResizeObserver && mapContainer.value) {
     resizeObserver = new ResizeObserver(() => {
@@ -336,10 +301,46 @@ function initMap() {
   nextTick(() => {
     setTimeout(() => {
       map?.invalidateSize()
-      if (props.activeHospital && HOSPITAL_GEO[props.activeHospital]) {
+      if (props.activeHospital) {
         flyToHospital(props.activeHospital)
+      } else {
+        fitAllHospitals(false)
       }
     }, 200)
+  })
+}
+
+function placerMarqueurs() {
+  Object.values(markers).forEach((marker) => marker.remove())
+  markers = {}
+  if (!map) return
+
+  props.hospitals.filter(estPlacable).forEach((hospital) => {
+    const icon = L.divIcon({
+      className: 'custom-hospital-marker',
+      html: buildMarkerHtml(hospital.displayCode || hospital.code, props.activeHospital === hospital.code),
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+      popupAnchor: [0, -32],
+    })
+
+    const marker = L.marker([hospital.lat, hospital.lng], { icon }).addTo(map)
+    const count = getPlotsCount(hospital.code)
+
+    const popupHtml = `
+      <div style="padding: 2px; font-family: inherit; font-size: 12px;">
+        <strong style="color: #122D5A; font-size: 13px;">${echapperHtml(hospital.shortName || hospital.name)}</strong>
+        <p style="color: #64748b; margin: 2px 0 6px 0; font-size: 11px;">${echapperHtml(hospital.address)}</p>
+        <span style="font-weight: bold; color: #059669;">${count} espaces disponibles</span>
+      </div>
+    `
+    marker.bindPopup(popupHtml)
+
+    marker.on('click', () => {
+      selectHospital(hospital.code)
+    })
+
+    markers[hospital.code] = marker
   })
 }
 
@@ -363,16 +364,16 @@ function destroyMap() {
 
 function flyToHospital(code) {
   if (!map) return
-  const geo = HOSPITAL_GEO[code]
-  if (geo) {
-    map.flyTo([geo.lat, geo.lng], geo.zoom || 15.5, { duration: 1.2 })
+  const hospital = trouverHopital(code)
+  if (hospital && estPlacable(hospital)) {
+    map.flyTo([hospital.lat, hospital.lng], hospital.zoom || 15.5, { duration: 1.2 })
   }
 }
 
 function flyToDefault() {
   if (!map) return
   map.closePopup()
-  map.flyTo(QUEBEC_CENTER, QUEBEC_DEFAULT_ZOOM, { duration: 1.2 })
+  fitAllHospitals(true)
 }
 
 function selectHospital(code) {
@@ -402,12 +403,18 @@ watch(
     updateMarkerIcons()
     if (newVal) {
       etagesStore.fetchEtagesByHospital(newVal)
-      if (HOSPITAL_GEO[newVal]) {
-        flyToHospital(newVal)
-      }
+      flyToHospital(newVal)
     } else {
       flyToDefault()
     }
+  }
+)
+
+watch(
+  () => props.hospitals,
+  () => {
+    placerMarqueurs()
+    if (props.activeHospital) flyToHospital(props.activeHospital)
   }
 )
 

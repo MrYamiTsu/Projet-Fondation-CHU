@@ -4,6 +4,8 @@ import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useEmplacementsStore } from '../stores/emplacements'
 import { useToastStore } from '../stores/toast'
+import ValeurCalculee from '../components/ValeurCalculee.vue'
+import { useCalculsEmplacement, libelleFacteur, FORMULES } from '../composables/useCalculsEmplacement'
 
 const sections = [
   {
@@ -21,26 +23,30 @@ const sections = [
   {
     titre: 'Superficie et évaluation',
     champs: [
-      { cle: 'superficie', libelle: 'Superficie', type: 'number' },
-      { cle: 'superficie_ajuste', libelle: 'Superficie ajustée', type: 'number' },
-      { cle: 'fl_id', libelle: 'Identifiant FL', type: 'number', entier: true, requis: true },
-      { cle: 'ff_id', libelle: 'Identifiant FF', type: 'number', entier: true, requis: true },
-      { cle: 'poid_relatif', libelle: 'Poids relatif', type: 'number' },
-      { cle: 'valeur_toponymique', libelle: 'Valeur toponymique', type: 'number' },
-      { cle: 'valeur_toponymique_ancien', libelle: 'Ancienne valeur toponymique', type: 'number' },
+      { cle: 'superficie', libelle: 'Superficie (m²)', type: 'number' },
+      { cle: 'fl_id', libelle: 'Facteur de localisation (FL)', type: 'fl', requis: true },
+      { cle: 'ff_id', libelle: 'Facteur de fréquentation (FF)', type: 'ff', requis: true },
+      { cle: 'superficie_ajuste', libelle: 'Superficie ajustée', type: 'calcule' },
+      { cle: 'poid_relatif', libelle: 'Poids relatif', type: 'calcule' },
+      { cle: 'valorisation_totale', libelle: 'Valorisation totale ($)', type: 'number', horsBd: true, aide: 'Sert uniquement au calcul, n’est pas enregistrée.' },
+      { cle: 'valeur_toponymique', libelle: 'Valeur toponymique', type: 'calcule' },
+      { cle: 'valeur_toponymique_ancien', libelle: 'Ancienne valeur toponymique', type: 'number', facultatif: true },
       { cle: 'commentaire', libelle: 'Commentaire', type: 'textarea' },
     ],
   },
 ]
 
-const champs = sections.flatMap(section => section.champs)
+const champs = sections.flatMap(section => section.champs).filter(champ => champ.type !== 'calcule')
+const champsHorsBd = new Set(champs.filter(champ => champ.horsBd).map(champ => champ.cle))
 const emptyValues = () => Object.fromEntries(champs.map(({ cle }) => [cle, '']))
 
 const router = useRouter()
 const toast = useToastStore()
 const store = useEmplacementsStore()
-const { hopitaux, envoiEnCours, erreur } = storeToRefs(store)
+const { hopitaux, facteurs, envoiEnCours, erreur } = storeToRefs(store)
 const formulaire = reactive(emptyValues())
+
+const { valeurToponymique, affichage } = useCalculsEmplacement(formulaire, facteurs)
 
 function goBack() {
   if (window.history.state?.back) router.back()
@@ -49,8 +55,11 @@ function goBack() {
 
 async function submit() {
   const donnees = Object.fromEntries(
-    Object.entries(formulaire).map(([cle, valeur]) => [cle, valeur === '' ? null : valeur]),
+    Object.entries(formulaire)
+      .filter(([cle]) => !champsHorsBd.has(cle))
+      .map(([cle, valeur]) => [cle, valeur === '' ? null : valeur]),
   )
+  donnees.valeur_toponymique = valeurToponymique.value
 
   const reussi = await store.addPlot(donnees)
   if (!reussi) return
@@ -59,77 +68,120 @@ async function submit() {
   goBack()
 }
 
-onMounted(store.fetchHospitals)
+onMounted(() => {
+  store.fetchHospitals()
+  store.fetchFacteurs()
+})
 
 onUnmounted(store.clearMessages)
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl px-4 py-8 text-slate-900">
-    <RouterLink to="/admin" class="text-sm text-teal-800 underline">Retour à l’administration</RouterLink>
-    <h1 class="mt-4 text-3xl font-bold">Ajouter un emplacement</h1>
-    <p class="mt-2 text-sm text-slate-600">Les champs marqués d’un astérisque (*) sont obligatoires.</p>
-
-    <form class="mt-6 space-y-6" @submit.prevent="submit">
-      <fieldset
-        v-for="section in sections"
-        :key="section.titre"
-        :disabled="envoiEnCours"
-        class="rounded-xl border border-slate-200 bg-white px-5 pb-5"
+  <div class="min-h-[calc(100vh-4rem)] bg-slate-50">
+    <main class="mx-auto max-w-[1440px] px-4 py-8 pb-14 sm:px-6 lg:px-8 text-slate-900">
+      <RouterLink
+        to="/admin"
+        class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors group"
       >
-        <legend class="px-2 text-lg font-semibold">{{ section.titre }}</legend>
+        <i class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
+        <span>Retour à l’administration</span>
+      </RouterLink>
+      <h1 class="mt-4 text-2xl sm:text-3xl font-bold text-fchu-paisible">Ajouter un emplacement</h1>
+      <p class="mt-1.5 text-sm text-slate-600">Les champs marqués d’un astérisque (*) sont obligatoires.</p>
 
-        <div class="mt-3 grid gap-4 sm:grid-cols-2">
-          <div
-            v-for="champ in section.champs"
-            :key="champ.cle"
-            :class="{ 'sm:col-span-2': champ.type === 'textarea' }"
+      <form class="mt-6 space-y-6" @submit.prevent="submit">
+        <div class="grid items-start gap-6 lg:grid-cols-2">
+          <fieldset
+            v-for="section in sections"
+            :key="section.titre"
+            :disabled="envoiEnCours"
+            class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
           >
-            <label :for="champ.cle" class="mb-1 block text-sm font-medium">
-              {{ champ.libelle }}<span v-if="champ.requis"> *</span>
-            </label>
+            <legend class="float-left mb-4 w-full border-b border-slate-100 pb-3 text-base sm:text-lg font-semibold text-fchu-paisible">
+              {{ section.titre }}
+            </legend>
 
-            <select
-              v-if="champ.type === 'hopital'"
-              :id="champ.cle"
-              v-model="formulaire[champ.cle]"
-              :required="champ.requis"
-            >
-              <option value="" disabled>Choisir un hôpital</option>
-              <option v-for="hopital in hopitaux" :key="hopital.id" :value="hopital.id">
-                {{ hopital.nom }}
-              </option>
-            </select>
-            <textarea
-              v-else-if="champ.type === 'textarea'"
-              :id="champ.cle"
-              v-model.trim="formulaire[champ.cle]"
-              rows="3"
-            />
-            <input
-              v-else
-              :id="champ.cle"
-              v-model.trim="formulaire[champ.cle]"
-              :type="champ.type || 'text'"
-              :min="champ.entier ? 1 : undefined"
-              :step="champ.entier ? 1 : 'any'"
-              :required="champ.requis"
-            >
-          </div>
+            <div class="clear-both grid gap-4 sm:grid-cols-2">
+              <div
+                v-for="champ in section.champs"
+                :key="champ.cle"
+                :class="{ 'sm:col-span-2': champ.type === 'textarea' }"
+              >
+                <label :for="champ.cle" class="mb-1.5 block text-sm font-medium text-slate-700">
+                  {{ champ.libelle }}<span v-if="champ.requis" class="text-red-600"> *</span>
+                  <span v-if="champ.facultatif" class="font-normal text-slate-500"> (facultatif)</span>
+                </label>
+
+                <select
+                  v-if="champ.type === 'hopital'"
+                  :id="champ.cle"
+                  v-model="formulaire[champ.cle]"
+                  :required="champ.requis"
+                >
+                  <option value="" disabled>Choisir un hôpital</option>
+                  <option v-for="hopital in hopitaux" :key="hopital.id" :value="hopital.id">
+                    {{ hopital.nom }}
+                  </option>
+                </select>
+                <select
+                  v-else-if="champ.type === 'fl' || champ.type === 'ff'"
+                  :id="champ.cle"
+                  v-model="formulaire[champ.cle]"
+                  :required="champ.requis"
+                >
+                  <option value="" disabled>Choisir un facteur</option>
+                  <option v-for="facteur in facteurs[champ.type]" :key="facteur.id" :value="facteur.id">
+                    {{ libelleFacteur(champ.type, facteur) }}
+                  </option>
+                </select>
+                <ValeurCalculee
+                  v-else-if="champ.type === 'calcule'"
+                  :id="champ.cle"
+                  :valeur="affichage[champ.cle]"
+                  :formule="FORMULES[champ.cle]"
+                />
+                <textarea
+                  v-else-if="champ.type === 'textarea'"
+                  :id="champ.cle"
+                  v-model.trim="formulaire[champ.cle]"
+                  rows="3"
+                />
+                <input
+                  v-else
+                  :id="champ.cle"
+                  v-model.trim="formulaire[champ.cle]"
+                  :type="champ.type || 'text'"
+                  :min="champ.entier ? 1 : undefined"
+                  :step="champ.entier ? 1 : 'any'"
+                  :required="champ.requis"
+                  :aria-describedby="champ.aide ? `${champ.cle}-aide` : undefined"
+                >
+                <p v-if="champ.aide" :id="`${champ.cle}-aide`" class="mt-1 text-xs text-slate-500">{{ champ.aide }}</p>
+              </div>
+            </div>
+          </fieldset>
         </div>
-      </fieldset>
 
-      <p v-if="erreur" role="alert" class="text-red-700">{{ erreur }}</p>
+        <p v-if="erreur" role="alert" class="text-sm font-medium text-red-700">{{ erreur }}</p>
 
-      <button
-        type="submit"
-        :disabled="envoiEnCours"
-        class="rounded-lg bg-teal-800 px-5 py-3 font-semibold text-white disabled:opacity-50"
-      >
-        {{ envoiEnCours ? 'Ajout en cours…' : 'Ajouter l’emplacement' }}
-      </button>
-    </form>
-  </main>
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
+          <RouterLink
+            to="/admin"
+            class="w-full sm:w-auto text-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            Annuler
+          </RouterLink>
+          <button
+            type="submit"
+            :disabled="envoiEnCours"
+            class="w-full sm:w-auto cursor-pointer rounded-lg bg-fchu-paisible hover:bg-fchu-paisible-dark px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50"
+          >
+            {{ envoiEnCours ? 'Ajout en cours…' : 'Ajouter l’emplacement' }}
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
 </template>
 
 <style scoped>
@@ -138,14 +190,25 @@ select,
 textarea {
   width: 100%;
   padding: 0.55rem 0.75rem;
-  border: 1px solid #94a3b8;
-  border-radius: 0.4rem;
+  font-size: 0.875rem;
+  color: #1e293b;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  background-color: #ffffff;
+  border-color: #122D5A;
 }
 
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #122D5A;
   outline-offset: 2px;
 }
 </style>

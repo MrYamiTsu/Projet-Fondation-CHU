@@ -1,19 +1,9 @@
 <template>
-  <Header
-    :current-user="authStore.currentUser"
-    @open-auth="isAuthModalOpen = true"
-    @logout="authStore.logout"
-  >
-    <template #auth>
-      <Auth :is-open="isAuthModalOpen" :users="authStore.users" @close="isAuthModalOpen = false" />
-    </template>
-  </Header>
-
-  <main class="min-h-screen bg-gray-50 px-4 py-10 md:px-8">
-    <div class="mx-auto max-w-6xl">
-      <header class="mb-8">
-        <h1 class="text-2xl font-bold text-slate-900">Mes réservations</h1>
-        <p class="mt-2 text-sm text-gray-500">Consultez vos demandes de réservation et leur statut.</p>
+  <main class="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-8 pb-14 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-[1440px]">
+      <header class="mb-6 sm:mb-8">
+        <h1 class="text-2xl sm:text-3xl font-bold text-fchu-paisible">Mes réservations</h1>
+        <p class="mt-1.5 text-sm text-slate-600">Consultez vos demandes de réservation et leur statut.</p>
       </header>
 
       <div
@@ -52,7 +42,7 @@
         <article
           v-for="reservation in visibleReservations"
           :key="reservation.id"
-          class="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
+          class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
         >
           <div class="mb-5 flex items-start justify-between gap-4">
             <div>
@@ -103,7 +93,7 @@
                   type="button"
                   :disabled="isLoadingPeriods"
                   @click="askUpdateConfirmation(reservation)"
-                  class="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+                  class="rounded-lg bg-fchu-paisible px-4 py-2 text-sm text-white hover:bg-fchu-paisible-dark disabled:opacity-50 cursor-pointer"
                 >
                   Enregistrer
                 </button>
@@ -120,7 +110,7 @@
             <div v-else class="flex flex-wrap items-center justify-between gap-3">
               <RouterLink
                 :to="`/emplacement/${reservation.emplacement_id}`"
-                class="text-sm font-semibold text-blue-700 hover:text-blue-900"
+                class="text-sm font-semibold text-fchu-paisible hover:text-fchu-paisible-dark"
               >
                 Voir l'emplacement
               </RouterLink>
@@ -215,15 +205,12 @@ import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 import { format, isValid, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import Header from '../components/Header.vue'
-import Auth from '../components/Auth.vue'
 import { useAuthStore } from '../stores/auth.js'
 import { useReservationStore } from '../stores/reservations.js'
 
 const authStore = useAuthStore()
 const reservationStore = useReservationStore()
 
-const isAuthModalOpen = ref(false)
 const isSubmitting = ref(false)
 const successMessage = ref('')
 
@@ -265,8 +252,8 @@ const dialogs = {
     confirm: 'Confirmer',
     busy: 'Modification...',
     icon: '✓',
-    iconColor: 'bg-blue-50 text-blue-700',
-    buttonColor: 'bg-blue-700 hover:bg-blue-800',
+    iconColor: 'bg-fchu-paisible-soft text-fchu-paisible',
+    buttonColor: 'bg-fchu-paisible hover:bg-fchu-paisible-dark',
     success: 'Les dates de votre réservation ont bien été modifiées.',
   },
 }

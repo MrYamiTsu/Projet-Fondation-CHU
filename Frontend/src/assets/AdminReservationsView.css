@@ -1,33 +1,45 @@
 /*
   Vue d’administration des réservations.
-  Les tons suivent l’en-tête du site : ardoise pour le texte, sarcelle pour l’accent.
+  Normes graphiques officielles de la Fondation du CHU de Québec : Paisible (#122D5A).
 */
 
 .reservations-page {
-  --ink: #17212b;
+  --ink: #122D5A;
   --muted: #5d6874;
-  --line: #dfe3e8;
-  --line-strong: #c4ccd5;
-  --canvas: #f6f7f9;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --canvas: #f8fafc;
   --surface: #ffffff;
 
-  --accent: #0f766e;
-  --accent-strong: #0b5a54;
-  --accent-soft: #e8f3f1;
+  --accent: #122D5A;
+  --accent-strong: #0B1E3F;
+  --accent-soft: #EEF3FA;
   --danger: #9f2f2a;
   --danger-strong: #7d2420;
   --danger-soft: #fbecea;
   --pending: #b7791f;
 
-  min-height: 70vh;
-  padding: 40px 24px 72px;
+  min-height: calc(100vh - 4rem);
+  padding: 2rem 1rem 3.5rem;
   background: var(--canvas);
   color: var(--ink);
   line-height: 1.5;
 }
 
+@media (min-width: 640px) {
+  .reservations-page {
+    padding: 2rem 1.5rem 3.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .reservations-page {
+    padding: 2rem 2rem 3.5rem;
+  }
+}
+
 .page-content {
-  max-width: 1100px;
+  max-width: 1440px;
   margin: 0 auto;
 }
 
@@ -55,8 +67,9 @@ td a:hover {
 
 h1 {
   margin: 0;
-  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
-  font-weight: 600;
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  font-weight: 700;
+  color: var(--accent);
   letter-spacing: -0.01em;
   line-height: 1.2;
 }
@@ -95,10 +108,10 @@ h1 {
 }
 
 .btn--confirm {
-  --tone: var(--accent-strong);
+  --tone: var(--accent);
   --tone-strong: var(--accent-strong);
   --tone-soft: var(--accent-soft);
-  --tone-line: #9ccbc6;
+  --tone-line: #b6c7e2;
 }
 
 .btn--cancel {
@@ -145,6 +158,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 0 28px;
+  margin-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -192,7 +206,7 @@ h1 {
 }
 
 .notice--success {
-  border-color: #b5d8d3;
+  border-color: #b6c7e2;
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
@@ -220,7 +234,8 @@ h1 {
 
 .table-wrapper {
   overflow-x: auto;
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--surface);
 }
 

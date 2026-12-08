@@ -86,7 +86,7 @@
             :class="[
               'rounded-xl border-2 border-dashed p-5 text-center cursor-pointer transition-colors',
               isDragging
-                ? 'border-[#122D5A] bg-blue-50/50'
+                ? 'border-[#122D5A] bg-fchu-paisible-soft/50'
                 : 'border-slate-300 hover:border-slate-400 bg-slate-50/60',
             ]"
             @click="triggerFileInput"
@@ -123,7 +123,7 @@
 
             <!-- Si aucun fichier sélectionné -->
             <div v-else class="space-y-2 py-2">
-              <div class="w-10 h-10 rounded-full bg-blue-50 text-[#122D5A] flex items-center justify-center mx-auto text-base">
+              <div class="w-10 h-10 rounded-full bg-fchu-paisible-soft text-[#122D5A] flex items-center justify-center mx-auto text-base">
                 <i class="fa-solid fa-arrow-up-from-bracket"></i>
               </div>
               <div class="text-xs">

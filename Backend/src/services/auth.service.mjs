@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import * as AuthRepository from '../repository/auth.repository.mjs';
+import pool from '../db.mjs'
 
 const BCRYPT_ROUNDS = 12;
 const TOKEN_EXPIRATION = '1h';
@@ -96,4 +97,9 @@ export async function deleteUser(userId) {
   }
 
   return await AuthRepository.deleteUser(userId);
+}
+
+
+export async function getUsers() {
+  return await AuthRepository.getUsers();
 }

@@ -1,14 +1,18 @@
 <template>
-  <main class="bg-white min-h-screen max-w-7xl mx-auto px-4 md:px-8 py-8">
-    <div class="max-w-6xl mx-auto mb-6">
-      <button @click="router.push(detailsRoute)"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 text-xs font-bold transition-all duration-200 cursor-pointer shadow-xs border border-slate-200/80 group">
-        <i class="fa-solid fa-arrow-left text-xs group-hover:-translate-x-1 transition-transform"></i>
-        <span>Retour aux détails</span>
-      </button>
-    </div>
+  <div class="min-h-[calc(100vh-4rem)] bg-slate-50">
+    <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-14">
+      <div class="mb-6">
+        <button
+          type="button"
+          @click="router.push(detailsRoute)"
+          class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors cursor-pointer group"
+        >
+          <i class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
+          <span>Retour aux détails</span>
+        </button>
+      </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       <aside class="lg:sticky lg:top-24">
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div class="aspect-4/3 bg-gray-50 relative flex items-center justify-center overflow-hidden">
@@ -36,7 +40,7 @@
       <form class="w-full bg-white p-5 sm:p-7 rounded-xl border border-slate-200 space-y-5"
         @submit.prevent="onSubmit">
         <div class="space-y-1">
-          <h2 class="text-xl font-semibold text-gray-900">Aperçu d'un emplacement</h2>
+          <h2 class="text-xl font-semibold text-fchu-paisible">Aperçu d'un emplacement</h2>
           <p class="text-sm text-gray-500">Remplis les informations ci-dessous.</p>
         </div>
 
@@ -45,7 +49,7 @@
             Nom ou phrase à afficher <span class="text-red-500">*</span>
           </label>
           <input type="text" name="nom" id="nom" v-model="form.nom" required placeholder="Ex. : Marie Tremblay"
-            class="block w-full px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg placeholder:text-gray-400 transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500" />
+            class="block w-full px-3.5 py-2.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg placeholder:text-gray-400 transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-fchu-paisible/20 focus:border-fchu-paisible" />
         </div>
 
         <div>
@@ -54,7 +58,7 @@
           </label>
           <div class="relative">
             <select id="type" name="type" v-model="form.type" required
-              class="block w-full appearance-none px-3.5 py-2.5 pr-10 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 invalid:text-gray-400">
+              class="block w-full appearance-none px-3.5 py-2.5 pr-10 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg transition focus:bg-white focus:outline-none focus:ring-4 focus:ring-fchu-paisible/20 focus:border-fchu-paisible invalid:text-gray-400">
               <option value="" disabled selected hidden>-- Choisir --</option>
               <option value="NO" class="text-gray-900">Nomination</option>
               <option value="PC" class="text-gray-900">Partenaire corporatif</option>
@@ -72,7 +76,7 @@
           </label>
           <input id="file_input" name="image" type="file" accept="image/png, image/jpeg, image/webp, image/gif"
             @change="onFileChange"
-            class="block w-full text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg cursor-pointer transition focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 file:mr-4 file:py-2.5 file:px-4 file:border-0 file:border-r file:border-gray-300 file:bg-gray-100 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200 file:cursor-pointer" />
+            class="block w-full text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg cursor-pointer transition focus:outline-none focus:ring-4 focus:ring-fchu-paisible/20 focus:border-fchu-paisible file:mr-4 file:py-2.5 file:px-4 file:border-0 file:border-r file:border-gray-300 file:bg-gray-100 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200 file:cursor-pointer" />
           <p class="mt-1.5 text-xs text-gray-500">PNG, JPG, WEBP ou GIF (max. 5 Mo).</p>
           <p v-if="fileError" class="mt-1.5 text-xs text-red-600">{{ fileError }}</p>
 
@@ -117,8 +121,8 @@
         </p>
       </form>
     </div>
-
-  </main>
+    </main>
+  </div>
 
   <Teleport to="body">
     <div role="status" aria-live="polite" aria-atomic="true"

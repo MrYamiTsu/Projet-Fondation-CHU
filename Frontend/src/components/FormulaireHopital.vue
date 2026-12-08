@@ -156,32 +156,36 @@ function seReconnecter() {
     novalidate
     @submit.prevent="enregistrer"
   >
-    <h2 id="titre-formulaire-hopital" class="text-lg font-bold text-fchu-paisible">
+    <h2 id="titre-formulaire-hopital" class="text-base sm:text-lg font-semibold text-fchu-paisible">
       {{ hopital ? `Modifier ${hopital.acronyme || hopital.nom}` : 'Ajouter un hôpital' }}
     </h2>
     <p class="mt-1 text-xs text-slate-500">Les champs marqués d’un astérisque (*) sont obligatoires.</p>
 
-    <div class="mt-3 space-y-4">
-      <ChampTexte
-        id="hopital-acronyme"
-        v-model="formulaire.acronyme"
-        libelle="Acronyme *"
-        :erreur="erreursChamps.acronyme"
-        required
-        :maxlength="LONGUEUR_MAX_ACRONYME"
-        @blur="validerChamp('acronyme')"
-        @input="revaliderChamp('acronyme')"
-      />
-      <ChampTexte
-        id="hopital-nom"
-        v-model="formulaire.nom"
-        libelle="Nom *"
-        :erreur="erreursChamps.nom"
-        required
-        :maxlength="LONGUEUR_MAX_NOM"
-        @blur="validerChamp('nom')"
-        @input="revaliderChamp('nom')"
-      />
+    <div class="mt-4 space-y-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <ChampTexte
+          id="hopital-acronyme"
+          v-model="formulaire.acronyme"
+          libelle="Acronyme *"
+          :erreur="erreursChamps.acronyme"
+          required
+          :maxlength="LONGUEUR_MAX_ACRONYME"
+          @blur="validerChamp('acronyme')"
+          @input="revaliderChamp('acronyme')"
+        />
+        <ChampTexte
+          id="hopital-nom"
+          class="sm:col-span-2"
+          v-model="formulaire.nom"
+          libelle="Nom *"
+          :erreur="erreursChamps.nom"
+          required
+          :maxlength="LONGUEUR_MAX_NOM"
+          @blur="validerChamp('nom')"
+          @input="revaliderChamp('nom')"
+        />
+      </div>
+
       <ChampTexte
         id="hopital-adresse"
         v-model="formulaire.adresse"
@@ -194,34 +198,37 @@ function seReconnecter() {
         @blur="validerChamp('adresse')"
         @input="revaliderChamp('adresse')"
       />
-      <ChampTexte
-        id="hopital-ville"
-        v-model="formulaire.ville"
-        libelle="Ville *"
-        :erreur="erreursChamps.ville"
-        required
-        autocomplete="address-level2"
-        :maxlength="LONGUEUR_MAX_VILLE"
-        @blur="validerChamp('ville')"
-        @input="revaliderChamp('ville')"
-      />
 
-      <div>
-        <label for="hopital-province" class="mb-1 block text-sm font-medium">Province ou territoire *</label>
-        <select
-          id="hopital-province"
-          v-model="formulaire.province"
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <ChampTexte
+          id="hopital-ville"
+          v-model="formulaire.ville"
+          libelle="Ville *"
+          :erreur="erreursChamps.ville"
           required
-          autocomplete="address-level1"
-          :aria-invalid="Boolean(erreursChamps.province)"
-          :aria-describedby="erreursChamps.province ? 'hopital-province-erreur' : undefined"
-          @change="validerChamp('province')"
-        >
-          <option v-for="province in PROVINCES" :key="province.code" :value="province.code">{{ province.nom }}</option>
-        </select>
-        <p v-if="erreursChamps.province" id="hopital-province-erreur" class="mt-1 text-sm text-red-700">
-          {{ erreursChamps.province }}
-        </p>
+          autocomplete="address-level2"
+          :maxlength="LONGUEUR_MAX_VILLE"
+          @blur="validerChamp('ville')"
+          @input="revaliderChamp('ville')"
+        />
+
+        <div>
+          <label for="hopital-province" class="mb-1 block text-sm font-medium text-slate-700">Province ou territoire *</label>
+          <select
+            id="hopital-province"
+            v-model="formulaire.province"
+            required
+            autocomplete="address-level1"
+            :aria-invalid="Boolean(erreursChamps.province)"
+            :aria-describedby="erreursChamps.province ? 'hopital-province-erreur' : undefined"
+            @change="validerChamp('province')"
+          >
+            <option v-for="province in PROVINCES" :key="province.code" :value="province.code">{{ province.nom }}</option>
+          </select>
+          <p v-if="erreursChamps.province" id="hopital-province-erreur" class="mt-1 text-sm text-red-700">
+            {{ erreursChamps.province }}
+          </p>
+        </div>
       </div>
 
       <ChampTexte
@@ -370,9 +377,16 @@ function seReconnecter() {
 select {
   width: 100%;
   padding: 0.55rem 0.75rem;
-  border: 1px solid #94a3b8;
-  border-radius: 0.75rem;
-  background-color: #fff;
+  font-size: 0.875rem;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background-color: #f8fafc;
+}
+
+select:focus {
+  background-color: #ffffff;
+  border-color: var(--color-fchu-paisible);
 }
 
 select[aria-invalid='true'] {

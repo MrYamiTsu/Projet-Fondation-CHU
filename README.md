@@ -41,8 +41,10 @@ Plateforme web de consultation, de filtrage et d'administration des opportunité
 .
 ├── Backend/
 │   ├── bd/                     # Schéma SQL et données initiales
-│   │   ├── creation_bd.sql
-│   │   └── seed.sql
+│   │   ├── 01_creation_bd.sql
+│   │   ├── 02_seed.sql
+│   │   ├── 03_seed_etages.sql
+│   │   └── migrations/
 │   ├── src/
 │   │   ├── controllers/        # Contrôleurs Express (auth, emplacements)
 │   │   ├── middlewares/        # Validation et vérification des jetons
@@ -129,14 +131,15 @@ docker compose up --build
 
 Les scripts d'initialisation se trouvent dans `Backend/bd/` :
 
-- `creation_bd.sql` : création des tables (`Hopital`, `FL`, `FF`, `Emplacement`, `Achalandage`, `Utilisateur`).
-- `seed.sql` : insertion des données initiales.
+- `01_creation_bd.sql` : création des tables (`Hopital`, `FL`, `FF`, `Emplacement`, `Achalandage`, `Utilisateur`).
+- `02_seed.sql` et `03_seed_etages.sql` : insertion des données initiales (les préfixes fixent l’ordre d’exécution au démarrage du conteneur).
 
 Exécution manuelle avec `psql` :
 
 ```bash
-psql -U postgres -d projet_integrateur -f Backend/bd/creation_bd.sql
-psql -U postgres -d projet_integrateur -f Backend/bd/seed.sql
+psql -U postgres -d projet_integrateur -f Backend/bd/01_creation_bd.sql
+psql -U postgres -d projet_integrateur -f Backend/bd/02_seed.sql
+psql -U postgres -d projet_integrateur -f Backend/bd/03_seed_etages.sql
 ```
 
 ### Migrations

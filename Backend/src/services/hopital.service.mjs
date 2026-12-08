@@ -14,7 +14,7 @@ import { uploadImage, deleteImage, verifierImage } from '../utils/cloudinary.mjs
 const LONGUEUR_MAX_ACRONYME = 50;
 const LONGUEUR_MAX_NOM = 255;
 const UNIQUE_VIOLATION = '23505';
-// Nom à garder synchronisé avec creation_bd.sql et la migration 002.
+// Nom à garder synchronisé avec 01_creation_bd.sql et la migration 002.
 const INDEX_ACRONYME_UNIQUE = 'hopital_acronyme_unique_lower';
 // Limite à garder synchronisée avec api/_cloudinary.js (Vercel refuse les requêtes de plus de 4,5 Mo).
 const TAILLE_MAX_IMAGE_MO = 4;

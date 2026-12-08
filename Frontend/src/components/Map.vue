@@ -59,24 +59,7 @@
       </button>
     </div>
 
-    <!-- 2. Panneau du plan d'étage (affiché sous la carte quand un hôpital est sélectionné) -->
-    <div v-if="activeHospital">
-      <FloorPlanView
-        :hospital-code="activeHospital"
-        :hospital-info="activeHospitalInfo"
-        :etages="etagesStore.etages"
-        :current-etage="etagesStore.currentEtage"
-        :selected-pin="etagesStore.selectedPin"
-        :date-range="dateRange"
-        @update:date-range="$emit('update:date-range', $event)"
-        @select-etage="etagesStore.selectEtage"
-        @select-pin="etagesStore.selectPin"
-        @view-plot="handlePlotSelect"
-        @close="resetSelection"
-      />
-    </div>
-
-    <!-- 3. Grille des cartes des 4 hôpitaux -->
+    <!-- 2. Grille des cartes des établissements hospitaliers -->
     <div class="space-y-3">
       <div class="flex items-center justify-between">
         <span class="text-xs font-medium text-slate-600">
@@ -152,6 +135,23 @@
           </div>
         </button>
       </div>
+    </div>
+
+    <!-- 3. Panneau du plan d'étage (affiché sous les cartes quand un hôpital est sélectionné) -->
+    <div v-if="activeHospital">
+      <FloorPlanView
+        :hospital-code="activeHospital"
+        :hospital-info="activeHospitalInfo"
+        :etages="etagesStore.etages"
+        :current-etage="etagesStore.currentEtage"
+        :selected-pin="etagesStore.selectedPin"
+        :date-range="dateRange"
+        @update:date-range="$emit('update:date-range', $event)"
+        @select-etage="etagesStore.selectEtage"
+        @select-pin="etagesStore.selectPin"
+        @view-plot="handlePlotSelect"
+        @close="resetSelection"
+      />
     </div>
   </section>
 </template>

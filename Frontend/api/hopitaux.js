@@ -17,7 +17,7 @@ import { uploadImage, deleteImage, lireImage } from './_cloudinary.js';
 const LONGUEUR_MAX_ACRONYME = 50;
 const LONGUEUR_MAX_NOM = 255;
 const UNIQUE_VIOLATION = '23505';
-// Nom à garder synchronisé avec creation_bd.sql et la migration 002.
+// Nom à garder synchronisé avec 01_creation_bd.sql et la migration 002.
 const INDEX_ACRONYME_UNIQUE = 'hopital_acronyme_unique_lower';
 const MESSAGE_ID = "Identifiant d'hôpital invalide";
 const DOSSIER_IMAGES = 'hopitaux';

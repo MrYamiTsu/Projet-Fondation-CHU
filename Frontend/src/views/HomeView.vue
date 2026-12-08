@@ -2,7 +2,7 @@
   <div
     class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-800 selection:bg-fchu-paisible selection:text-white">
     <div>
-      <div v-if="accessAlert" class="max-w-[1600px] mx-auto px-4 lg:px-8 pt-6">
+      <div v-if="accessAlert" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <div class="p-4 rounded-2xl flex items-center justify-between gap-4 border shadow-lg" :class="accessAlert.type === 'danger'
           ? 'bg-red-950/90 text-red-100 border-red-500/50'
           : 'bg-amber-950/90 text-amber-100 border-amber-500/50'

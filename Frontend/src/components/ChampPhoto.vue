@@ -79,10 +79,10 @@ async function retirer() {
       v-if="!apercuVisible"
       :for="id"
       class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center peer-focus-visible:ring-2 peer-focus-visible:ring-fchu-paisible peer-focus-visible:ring-offset-2 motion-safe:transition-colors"
-      :class="erreur ? 'border-red-600 bg-red-50/50' : 'border-slate-300 bg-slate-50 hover:border-fchu-paisible hover:bg-fchu-paisible-soft'"
+      :class="erreur ? 'border-red-600 bg-red-50/50' : 'border-slate-300 bg-slate-50 hover:border-fchu-paisible hover:bg-fchu-paisible-soft/60'"
     >
       <span
-        class="flex size-11 items-center justify-center rounded-xl border border-fchu-paisible/20 bg-fchu-paisible-soft text-fchu-paisible"
+        class="flex size-11 items-center justify-center rounded-xl border border-fchu-paisible/20 bg-fchu-paisible/10 text-fchu-paisible"
         aria-hidden="true"
       >
         <i class="fa-solid fa-camera"></i>

@@ -149,7 +149,7 @@ function fermerConfirmation() {
         type="submit"
         :disabled="envoiEnCours"
         :aria-describedby="descriptionErreur"
-        class="rounded-lg bg-fchu-paisible px-3 py-2 text-sm font-semibold text-white hover:bg-fchu-paisible-dark disabled:opacity-50"
+        class="cursor-pointer rounded-lg bg-fchu-paisible px-3 py-2 text-sm font-semibold text-white hover:bg-fchu-paisible-dark disabled:opacity-50"
       >
         Enregistrer<span class="sr-only"> la photo — {{ nomCourt }}</span>
       </button>

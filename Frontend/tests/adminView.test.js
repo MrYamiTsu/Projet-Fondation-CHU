@@ -7,6 +7,7 @@ import AdminView from '../src/views/AdminView.vue'
 import { useHopitauxStore } from '../src/stores/hopitaux.js'
 import { usePlotsStore } from '../src/stores/plots.js'
 import { useEtagesStore } from '../src/stores/etages.js'
+import { useAuthStore } from '../src/stores/auth.js'
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -22,6 +23,7 @@ let etagesStore
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  useAuthStore().currentUser = { role: 'admin' }
   hopitauxStore = useHopitauxStore()
   etagesStore = useEtagesStore()
   vi.spyOn(usePlotsStore(), 'getPlots').mockResolvedValue()
@@ -55,7 +57,7 @@ describe('AdminView — hôpitaux tirés de la base de données', () => {
 
   it('charge les plans d’étages de l’hôpital choisi par son id', async () => {
     const wrapper = await monter()
-    await wrapper.find('button:has(.fa-map-location-dot)').trigger('click')
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
 
     const [, deuxiemeHopital] = wrapper.findAll('div.flex-wrap > button')
     await deuxiemeHopital.trigger('click')
@@ -90,7 +92,7 @@ describe('AdminView — aucun hôpital', () => {
       hopitauxStore.hopitaux = []
     })
     const wrapper = await monter()
-    await wrapper.find('button:has(.fa-map-location-dot)').trigger('click')
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
 
     const etat = wrapper.find('[data-test="aucun-hopital"]')
     expect(etat.exists()).toBe(true)
@@ -102,7 +104,7 @@ describe('AdminView — aucun hôpital', () => {
       hopitauxStore.erreur = 'Serveur injoignable. Vérifiez votre connexion.'
     })
     const wrapper = await monter()
-    await wrapper.find('button:has(.fa-map-location-dot)').trigger('click')
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
 
     expect(wrapper.find('[data-test="aucun-hopital"]').exists()).toBe(false)
   })
@@ -111,7 +113,7 @@ describe('AdminView — aucun hôpital', () => {
 describe('AdminView — hôpital sans étage', () => {
   async function ouvrirPlans() {
     const wrapper = await monter()
-    await wrapper.find('button:has(.fa-map-location-dot)').trigger('click')
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
     return wrapper
   }
 

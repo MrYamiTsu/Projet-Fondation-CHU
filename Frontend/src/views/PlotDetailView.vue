@@ -1,14 +1,14 @@
 <template>
   <div
     v-if="plotsStore.isLoading && !plot"
-    class="min-h-screen flex flex-col items-center justify-center text-slate-500 gap-3"
+    class="min-h-[calc(100vh-4rem)] bg-slate-50 flex flex-col items-center justify-center text-slate-500 gap-3"
   >
     <i class="fa-solid fa-circle-notch fa-spin text-3xl text-fchu-paisible"></i>
     <p class="text-sm font-medium">Chargement des détails de l'emplacement...</p>
   </div>
 
-  <div v-else-if="plot" class="bg-white min-h-screen">
-    <div class="max-w-7xl mx-auto px-4 md:px-8 py-8">
+  <div v-else-if="plot" class="bg-slate-50 min-h-[calc(100vh-4rem)]">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-14">
       <!-- Barre supérieure : Bouton Retour et Fil d'Ariane -->
       <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
         <button
@@ -70,12 +70,6 @@
             >
               {{ isAvailableForSelectedRange ? 'Disponible pour ces dates' : 'Occupé pour ces dates' }}
             </span>
-            <span
-              v-else
-              class="absolute top-3 right-3 bg-emerald-700 text-white text-xs font-medium px-3 py-1 rounded-md"
-            >
-              Disponible
-            </span>
           </div>
 
           <div>
@@ -86,7 +80,7 @@
             >
               {{ plot?.hospital }}
             </p>
-            <h1 class="text-3xl font-bold text-slate-900 mt-1">
+            <h1 class="text-2xl sm:text-3xl font-bold text-fchu-paisible mt-1">
               {{ plot?.name }}
             </h1>
           </div>
@@ -114,19 +108,19 @@
           <div class="border-t border-slate-200 pt-6">
             <h2 class="text-lg font-bold text-slate-900 mb-4">Détails de l'espace</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div class="border border-slate-200 rounded-xl p-4">
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
                 <p class="text-sm text-slate-500">Dimensions</p>
                 <p class="text-base font-semibold text-slate-800">
                   {{ plot?.dimensions || 'Dimensions non disponibles' }}
                 </p>
               </div>
-              <div class="border border-slate-200 rounded-xl p-4">
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
                 <p class="text-sm text-slate-500">Valeur totale sur 15 ans</p>
                 <p class="text-base font-semibold text-slate-800">
                   {{ plot?.valeur15ans || 'Valeur non disponible' }}
                 </p>
               </div>
-              <div class="border border-slate-200 rounded-xl p-4">
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
                 <div class="flex items-center justify-between gap-2">
                   <p class="text-sm text-slate-500">Achalandage</p>
                   <div class="relative">

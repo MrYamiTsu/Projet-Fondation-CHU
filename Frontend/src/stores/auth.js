@@ -200,6 +200,61 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updateUser(userId, payload) {
+    if (!token.value) {
+      return { success: false, message: 'Token manquant' }
+    }
+
+    isLoading.value = true
+    try {
+      const res = await fetch(`${API_URL}/users/${userId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token.value}`,
+        },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        return {
+          success: false,
+          message: data.erreur || data.message || 'Impossible de modifier l’utilisateur',
+        }
+      }
+
+      const updated = data.data?.utilisateur || data.data?.user || data.user || {}
+      const normalized = {
+        id: updated.id ?? userId,
+        prenom: updated.prenom ?? payload.prenom,
+        nom: updated.nom ?? payload.nom,
+        name:
+          updated.name ||
+          `${updated.prenom ?? payload.prenom ?? ''} ${updated.nom ?? payload.nom ?? ''}`.trim() ||
+          updated.email ||
+          payload.email,
+        email: updated.email ?? payload.email,
+        role: updated.role || 'user',
+        admin: updated.role === 'admin' || Boolean(updated.admin),
+      }
+
+      users.value = users.value.map((u) => (u.id === userId ? { ...u, ...normalized } : u))
+      localStorage.setItem('chu_users', JSON.stringify(users.value))
+
+      if (currentUser.value?.id === userId) {
+        currentUser.value = { ...currentUser.value, ...normalized }
+        localStorage.setItem('chu_current_user', JSON.stringify(currentUser.value))
+      }
+
+      return { success: true, user: normalized }
+    } catch (error) {
+      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+    } finally {
+      isLoading.value = false
+    }
+  }
   return {
     currentUser,
     token,
@@ -218,6 +273,7 @@ export const useAuthStore = defineStore('auth', () => {
     toggleUserAdmin,
     deleteUser,
     addUser,
-    fetchUsers
+    fetchUsers,
+    updateUser,
   }
 })

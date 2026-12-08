@@ -22,14 +22,18 @@ const description = computed(() => {
   <div>
     <label :for="id" class="mb-1 block text-sm font-medium">{{ libelle }}</label>
     <p v-if="aide" :id="`${id}-aide`" class="mb-1 text-xs text-slate-500">{{ aide }}</p>
-    <input
-      :id="id"
-      v-model="valeur"
-      type="text"
-      v-bind="$attrs"
-      :aria-invalid="Boolean(erreur)"
-      :aria-describedby="description"
-    >
+    <div class="flex items-center gap-2">
+      <input
+        :id="id"
+        v-model="valeur"
+        type="text"
+        class="min-w-0 flex-1"
+        v-bind="$attrs"
+        :aria-invalid="Boolean(erreur)"
+        :aria-describedby="description"
+      >
+      <slot />
+    </div>
     <p v-if="erreur" :id="`${id}-erreur`" class="mt-1 text-sm text-red-700">{{ erreur }}</p>
   </div>
 </template>
@@ -39,7 +43,7 @@ input {
   width: 100%;
   padding: 0.55rem 0.75rem;
   border: 1px solid #94a3b8;
-  border-radius: 0.4rem;
+  border-radius: 0.75rem;
 }
 
 input[aria-invalid='true'] {
@@ -47,7 +51,7 @@ input[aria-invalid='true'] {
 }
 
 input:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid var(--color-fchu-paisible);
   outline-offset: 2px;
 }
 </style>

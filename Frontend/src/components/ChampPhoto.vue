@@ -139,7 +139,7 @@ async function retirer() {
 
 <style scoped>
 button:focus-visible {
-  outline: 2px solid #122D5A;
+  outline: 2px solid var(--color-fchu-paisible);
   outline-offset: 2px;
 }
 </style>

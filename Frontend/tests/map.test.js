@@ -159,6 +159,17 @@ describe('MapComponent (Map.vue)', () => {
     wrapper.unmount()
   })
 
+  it('charge les plans d’étages par l’id de l’hôpital choisi, même si la liste arrive après le montage', async () => {
+    const wrapper = mount(MapComponent, {
+      props: { hospitals: [], activeHospital: 'NCH', searchQuery: '' },
+    })
+
+    await wrapper.setProps({ hospitals: [{ ...hospitals[2], id: 42 }] })
+
+    expect(mockEtagesStore.fetchEtagesByHospital).toHaveBeenLastCalledWith(42)
+    wrapper.unmount()
+  })
+
   it('permet de réinitialiser la sélection et revenir à la vue globale', async () => {
     const wrapper = mount(MapComponent, {
       props: {

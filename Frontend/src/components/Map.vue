@@ -101,7 +101,7 @@
             </div>
             <div class="absolute top-2 left-2 flex items-center gap-1.5">
               <span class="px-2 py-0.5 rounded-md bg-[#122D5A] text-white text-[11px] font-bold shadow-xs">
-                {{ hospital.displayCode || hospital.code }}
+                {{ hospital.code }}
               </span>
             </div>
             <div
@@ -254,17 +254,12 @@ function buildMarkerHtml(code, isActive) {
   `
 }
 
-function getHospitalLabel(code) {
-  const h = props.hospitals.find((item) => item.code === code)
-  return h?.displayCode || code
-}
-
 function updateMarkerIcons() {
   for (const code of Object.keys(markers)) {
     const isActive = props.activeHospital === code
     const icon = L.divIcon({
       className: 'custom-hospital-marker',
-      html: buildMarkerHtml(getHospitalLabel(code), isActive),
+      html: buildMarkerHtml(code, isActive),
       iconSize: [0, 0],
       iconAnchor: [0, 0],
       popupAnchor: [0, -32],
@@ -318,7 +313,7 @@ function placerMarqueurs() {
   props.hospitals.filter(estPlacable).forEach((hospital) => {
     const icon = L.divIcon({
       className: 'custom-hospital-marker',
-      html: buildMarkerHtml(hospital.displayCode || hospital.code, props.activeHospital === hospital.code),
+      html: buildMarkerHtml(hospital.code, props.activeHospital === hospital.code),
       iconSize: [0, 0],
       iconAnchor: [0, 0],
       popupAnchor: [0, -32],
@@ -362,6 +357,10 @@ function destroyMap() {
   markers = {}
 }
 
+function chargerEtages(code) {
+  etagesStore.fetchEtagesByHospital(trouverHopital(code)?.id)
+}
+
 function flyToHospital(code) {
   if (!map) return
   const hospital = trouverHopital(code)
@@ -381,7 +380,7 @@ function selectHospital(code) {
     resetSelection()
   } else {
     emit('select-hospital', code)
-    etagesStore.fetchEtagesByHospital(code)
+    chargerEtages(code)
     flyToHospital(code)
     updateMarkerIcons()
   }
@@ -402,7 +401,7 @@ watch(
   (newVal) => {
     updateMarkerIcons()
     if (newVal) {
-      etagesStore.fetchEtagesByHospital(newVal)
+      chargerEtages(newVal)
       flyToHospital(newVal)
     } else {
       flyToDefault()
@@ -414,14 +413,17 @@ watch(
   () => props.hospitals,
   () => {
     placerMarqueurs()
-    if (props.activeHospital) flyToHospital(props.activeHospital)
+    if (props.activeHospital) {
+      chargerEtages(props.activeHospital)
+      flyToHospital(props.activeHospital)
+    }
   }
 )
 
 onMounted(() => {
   initMap()
   if (props.activeHospital) {
-    etagesStore.fetchEtagesByHospital(props.activeHospital)
+    chargerEtages(props.activeHospital)
   }
 })
 

@@ -4,6 +4,7 @@ import * as controller from "../../src/controllers/etage.controller.mjs";
 const repo = vi.hoisted(() => ({
   getEtageById: vi.fn(),
   getAllEtageByHospital: vi.fn(),
+  getAllEtageByHopitalId: vi.fn(),
   createEtage: vi.fn(),
   deleteEtage: vi.fn(),
 }));
@@ -123,6 +124,34 @@ describe("controller.getAllEtageByHospital", () => {
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({ message: "DB down" });
+  });
+
+  it.each([
+    ["une lettre", "abc"],
+    ["zéro", "0"],
+    ["négatif", "-2"],
+    ["décimal", "1.5"],
+    ["vide", ""],
+    ["au-delà d'un integer PostgreSQL", "3000000000"],
+    ["un tableau (?hopital_id=1&hopital_id=2)", ["1", "2"]],
+  ])("L'id d'hôpital est %s, donc retourne 400", async (_cas, hopitalId) => {
+    await controller.getAllEtageByHospital({ query: { hopital_id: hopitalId } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Veuillez fournir un id d'hôpital entier positif valide",
+    });
+    expect(repo.getAllEtageByHopitalId).not.toHaveBeenCalled();
+  });
+
+  it("Cherche par id d'hôpital quand hopital_id est fourni, même avec un nom", async () => {
+    repo.getAllEtageByHopitalId.mockResolvedValue([{ id: 1 }]);
+
+    await controller.getAllEtageByHospital({ query: { hopital_id: "4", nom: "CHUL" } }, res);
+
+    expect(repo.getAllEtageByHopitalId).toHaveBeenCalledWith(4);
+    expect(repo.getAllEtageByHospital).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith([{ id: 1 }]);
   });
 });
 

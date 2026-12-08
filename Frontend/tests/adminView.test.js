@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import AdminView from '../src/views/AdminView.vue'
+import { useHopitauxStore } from '../src/stores/hopitaux.js'
+import { usePlotsStore } from '../src/stores/plots.js'
+import { useEtagesStore } from '../src/stores/etages.js'
+import { useAuthStore } from '../src/stores/auth.js'
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}))
+
+const HOPITAUX = [
+  { id: 4, acronyme: 'HDQ', nom: 'L’Hôtel-Dieu de Québec' },
+  { id: 9, acronyme: 'NOUV', nom: 'Hôpital renommé' },
+]
+
+let hopitauxStore
+let etagesStore
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  useAuthStore().currentUser = { role: 'admin' }
+  hopitauxStore = useHopitauxStore()
+  etagesStore = useEtagesStore()
+  vi.spyOn(usePlotsStore(), 'getPlots').mockResolvedValue()
+  vi.spyOn(etagesStore, 'fetchEtagesByHospital').mockResolvedValue()
+  vi.spyOn(hopitauxStore, 'fetchHopitaux').mockImplementation(async () => {
+    hopitauxStore.hopitaux = HOPITAUX
+  })
+})
+
+async function monter() {
+  const wrapper = mount(AdminView, { global: { stubs: { RouterLink: true, EtageImageModal: true } } })
+  await flushPromises()
+  return wrapper
+}
+
+describe('AdminView — hôpitaux tirés de la base de données', () => {
+  it('filtre les emplacements par les acronymes chargés depuis le serveur', async () => {
+    const wrapper = await monter()
+
+    const valeurs = wrapper.find('select').findAll('option').map((option) => option.element.value)
+
+    expect(hopitauxStore.fetchHopitaux).toHaveBeenCalledOnce()
+    expect(valeurs).toEqual(['', 'HDQ', 'NOUV'])
+  })
+
+  it('affiche d’abord les plans d’étages du premier hôpital chargé', async () => {
+    await monter()
+
+    expect(etagesStore.fetchEtagesByHospital).toHaveBeenCalledWith(4)
+  })
+
+  it('charge les plans d’étages de l’hôpital choisi par son id', async () => {
+    const wrapper = await monter()
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
+
+    const [, deuxiemeHopital] = wrapper.findAll('div.flex-wrap > button')
+    await deuxiemeHopital.trigger('click')
+
+    expect(etagesStore.fetchEtagesByHospital).toHaveBeenLastCalledWith(9)
+  })
+
+  it('signale l’échec du chargement des hôpitaux et permet de réessayer', async () => {
+    hopitauxStore.fetchHopitaux.mockImplementationOnce(async () => {
+      hopitauxStore.erreur = 'Serveur injoignable. Vérifiez votre connexion.'
+    })
+    const wrapper = await monter()
+    const alerte = wrapper.find('[role="alert"]')
+    expect(alerte.exists()).toBe(true)
+
+    hopitauxStore.fetchHopitaux.mockImplementationOnce(async () => {
+      hopitauxStore.erreur = ''
+      hopitauxStore.hopitaux = HOPITAUX
+    })
+    await alerte.find('button').trigger('click')
+    await flushPromises()
+
+    expect(hopitauxStore.fetchHopitaux).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(etagesStore.fetchEtagesByHospital).toHaveBeenLastCalledWith(4)
+  })
+})
+
+describe('AdminView — aucun hôpital', () => {
+  it('propose d’aller gérer les hôpitaux quand la liste chargée est vide', async () => {
+    hopitauxStore.fetchHopitaux.mockImplementationOnce(async () => {
+      hopitauxStore.hopitaux = []
+    })
+    const wrapper = await monter()
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
+
+    const etat = wrapper.find('[data-test="aucun-hopital"]')
+    expect(etat.exists()).toBe(true)
+    expect(etat.findComponent({ name: 'RouterLink' }).vm.$attrs.to).toEqual({ name: 'admin-hopitaux' })
+  })
+
+  it('n’affiche pas cet état si le chargement a échoué', async () => {
+    hopitauxStore.fetchHopitaux.mockImplementationOnce(async () => {
+      hopitauxStore.erreur = 'Serveur injoignable. Vérifiez votre connexion.'
+    })
+    const wrapper = await monter()
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
+
+    expect(wrapper.find('[data-test="aucun-hopital"]').exists()).toBe(false)
+  })
+})
+
+describe('AdminView — hôpital sans étage', () => {
+  async function ouvrirPlans() {
+    const wrapper = await monter()
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
+    return wrapper
+  }
+
+  it('n’affiche plus le chargement sans fin une fois la réponse vide reçue', async () => {
+    const wrapper = await ouvrirPlans()
+
+    expect(wrapper.find('.fa-spinner').exists()).toBe(false)
+    expect(wrapper.find('[data-test="aucun-etage"]').exists()).toBe(true)
+  })
+
+  it('affiche le chargement tant que les étages sont demandés', async () => {
+    const wrapper = await ouvrirPlans()
+    etagesStore.loading = true
+    await flushPromises()
+
+    expect(wrapper.find('.fa-spinner').exists()).toBe(true)
+    expect(wrapper.find('[data-test="aucun-etage"]').exists()).toBe(false)
+  })
+})

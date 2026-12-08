@@ -1,8 +1,10 @@
 <template>
   <Header />
-  <router-view v-slot="{ Component }">
+  <router-view v-slot="{ Component, route }">
     <Transition name="page-fade" mode="out-in">
-      <component :is="Component" />
+      <div :key="route.path">
+        <component :is="Component" />
+      </div>
     </Transition>
   </router-view>
   <ToastNotification />

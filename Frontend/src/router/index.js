@@ -16,7 +16,7 @@ const router = createRouter({
       return savedPosition
     }
     if (to.path === from.path) {
-      if (to.hash && to.hash !== from.hash) {
+      if (to.hash && to.hash !== from.hash && document.querySelector(to.hash)) {
         return {
           el: to.hash,
           top: 80,
@@ -26,11 +26,19 @@ const router = createRouter({
       return false
     }
     if (to.hash) {
-      return {
-        el: to.hash,
-        top: 80,
-        behavior: 'smooth',
-      }
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          if (document.querySelector(to.hash)) {
+            resolve({
+              el: to.hash,
+              top: 80,
+              behavior: 'smooth',
+            })
+          } else {
+            resolve({ top: 0 })
+          }
+        }, 160)
+      })
     }
     return { top: 0 }
   },

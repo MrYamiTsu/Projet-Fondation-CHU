@@ -51,11 +51,19 @@
               <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="{ 'rotate-180': adminOpen }" aria-hidden="true"></i>
             </button>
 
-            <div
-              v-if="adminOpen"
-              role="menu"
-              class="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+            <Transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="opacity-0 -translate-y-1 scale-[0.97]"
+              enter-to-class="opacity-100 translate-y-0 scale-100"
+              leave-active-class="transition duration-100 ease-in"
+              leave-from-class="opacity-100 translate-y-0 scale-100"
+              leave-to-class="opacity-0 -translate-y-1 scale-[0.97]"
             >
+              <div
+                v-if="adminOpen"
+                role="menu"
+                class="absolute right-0 z-50 mt-2 w-60 origin-top-right overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+              >
               <p class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400" role="presentation">
                 Emplacements
               </p>
@@ -106,7 +114,8 @@
               >
                 Toutes les réservations
               </RouterLink>
-            </div>
+              </div>
+            </Transition>
           </div>
 
           <!-- Menu Compte utilisateur (desktop) -->
@@ -130,11 +139,19 @@
               <i class="fa-solid fa-chevron-down text-[10px] text-white/70 transition-transform" :class="{ 'rotate-180': userMenuOpen }" aria-hidden="true"></i>
             </button>
 
-            <div
-              v-if="userMenuOpen"
-              role="menu"
-              class="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+            <Transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="opacity-0 -translate-y-1 scale-[0.97]"
+              enter-to-class="opacity-100 translate-y-0 scale-100"
+              leave-active-class="transition duration-100 ease-in"
+              leave-from-class="opacity-100 translate-y-0 scale-100"
+              leave-to-class="opacity-0 -translate-y-1 scale-[0.97]"
             >
+              <div
+                v-if="userMenuOpen"
+                role="menu"
+                class="absolute right-0 z-50 mt-2 w-52 origin-top-right overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+              >
               <div class="border-b border-slate-100 px-4 py-2">
                 <p class="truncate text-xs font-semibold text-slate-900">
                   {{ currentUser.name || currentUser.email }}
@@ -170,7 +187,8 @@
               >
                 Se déconnecter
               </button>
-            </div>
+              </div>
+            </Transition>
           </div>
         </template>
 
@@ -200,7 +218,15 @@
     </div>
 
     <!-- Menu déroulant mobile -->
-    <div v-if="mobileMenuOpen" class="md:hidden border-t border-white/10 bg-fchu-paisible-dark px-4 py-3 space-y-1 text-sm">
+    <Transition
+      enter-active-class="transition duration-180 ease-out"
+      enter-from-class="opacity-0 -translate-y-2"
+      enter-to-class="opacity-100 translate-y-0"
+      leave-active-class="transition duration-120 ease-in"
+      leave-from-class="opacity-100 translate-y-0"
+      leave-to-class="opacity-0 -translate-y-2"
+    >
+      <div v-if="mobileMenuOpen" class="md:hidden border-t border-white/10 bg-fchu-paisible-dark px-4 py-3 space-y-1 text-sm">
       <RouterLink
         to="/"
         class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
@@ -282,7 +308,8 @@
           </button>
         </div>
       </template>
-    </div>
+      </div>
+    </Transition>
   </header>
 </template>
 

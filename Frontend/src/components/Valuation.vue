@@ -60,9 +60,19 @@
         <p class="text-xs font-semibold text-slate-500">
           Valeur finale de l'espace <span class="font-normal text-slate-400">(exemple)</span>
         </p>
-        <p class="text-2xl font-bold text-fchu-paisible mt-0.5 tabular-nums">
-          {{ formattedExampleValue }}
-        </p>
+        <Transition
+          mode="out-in"
+          enter-active-class="transition duration-180 ease-out"
+          enter-from-class="opacity-0 translate-y-1"
+          enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100 translate-y-0"
+          leave-to-class="opacity-0 -translate-y-1"
+        >
+          <p :key="selectedDuration" class="text-2xl font-bold text-fchu-paisible mt-0.5 tabular-nums">
+            {{ formattedExampleValue }}
+          </p>
+        </Transition>
       </div>
 
       <div class="flex flex-col gap-1">

@@ -1,7 +1,7 @@
 <template>
   <article
     @click="$emit('select', plot)"
-    class="w-full bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between cursor-pointer hover:border-fchu-paisible/50 hover:shadow-md transition-all group"
+    class="w-full bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between cursor-pointer hover:border-fchu-paisible/50 hover:shadow-md active:scale-[0.985] transition-all duration-200 ease-out group"
   >
     <div class="relative aspect-16/10 w-full overflow-hidden bg-slate-100">
       <img
@@ -10,7 +10,7 @@
           'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&auto=format&fit=crop'
         "
         :alt="plot?.name"
-        class="w-full h-full object-cover"
+        class="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         loading="lazy"
       />
       <span
@@ -35,8 +35,9 @@
         <span class="text-sm font-bold text-fchu-paisible">
           {{ plot?.formattedPrice || `${plot?.price} $ CAD` }}
         </span>
-        <span class="text-xs font-medium text-slate-500 group-hover:text-fchu-paisible transition-colors">
-          Voir &rarr;
+        <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 group-hover:text-fchu-paisible transition-colors">
+          <span>Voir</span>
+          <span class="inline-block transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
         </span>
       </div>
     </div>

@@ -55,7 +55,7 @@
             <span class="text-2xl font-black text-slate-900">{{ plotsStore.totalPlots }}</span>
             <span class="text-xs text-slate-500">référencés</span>
           </div>
-          <p class="text-[11px] text-slate-400 mt-1">Sur l'ensemble des 5 sites hospitaliers</p>
+          <p class="text-[11px] text-slate-400 mt-1">Sur {{ hopitauxStore.hopitaux.length }} {{ hopitauxStore.hopitaux.length === 1 ? 'site hospitalier' : 'sites hospitaliers' }}</p>
         </div>
 
         <!-- Disponibles -->
@@ -140,6 +140,13 @@
         </button>
       </div>
 
+      <p v-if="hopitauxStore.chargement" role="status" class="text-xs text-slate-500">Chargement des hôpitaux…</p>
+      <div v-else-if="hopitauxStore.erreur" role="alert"
+        class="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+        <p>Liste des hôpitaux indisponible : {{ hopitauxStore.erreur }}</p>
+        <button type="button" class="cursor-pointer font-semibold underline" @click="chargerHopitaux">Réessayer</button>
+      </div>
+
       <!-- ONGLET 1: GESTION DES EMPLACEMENTS -->
       <div v-if="activeTab === 'plots'" class="space-y-4">
         <!-- Barre de filtres & recherche -->
@@ -163,12 +170,9 @@
             <select v-model="filterHospital"
               class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none focus:border-fchu-paisible cursor-pointer">
               <option value="">Tous les hôpitaux</option>
-              <option value="CHUL">CHUL (Univ. Laval)</option>
-              <option value="HEJ">Hôpital de l'Enfant-Jésus (HEJ)</option>
-              <option value="HDQ">L'Hôtel-Dieu de Québec (HDQ)</option>
-              <option value="HSFA">Saint-François d'Assise (HSFA)</option>
-              <option value="HSS">Sacré-Cœur (HSS)</option>
-              <option value="CRCE">Recherche (CRCE)</option>
+              <option v-for="h in hopitauxStore.hopitaux" :key="h.id" :value="h.acronyme">
+                {{ h.nom }} ({{ h.acronyme }})
+              </option>
             </select>
 
             <!-- Filtre Statut -->
@@ -384,19 +388,19 @@
 
           <div class="flex items-center gap-2 flex-wrap">
             <button
-              v-for="h in adminHospitals"
-              :key="h.code"
+              v-for="h in hopitauxStore.hopitaux"
+              :key="h.id"
               type="button"
-              @click="selectAdminHospital(h.code)"
+              @click="selectAdminHospital(h)"
               :class="[
                 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1.5',
-                selectedAdminHospitalCode === h.code
+                selectedAdminHospital?.id === h.id
                   ? 'bg-[#122D5A] text-white border-[#122D5A] shadow-xs'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50',
               ]"
             >
-              <span>{{ h.code }}</span>
-              <span class="text-[10px] font-medium opacity-80">&bull; {{ h.shortName }}</span>
+              <span>{{ h.acronyme }}</span>
+              <span class="text-[10px] font-medium opacity-80">&bull; {{ h.nom }}</span>
             </button>
           </div>
         </div>
@@ -468,9 +472,31 @@
           </div>
         </div>
 
-        <div v-else class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
-          <i class="fa-solid fa-spinner fa-spin text-slate-400 text-xl"></i>
+        <div v-else-if="etagesStore.loading" role="status" class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+          <i class="fa-solid fa-spinner fa-spin text-slate-400 text-xl" aria-hidden="true"></i>
           <p class="text-xs text-slate-500 font-medium">Chargement des étages...</p>
+        </div>
+
+        <div v-else-if="selectedAdminHospital" data-test="aucun-etage" class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+          <i class="fa-solid fa-layer-group text-slate-300 text-2xl" aria-hidden="true"></i>
+          <p class="text-sm font-semibold text-slate-700">Aucun étage pour {{ selectedAdminHospital.acronyme }}</p>
+          <p class="text-xs text-slate-500">Les étages de cet hôpital n’ont pas encore été créés.</p>
+        </div>
+
+        <div
+          v-else-if="!hopitauxStore.chargement && !hopitauxStore.erreur && hopitauxStore.hopitaux.length === 0"
+          data-test="aucun-hopital"
+          class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-2"
+        >
+          <i class="fa-solid fa-hospital text-slate-300 text-2xl" aria-hidden="true"></i>
+          <p class="text-sm font-semibold text-slate-700">Aucun hôpital</p>
+          <p class="text-xs text-slate-500">Ajoutez un hôpital pour gérer ses plans d’étages.</p>
+          <router-link
+            :to="{ name: 'admin-hopitaux' }"
+            class="inline-block text-xs font-semibold text-fchu-paisible underline hover:text-fchu-paisible-dark"
+          >
+            Gérer les hôpitaux
+          </router-link>
         </div>
       </div>
     </main>
@@ -569,12 +595,9 @@
                 </label>
                 <select v-model="plotForm.hospital" required
                   class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible">
-                  <option value="CHUL">CHUL (Univ. Laval)</option>
-                  <option value="HEJ">HEJ (Enfant-Jésus)</option>
-                  <option value="HDQ">HDQ (Hôtel-Dieu)</option>
-                  <option value="HSFA">HSFA (St-François d'Assise)</option>
-                  <option value="HSS">HSS (Sacré-Cœur)</option>
-                  <option value="CRCE">CRCE (Centre de Recherche)</option>
+                  <option v-for="h in hopitauxStore.hopitaux" :key="h.id" :value="h.acronyme">
+                    {{ h.acronyme }} ({{ h.nom }})
+                  </option>
                 </select>
               </div>
 
@@ -765,7 +788,7 @@
     <EtageImageModal
       :is-open="isEtageModalOpen"
       :etage="selectedEtageForModal"
-      :hospital-name="selectedAdminHospitalCode"
+      :hospital-name="selectedAdminHospital?.acronyme"
       @close="isEtageModalOpen = false"
       @updated="handleEtageUpdated"
     />
@@ -779,6 +802,7 @@ import { useAuthStore } from '../stores/auth.js'
 import { usePlotsStore } from '../stores/plots.js'
 import { useEtagesStore } from '../stores/etages.js'
 import { useEmplacementsStore } from '../stores/emplacements.js'
+import { useHopitauxStore } from '../stores/hopitaux.js'
 import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
 import ValeurCalculee from '../components/ValeurCalculee.vue'
@@ -794,23 +818,18 @@ const authStore = useAuthStore()
 const plotsStore = usePlotsStore()
 const etagesStore = useEtagesStore()
 const emplacementsStore = useEmplacementsStore()
+const hopitauxStore = useHopitauxStore()
 
-const adminHospitals = [
-  { code: 'CHUL', shortName: 'CHUL' },
-  { code: 'HDQ', shortName: 'Hôtel-Dieu (HDQ)' },
-  { code: 'NCH', shortName: 'HEJ_NCH' },
-  { code: 'HSFA', shortName: 'Saint-François' },
-  { code: 'HSS', shortName: 'Saint-Sacrement' },
-]
-const selectedAdminHospitalCode = ref('CHUL')
+const premierAcronyme = () => hopitauxStore.hopitaux[0]?.acronyme ?? ''
+const selectedAdminHospital = ref(null)
 const selectedEtageForModal = ref(null)
 const isEtageModalOpen = ref(false)
 
 const adminEtages = computed(() => etagesStore.etages)
 
-async function selectAdminHospital(code) {
-  selectedAdminHospitalCode.value = code
-  await etagesStore.fetchEtagesByHospital(code)
+async function selectAdminHospital(hopital) {
+  selectedAdminHospital.value = hopital ?? null
+  await etagesStore.fetchEtagesByHospital(hopital?.id)
 }
 
 function openEtageModal(etage) {
@@ -819,7 +838,12 @@ function openEtageModal(etage) {
 }
 
 function handleEtageUpdated() {
-  selectAdminHospital(selectedAdminHospitalCode.value)
+  selectAdminHospital(selectedAdminHospital.value)
+}
+
+async function chargerHopitaux() {
+  await hopitauxStore.fetchHopitaux()
+  if (!selectedAdminHospital.value) selectAdminHospital(hopitauxStore.hopitaux[0])
 }
 
 onMounted(() => {
@@ -827,7 +851,7 @@ onMounted(() => {
     router.replace({ path: '/', query: { reason: 'admin_forbidden' } })
   }
   plotsStore.getPlots()
-  selectAdminHospital('CHUL')
+  chargerHopitaux()
 })
 
 const activeTab = ref('plots')
@@ -906,7 +930,7 @@ const editingPlotId = ref(null)
 
 const defaultPlotForm = {
   name: 'Atrium Philanthropique & Espace Famille (Template)',
-  hospital: 'HEJ',
+  hospital: '',
   sector: 'Traumatologie & Neurologie',
   price: 250000,
   available: true,
@@ -925,7 +949,7 @@ const { affichage: valeursCalculees, valeurToponymique } = useCalculsEmplacement
 
 function openAddModal() {
   editingPlotId.value = null
-  Object.assign(plotForm, defaultPlotForm)
+  Object.assign(plotForm, defaultPlotForm, { hospital: premierAcronyme() })
   isPlotModalOpen.value = true
 }
 

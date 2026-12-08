@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import pool from "../../src/db.mjs";
 import {
-  findEtageById, findAllEtageByHospital, createEtage,
+  findEtageById, findAllEtageByHospital, findAllEtageByHopitalId, createEtage,
   deleteEtage, AddImageToEtage, DeleteImageFromEtage,
 } from "../../src/models/etage.mjs";
 
@@ -58,6 +58,20 @@ describe("findAllEtageByHospital", () => {
     expect(result[0].pins.map((p) => p.id)).toEqual([10, 12]);
     expect(result[1].pins.map((p) => p.id)).toEqual([11]);
     expect(result[2].pins).toEqual([]);
+  });
+});
+
+describe("findAllEtageByHopitalId", () => {
+  it("filtre par id d'hôpital avec un paramètre et ajoute les pins", async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ id: 1 }, { id: 2 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 10, etage_id: 2 }] });
+
+    const result = await findAllEtageByHopitalId(4);
+
+    expect(pool.query.mock.calls[0][0]).toContain("WHERE etage.hopital_id = $1");
+    expect(pool.query.mock.calls[0][1]).toEqual([4]);
+    expect(result.map((e) => e.pins.length)).toEqual([0, 1]);
   });
 });
 

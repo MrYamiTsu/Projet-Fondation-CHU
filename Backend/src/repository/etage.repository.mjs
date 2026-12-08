@@ -8,6 +8,10 @@ export async function getAllEtageByHospital(nom) {
     return await Etage.findAllEtageByHospital(nom);
 }
 
+export async function getAllEtageByHopitalId(hopitalId) {
+    return await Etage.findAllEtageByHopitalId(hopitalId);
+}
+
 export async function createEtage(hopital_id, niveau, nom) {
     return await Etage.createEtage(hopital_id, niveau, nom);
 }

@@ -1,7 +1,7 @@
 export const hospitals = [
   {
+    id: 1,
     code: 'CHUL',
-    displayCode: 'CHUL',
     name: "Centre hospitalier de l'Université Laval",
     shortName: 'CHUL',
     specialty: 'Pédiatrie & Mère-Enfant',
@@ -13,8 +13,8 @@ export const hospitals = [
     zoom: 15.5,
   },
   {
+    id: 6,
     code: 'HDQ',
-    displayCode: 'HDQ',
     name: "L'Hôtel-Dieu de Québec",
     shortName: 'Hôtel-Dieu',
     specialty: 'Oncologie, Néphrologie & Soins spécialisés',
@@ -26,8 +26,8 @@ export const hospitals = [
     zoom: 15.5,
   },
   {
+    id: 2,
     code: 'NCH',
-    displayCode: 'HEJ_NCH',
     name: "Hôpital de l'Enfant-Jésus / Nouveau complexe hospitalier",
     shortName: 'HEJ / NCH',
     specialty: 'Traumatologie, Neurosciences & Recherche',
@@ -39,8 +39,8 @@ export const hospitals = [
     zoom: 15.5,
   },
   {
+    id: 3,
     code: 'HSFA',
-    displayCode: 'HSFA',
     name: "Hôpital Saint-François d'Assise",
     shortName: 'Saint-François',
     specialty: 'Obstétrique & Santé vasculaire',
@@ -52,8 +52,8 @@ export const hospitals = [
     zoom: 15.5,
   },
   {
+    id: 4,
     code: 'HSS',
-    displayCode: 'HSS',
     name: 'Hôpital du Saint-Sacrement',
     shortName: 'Saint-Sacrement',
     specialty: 'Ophtalmologie & Santé du sein',

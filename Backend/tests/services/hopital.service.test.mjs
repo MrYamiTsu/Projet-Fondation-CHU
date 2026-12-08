@@ -22,6 +22,7 @@ const ADRESSE = { adresse: '10 Rue de l’Espinay', ville: 'Québec', province: 
 const POSITION = { latitude: 46.83, longitude: -71.24 };
 const HOPITAL_ACTUEL = { id: 3, acronyme: 'HX', nom: 'X', ...ADRESSE, latitude: 46.8, longitude: -71.2 };
 const VALIDE = { acronyme: 'HX', nom: 'X', ...ADRESSE, ...POSITION };
+const SANS_APPARENCE = { icone: null, nom_court: null, specialite: null, quartier: null };
 
 const doublonAcronyme = () =>
   Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'hopital_acronyme_unique_lower' });
@@ -119,7 +120,28 @@ describe('hopitalService.addHospital', () => {
       code_postal: 'G1J 0A4',
       latitude: 46.8123,
       longitude: -71.2345,
+      ...SANS_APPARENCE,
     });
+  });
+
+  it('enregistre l’apparence nettoyée', async () => {
+    modele.createHospital.mockResolvedValue({ id: 6 });
+
+    await hopitalService.addHospital({ ...VALIDE, icone: ' fa-solid fa-eye ', nom_court: ' X ', specialite: '', quartier: 'Montcalm' });
+
+    expect(modele.createHospital.mock.calls[0][0]).toMatchObject({
+      icone: 'fa-solid fa-eye',
+      nom_court: 'X',
+      specialite: null,
+      quartier: 'Montcalm',
+    });
+  });
+
+  it('refuse une icône qui n’est pas une classe Font Awesome, sans rien enregistrer', async () => {
+    await expect(
+      hopitalService.addHospital({ ...VALIDE, icone: 'fa-eye" onmouseover="x' }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(modele.createHospital).not.toHaveBeenCalled();
   });
 
   it('convertit un acronyme déjà pris en 409', async () => {
@@ -189,7 +211,7 @@ describe('hopitalService.modifyHospital', () => {
     await expect(
       hopitalService.modifyHospital('3', { acronyme: ' HX ', nom: ' X ', latitude: '46,9', longitude: '-71,3' }),
     ).resolves.toEqual({ id: 3 });
-    expect(modele.updateHospital).toHaveBeenCalledWith(3, { ...VALIDE, latitude: 46.9, longitude: -71.3 });
+    expect(modele.updateHospital).toHaveBeenCalledWith(3, { ...VALIDE, latitude: 46.9, longitude: -71.3, ...SANS_APPARENCE });
   });
 
   it.each([
@@ -198,7 +220,7 @@ describe('hopitalService.modifyHospital', () => {
   ])('change %s en gardant les autres parties actuelles', async (_cas, changement) => {
     await hopitalService.modifyHospital('3', { ...MODIFICATION, ...changement });
 
-    expect(modele.updateHospital).toHaveBeenCalledWith(3, { ...VALIDE, ...changement });
+    expect(modele.updateHospital).toHaveBeenCalledWith(3, { ...VALIDE, ...changement, ...SANS_APPARENCE });
   });
 
   it('accepte une ligne sans colonnes ville, province ni code postal (base pas encore migrée)', async () => {
@@ -221,12 +243,49 @@ describe('hopitalService.modifyHospital', () => {
     expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
-  it('convertit un acronyme déjà pris par un autre hôpital en 409', async () => {
+  const APPARENCE = { icone: 'fa-solid fa-eye', nom_court: 'X', specialite: 'Ophtalmologie', quartier: 'Montcalm' };
+
+  it('conserve l’apparence actuelle quand elle n’est pas envoyée', async () => {
+    modele.findHospitalById.mockResolvedValue({ ...HOPITAL_ACTUEL, ...APPARENCE });
+
+    await hopitalService.modifyHospital('3', MODIFICATION);
+
+    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject(APPARENCE);
+  });
+
+  it('efface les champs d’apparence envoyés vides ou à null, et garde les autres', async () => {
+    modele.findHospitalById.mockResolvedValue({ ...HOPITAL_ACTUEL, ...APPARENCE });
+
+    await hopitalService.modifyHospital('3', { ...MODIFICATION, icone: '', nom_court: null, quartier: 'Limoilou' });
+
+    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject({
+      icone: null,
+      nom_court: null,
+      specialite: 'Ophtalmologie',
+      quartier: 'Limoilou',
+    });
+  });
+
+  it('enregistre un nouvel acronyme', async () => {
+    await hopitalService.modifyHospital('3', { ...MODIFICATION, acronyme: 'HY' });
+
+    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject({ acronyme: 'HY' });
+  });
+
+  it('convertit un acronyme déjà pris en 409', async () => {
     modele.updateHospital.mockRejectedValue(doublonAcronyme());
 
     await expect(hopitalService.modifyHospital('3', { ...MODIFICATION, acronyme: 'CHUL' })).rejects.toMatchObject({
       status: 409,
+      message: "Un hôpital avec l'acronyme « CHUL » existe déjà",
     });
+  });
+
+  it('refuse une icône invalide avant de chercher l’hôpital', async () => {
+    await expect(
+      hopitalService.modifyHospital('3', { ...MODIFICATION, icone: '<script>' }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 });
 

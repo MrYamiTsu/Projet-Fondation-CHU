@@ -1,14 +1,8 @@
-import { hospitals as HOPITAUX_CONNUS } from '../data/mockData.js'
+import { hospitals as HOPITAUX_DEMONSTRATION } from '../data/mockData.js'
 import { formaterAdresse } from './adresseHopital.js'
 
-const APPARENCE_PAR_DEFAUT = {
-  shortName: '',
-  specialty: '',
-  city: '',
-  icon: 'fa-solid fa-hospital',
-  image: '',
-  zoom: 15.5,
-}
+export const ICONE_PAR_DEFAUT = 'fa-solid fa-hospital'
+const ZOOM_HOPITAL = 15.5
 
 function coordonnee(valeur) {
   return typeof valeur === 'number' && Number.isFinite(valeur) ? valeur : null
@@ -16,17 +10,20 @@ function coordonnee(valeur) {
 
 function versHopitalCarte(hopital) {
   const code = hopital.acronyme.trim()
-  const connu = HOPITAUX_CONNUS.find((h) => h.code.toUpperCase() === code.toUpperCase())
 
   return {
-    ...APPARENCE_PAR_DEFAUT,
-    ...connu,
+    id: hopital.id,
     code,
-    name: hopital.nom || connu?.name || code,
+    name: hopital.nom || code,
+    shortName: hopital.nom_court || '',
+    specialty: hopital.specialite || '',
+    city: hopital.quartier || '',
+    icon: hopital.icone || ICONE_PAR_DEFAUT,
+    image: hopital.image_url || '',
+    zoom: ZOOM_HOPITAL,
     address: formaterAdresse(hopital),
     lat: coordonnee(hopital.latitude),
     lng: coordonnee(hopital.longitude),
-    image: hopital.image_url || APPARENCE_PAR_DEFAUT.image,
   }
 }
 
@@ -35,7 +32,7 @@ export function estPlacable(hopital) {
 }
 
 export function hopitauxPourCarte(hopitauxApi, apiIndisponible) {
-  if (apiIndisponible) return HOPITAUX_CONNUS
+  if (apiIndisponible) return HOPITAUX_DEMONSTRATION
 
   return (Array.isArray(hopitauxApi) ? hopitauxApi : [])
     .filter((h) => typeof h?.acronyme === 'string' && h.acronyme.trim() !== '')

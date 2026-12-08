@@ -79,6 +79,22 @@ describe('Store des hôpitaux', () => {
       code_postal: 'G1V 4G2',
       latitude: 46.8123,
       longitude: -71.2345,
+      icone: null,
+      nom_court: null,
+      specialite: null,
+      quartier: null,
+    })
+  })
+
+  it('envoie l’apparence nettoyée, et null pour les champs vides', async () => {
+    fetch.mockResolvedValue(reponse(201, { data: { hopital: { id: 7 } } }))
+
+    await store.ajouterHopital({
+      acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE, icone: ' fa-solid fa-eye ', nom_court: ' X ', specialite: '  ', quartier: 'Montcalm',
+    })
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({
+      icone: 'fa-solid fa-eye', nom_court: 'X', specialite: null, quartier: 'Montcalm',
     })
   })
 
@@ -107,7 +123,7 @@ describe('Store des hôpitaux', () => {
 
     expect(hopital).toBeNull()
     expect(store.reconnexionRequise).toBe(true)
-    expect(store.erreurAjout).not.toBe('')
+    expect(store.erreurEnvoi).not.toBe('')
   })
 
   it('ne propose pas de se reconnecter pour un acronyme déjà pris, et oublie une demande précédente', async () => {
@@ -119,7 +135,7 @@ describe('Store des hôpitaux', () => {
     await store.ajouterHopital({ acronyme: 'CHUL', nom: 'CHUL', ...ADRESSE })
 
     expect(store.reconnexionRequise).toBe(false)
-    expect(store.erreurAjout).toBe("Un hôpital avec l'acronyme « CHUL » existe déjà")
+    expect(store.erreurEnvoi).toBe("Un hôpital avec l'acronyme « CHUL » existe déjà")
   })
 
   it('affiche le message d’erreur du serveur quand l’ajout est refusé', async () => {
@@ -129,7 +145,7 @@ describe('Store des hôpitaux', () => {
 
     expect(hopital).toBeNull()
     expect(store.hopitaux).toEqual([])
-    expect(store.erreurAjout).toBe('Accès refusé : droits administrateur requis')
+    expect(store.erreurEnvoi).toBe('Accès refusé : droits administrateur requis')
     expect(store.envoiEnCours).toBe(false)
   })
 
@@ -170,7 +186,7 @@ describe('Store des hôpitaux', () => {
     terminer(reponse(200, { data: { emplacements: [{ id: 4 }] } }))
     await selection
 
-    expect(store.erreurAjout).toBe('')
+    expect(store.erreurEnvoi).toBe('')
     expect(store.hopitalSelectionne).toBeNull()
     expect(store.emplacements).toEqual([])
     expect(store.chargementEmplacements).toBe(false)
@@ -184,6 +200,88 @@ describe('Store des hôpitaux', () => {
 
     expect(store.emplacements).toEqual([])
     expect(store.erreurEmplacements).toBe('Hôpital introuvable')
+  })
+})
+
+describe('Store des hôpitaux — modification', () => {
+  const CHUL = { id: 1, acronyme: 'CHUL', nom: 'CHUL' }
+  const HSFA = { id: 2, acronyme: 'HSFA', nom: 'HSFA' }
+  const MODIFIE = { ...CHUL, acronyme: 'CHUL', nom: 'Centre hospitalier' }
+  const FORMULAIRE = { acronyme: ' CHUL ', nom: ' Centre hospitalier ', ...ADRESSE, latitude: '46,8', longitude: '-71,2' }
+
+  beforeEach(() => {
+    store.hopitaux = [CHUL, HSFA]
+  })
+
+  it('envoie un PUT nettoyé sur la route de l’hôpital et remplace l’hôpital et la sélection', async () => {
+    store.hopitalSelectionne = CHUL
+    fetch.mockResolvedValue(reponse(200, { data: { hopital: MODIFIE } }))
+
+    const hopital = await store.modifierHopital(1, FORMULAIRE)
+
+    expect(hopital).toEqual(MODIFIE)
+    expect(store.hopitaux).toEqual([MODIFIE, HSFA])
+    expect(store.hopitalSelectionne).toEqual(MODIFIE)
+    const [url, options] = fetch.mock.calls[0]
+    expect(url).toMatch(/\/hopitaux\/1$/)
+    expect(options.method).toBe('PUT')
+    expect(options.headers.Authorization).toBe('Bearer jeton-admin')
+    expect(JSON.parse(options.body)).toEqual({
+      acronyme: 'CHUL',
+      nom: 'Centre hospitalier',
+      adresse: '1 rue A',
+      ville: 'Québec',
+      province: 'QC',
+      code_postal: null,
+      latitude: 46.8,
+      longitude: -71.2,
+      icone: null,
+      nom_court: null,
+      specialite: null,
+      quartier: null,
+    })
+  })
+
+  it('ne change pas la sélection quand un autre hôpital est modifié', async () => {
+    store.hopitalSelectionne = HSFA
+    fetch.mockResolvedValue(reponse(200, { data: { hopital: MODIFIE } }))
+
+    await store.modifierHopital(1, FORMULAIRE)
+
+    expect(store.hopitalSelectionne).toEqual(HSFA)
+  })
+
+  it.each([
+    [409, "Un hôpital avec l'acronyme « HSFA » existe déjà"],
+    [400, 'Le nom est requis'],
+  ])('garde la liste et affiche l’erreur %i du serveur', async (status, message) => {
+    fetch.mockResolvedValue(reponse(status, { erreur: message }))
+
+    const hopital = await store.modifierHopital(1, FORMULAIRE)
+
+    expect(hopital).toBeNull()
+    expect(store.hopitaux).toEqual([CHUL, HSFA])
+    expect(store.erreurEnvoi).toBe(message)
+    expect(store.reconnexionRequise).toBe(false)
+    expect(store.envoiEnCours).toBe(false)
+  })
+
+  it('demande de se reconnecter quand le serveur répond 401', async () => {
+    fetch.mockResolvedValue(reponse(401, { erreur: 'Token invalide ou expiré' }))
+
+    const hopital = await store.modifierHopital(1, FORMULAIRE)
+
+    expect(hopital).toBeNull()
+    expect(store.reconnexionRequise).toBe(true)
+    expect(store.hopitaux).toEqual([CHUL, HSFA])
+  })
+
+  it('traduit une panne réseau en message clair', async () => {
+    fetch.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await store.modifierHopital(1, FORMULAIRE)
+
+    expect(store.erreurEnvoi).toBe('Serveur injoignable. Vérifiez votre connexion.')
   })
 })
 
@@ -201,7 +299,7 @@ describe('Store des hôpitaux — photo', () => {
 
     expect(hopital).toEqual(AVEC_PHOTO)
     expect(store.hopitaux).toEqual([AVEC_PHOTO])
-    expect(store.erreurAjout).toBe('')
+    expect(store.erreurEnvoi).toBe('')
     const [url, options] = fetch.mock.calls[1]
     expect(url).toMatch(/\/hopitaux\/7\/image$/)
     expect(options.method).toBe('PUT')
@@ -218,7 +316,7 @@ describe('Store des hôpitaux — photo', () => {
 
     expect(hopital).toEqual(CREE)
     expect(store.hopitaux).toEqual([CREE])
-    expect(store.erreurAjout).toContain('L’image doit être au format JPEG, PNG ou WebP')
+    expect(store.erreurEnvoi).toContain('L’image doit être au format JPEG, PNG ou WebP')
     expect(store.reconnexionRequise).toBe(false)
     expect(store.envoiEnCours).toBe(false)
   })

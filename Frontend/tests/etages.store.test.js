@@ -3,6 +3,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useEtagesStore } from '../src/stores/etages.js'
+import { mockEtagesData } from '../src/data/mockEtages.js'
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -13,6 +14,39 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('Store des étages — chargement par hôpital', () => {
+  it('demande les étages par id d’hôpital et sélectionne le rez-de-chaussée', async () => {
+    const store = useEtagesStore()
+    const etages = [{ id: 5, niveau: 1, pins: [] }, { id: 4, niveau: 0, pins: [] }]
+    fetch.mockResolvedValue({ ok: true, status: 200, json: async () => etages })
+
+    await store.fetchEtagesByHospital(9)
+
+    expect(fetch.mock.calls[0][0]).toMatch(/\/etages\?hopital_id=9$/)
+    expect(store.etages).toEqual(etages)
+    expect(store.currentEtage.id).toBe(4)
+  })
+
+  it('se replie sur les plans de démonstration du même id quand le serveur est injoignable', async () => {
+    const store = useEtagesStore()
+    fetch.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    const etages = await store.fetchEtagesByHospital(1)
+
+    expect(etages).toEqual(mockEtagesData[1])
+    expect(etages.length).toBeGreaterThan(0)
+  })
+
+  it('n’affiche aucun plan pour un hôpital sans id, sans appeler le serveur', async () => {
+    const store = useEtagesStore()
+    store.etages = [{ id: 1 }]
+
+    expect(await store.fetchEtagesByHospital(undefined)).toEqual([])
+    expect(store.etages).toEqual([])
+    expect(fetch).not.toHaveBeenCalled()
+  })
 })
 
 describe('Store des étages (useEtagesStore)', () => {

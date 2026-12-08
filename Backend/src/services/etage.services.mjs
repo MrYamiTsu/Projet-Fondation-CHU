@@ -3,6 +3,8 @@ import * as PinRepository from "../repository/pin.repository.mjs";
 import { uploadImage, deleteImage, verifierImage } from "../utils/cloudinary.mjs";
 
 const TAILLE_MAX_IMAGE_MO = 5;
+// Limite du type integer de PostgreSQL : au-delà, la requête échoue en 500.
+const ID_HOPITAL_MAX = 2147483647;
 
 export async function getEtageById(id) {
   if (
@@ -27,6 +29,24 @@ export async function getAllEtageByHospital(nom) {
   }
 
   return await EtageRepository.getAllEtageByHospital(nom.trim());
+}
+
+export async function getAllEtageByHopitalId(hopitalId) {
+  if (
+    typeof hopitalId !== "string" ||
+    hopitalId.trim() === "" ||
+    !Number.isSafeInteger(Number(hopitalId)) ||
+    Number(hopitalId) <= 0 ||
+    Number(hopitalId) > ID_HOPITAL_MAX
+  ) {
+    const erreur = new Error(
+      "Veuillez fournir un id d'hôpital entier positif valide",
+    );
+    erreur.status = 400;
+    throw erreur;
+  }
+
+  return await EtageRepository.getAllEtageByHopitalId(Number(hopitalId));
 }
 
 export async function createEtage(hopital_id, niveau, nom) {

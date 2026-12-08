@@ -7,6 +7,8 @@ import { formaterAdresse } from '../utils/adresseHopital'
 import ModalHopital from '../components/ModalHopital.vue'
 import PhotoHopital from '../components/PhotoHopital.vue'
 import BoutonIcone from '../components/BoutonIcone.vue'
+import AfficherPlus from '../components/AfficherPlus.vue'
+import { useAffichageProgressif } from '../composables/useAffichageProgressif'
 
 const store = useHopitauxStore()
 const {
@@ -19,6 +21,7 @@ const {
   erreurEmplacements,
 } = storeToRefs(store)
 
+const { visibles, resteAfficher, afficherPlus } = useAffichageProgressif(emplacements)
 const modal = ref(null)
 
 const afficher = (valeur) => (valeur == null || valeur === '' ? '—' : valeur)
@@ -145,7 +148,7 @@ onMounted(() => {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="emplacement in emplacements" :key="emplacement.id" class="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
+                <tr v-for="emplacement in visibles" :key="emplacement.id" class="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
                   <th scope="row" class="py-3 pr-4 font-medium">
                     <RouterLink
                       :to="{ name: 'emplacement-detail', params: { id: emplacement.id } }"
@@ -161,6 +164,7 @@ onMounted(() => {
                 </tr>
               </tbody>
             </table>
+            <AfficherPlus v-if="resteAfficher" @afficher="afficherPlus" />
           </div>
         </section>
       </div>

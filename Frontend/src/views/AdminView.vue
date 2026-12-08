@@ -321,8 +321,17 @@
                 </td>
                 <td class="py-3.5 px-4 text-right">
                   <div class="flex items-center justify-end gap-2">
-                    <button @click="toggleAdminRole(user)"
-                      class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors cursor-pointer">
+                    <button
+                      @click="toggleAdminRole(user)"
+                      :disabled="user.admin && isCurrentUser(user)"
+                      :title="user.admin && isCurrentUser(user) ? 'Vous ne pouvez pas rétrograder votre propre compte administrateur' : ''"
+                      :class="[
+                        'px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-colors',
+                        user.admin && isCurrentUser(user)
+                          ? 'bg-slate-50 text-slate-400 border-slate-200 opacity-50 cursor-not-allowed'
+                          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 cursor-pointer',
+                      ]"
+                    >
                       {{ user.admin ? 'Rétrograder en utilisateur' : 'Promouvoir Administrateur' }}
                     </button>
                     <button @click="deleteUserAccount(user)" :disabled="authStore.currentUser?.email === user.email"
@@ -960,7 +969,19 @@ const newUserForm = reactive({
   admin: false,
 })
 
+function isCurrentUser(user) {
+  return Boolean(
+    authStore.currentUser?.email &&
+    user?.email &&
+    authStore.currentUser.email.toLowerCase() === user.email.toLowerCase()
+  )
+}
+
 function toggleAdminRole(user) {
+  if (user.admin && isCurrentUser(user)) {
+    showToast('Vous ne pouvez pas rétrograder votre propre compte administrateur.', 'error')
+    return
+  }
   const res = authStore.toggleUserAdmin(user.email)
   if (res.success) {
     showToast(`Rôle de ${user.name} mis à jour.`)

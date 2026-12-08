@@ -135,11 +135,22 @@ export const useAuthStore = defineStore('auth', () => {
 
   function toggleUserAdmin(email) {
     const user = users.value.find((u) => u.email === email)
-    if (user) {
-      user.admin = !user.admin
-      user.role = user.admin ? 'admin' : 'user'
-      localStorage.setItem('chu_users', JSON.stringify(users.value))
+    if (!user) {
+      return { success: false, message: 'Utilisateur introuvable.' }
     }
+    const isSelf =
+      currentUser.value?.email &&
+      user.email &&
+      currentUser.value.email.toLowerCase() === user.email.toLowerCase()
+    if (isSelf && user.admin) {
+      return {
+        success: false,
+        message: 'Vous ne pouvez pas rétrograder votre propre compte administrateur.',
+      }
+    }
+    user.admin = !user.admin
+    user.role = user.admin ? 'admin' : 'user'
+    localStorage.setItem('chu_users', JSON.stringify(users.value))
     return { success: true }
   }
 

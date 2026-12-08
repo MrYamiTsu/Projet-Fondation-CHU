@@ -40,47 +40,42 @@
         </div>
       </div>
 
-      <!-- Indicateurs clés -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <span class="text-xs font-medium text-slate-500">Total des espaces</span>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-fchu-paisible">{{ plotsStore.totalPlots }}</span>
-            <span class="text-xs text-slate-500">référencés</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Sur l'ensemble des sites hospitaliers</p>
+      <!-- Résumé chiffré (données réelles) -->
+      <div class="bg-white border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-200">
+        <div class="p-4 sm:p-5">
+          <p class="text-xs font-medium text-slate-500">Emplacements</p>
+          <p class="mt-1 text-2xl font-bold text-fchu-paisible tabular-nums">{{ plotsStore.totalPlots }}</p>
+          <p class="mt-1 text-xs text-slate-500">
+            Répartis sur {{ hospitalsCount }} établissement{{ hospitalsCount > 1 ? 's' : '' }}
+          </p>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <span class="text-xs font-medium text-slate-500">Disponibles</span>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-emerald-700">{{ plotsStore.availablePlots }}</span>
-            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-              {{ plotsStore.totalPlots ? Math.round((plotsStore.availablePlots / plotsStore.totalPlots) * 100) : 0 }}%
-              libre
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Prêts pour attribution nominative</p>
-        </div>
+        <RouterLink
+          :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
+          class="block p-4 sm:p-5 hover:bg-slate-50 transition-colors"
+        >
+          <p class="text-xs font-medium text-slate-500">Demandes en attente</p>
+          <p class="mt-1 text-2xl font-bold tabular-nums" :class="pendingReservationsCount > 0 ? 'text-amber-700' : 'text-slate-900'">
+            {{ pendingReservationsCount }}
+          </p>
+          <p class="mt-1 text-xs font-medium text-fchu-paisible">Voir les demandes &rarr;</p>
+        </RouterLink>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <span class="text-xs font-medium text-slate-500">Attribués / Réservés</span>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-slate-800">{{ plotsStore.reservedPlots }}</span>
-            <span class="text-xs text-slate-500">engagements actifs</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Toponymie durable en cours</p>
-        </div>
+        <RouterLink
+          :to="{ name: 'admin-reservations', query: { statut: 'confirmed' } }"
+          class="block p-4 sm:p-5 hover:bg-slate-50 transition-colors"
+        >
+          <p class="text-xs font-medium text-slate-500">Réservations confirmées</p>
+          <p class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{{ confirmedReservationsCount }}</p>
+          <p class="mt-1 text-xs font-medium text-fchu-paisible">Voir la liste &rarr;</p>
+        </RouterLink>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <span class="text-xs font-medium text-slate-500">Potentiel philanthropique</span>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-fchu-paisible">
-              {{ formatShortPrice(plotsStore.totalValuation) }}
-            </span>
-            <span class="text-xs font-medium text-slate-500">CAD</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Valeur totale cumulée du réseau</p>
+        <div class="p-4 sm:p-5">
+          <p class="text-xs font-medium text-slate-500">Valeur toponymique totale</p>
+          <p class="mt-1 text-2xl font-bold text-fchu-paisible tabular-nums">
+            {{ formatShortPrice(plotsStore.totalValuation) }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500">Somme des emplacements enregistrés</p>
         </div>
       </div>
 
@@ -745,6 +740,7 @@ import { useAuthStore } from '../stores/auth.js'
 import { usePlotsStore } from '../stores/plots.js'
 import { useEtagesStore } from '../stores/etages.js'
 import { useEmplacementsStore } from '../stores/emplacements.js'
+import { useReservationStore } from '../stores/reservations.js'
 import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
 import ValeurCalculee from '../components/ValeurCalculee.vue'
@@ -760,6 +756,15 @@ const authStore = useAuthStore()
 const plotsStore = usePlotsStore()
 const etagesStore = useEtagesStore()
 const emplacementsStore = useEmplacementsStore()
+const reservationStore = useReservationStore()
+
+const hospitalsCount = computed(() => new Set(plotsStore.plots.map((p) => p.hospital).filter(Boolean)).size)
+const pendingReservationsCount = computed(
+  () => reservationStore.allReservations.filter((r) => r.statut === 'pending').length,
+)
+const confirmedReservationsCount = computed(
+  () => reservationStore.allReservations.filter((r) => r.statut === 'confirmed').length,
+)
 
 const adminHospitals = [
   { code: 'CHUL', shortName: 'CHUL' },
@@ -796,6 +801,7 @@ onMounted(() => {
   plotsStore.getPlots()
   selectAdminHospital('CHUL')
   authStore.fetchUsers()
+  reservationStore.fetchAllReservations().catch(() => {})
 })
 
 const activeTab = ref('plots')

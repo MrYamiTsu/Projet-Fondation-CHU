@@ -25,7 +25,7 @@ export const usePlotsStore = defineStore('plots', () => {
       ...p,
       id: Number(p.id),
       name: p.lieu_specifique || p.name || `Emplacement #${p.id}`,
-      hospital: p.acronyme || p.hospital || 'CHUL',
+      hospital: p.acronyme || p.hospital || '',
       sector: p.type_lieu || p.sector || p.categorie || 'Général',
       price,
       formattedPrice: `${new Intl.NumberFormat('fr-CA').format(price)} $ CAD`,

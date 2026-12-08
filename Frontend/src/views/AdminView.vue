@@ -759,6 +759,17 @@
       @close="isEtageModalOpen = false"
       @updated="handleEtageUpdated"
     />
+
+    <!-- MODALE DE CONFIRMATION ACTION UTILISATEUR -->
+    <ConfirmUserActionModal
+      :is-open="Boolean(pendingUserAction)"
+      :action="pendingUserAction?.action || 'promote'"
+      :user-name="pendingUserAction?.user?.name || ''"
+      :user-email="pendingUserAction?.user?.email || ''"
+      :role-detail="pendingUserActionRoleDetail"
+      :on-confirm="executePendingUserAction"
+      @close="pendingUserAction = null"
+    />
   </div>
 </template>
 
@@ -773,6 +784,7 @@ import { useReservationStore } from '../stores/reservations.js'
 import { useHopitauxStore } from '../stores/hopitaux.js'
 import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
+import ConfirmUserActionModal from '../components/ConfirmUserActionModal.vue'
 import ValeurCalculee from '../components/ValeurCalculee.vue'
 import AfficherPlus from '../components/AfficherPlus.vue'
 import { useAffichageProgressif } from '../composables/useAffichageProgressif'
@@ -1015,28 +1027,53 @@ function isCurrentUser(user) {
   )
 }
 
+const pendingUserAction = ref(null)
+
+const pendingUserActionRoleDetail = computed(() => {
+  const pending = pendingUserAction.value
+  if (!pending) return ''
+  if (pending.action === 'promote') return 'Utilisateur → Administrateur'
+  if (pending.action === 'demote') return 'Administrateur → Utilisateur'
+  return pending.user?.admin ? 'Rôle actuel : Administrateur' : 'Rôle actuel : Utilisateur'
+})
+
 function toggleAdminRole(user) {
   if (user.admin && isCurrentUser(user)) {
     showToast('Vous ne pouvez pas rétrograder votre propre compte administrateur.', 'error')
     return
   }
-  const res = authStore.toggleUserAdmin(user.email)
-  if (res.success) {
-    showToast(`Rôle de ${user.name} mis à jour.`)
-  } else {
-    showToast(res.message, 'error')
+  pendingUserAction.value = {
+    action: user.admin ? 'demote' : 'promote',
+    user,
   }
 }
 
 function deleteUserAccount(user) {
-  if (confirm(`Confirmez-vous la suppression du compte de ${user.name} ?`)) {
-    const res = authStore.deleteUser(user.email)
-    if (res.success) {
-      showToast(`Compte supprimé avec succès.`)
-    } else {
-      showToast(res.message, 'error')
-    }
+  if (isCurrentUser(user)) return
+  pendingUserAction.value = {
+    action: 'delete',
+    user,
   }
+}
+
+async function executePendingUserAction() {
+  const pending = pendingUserAction.value
+  if (!pending) return
+
+  if (pending.action === 'delete') {
+    const res = authStore.deleteUser(pending.user.email)
+    if (!res.success) {
+      throw new Error(res.message || 'Impossible de supprimer ce compte.')
+    }
+    showToast(`Compte de ${pending.user.name} supprimé avec succès.`)
+    return
+  }
+
+  const res = authStore.toggleUserAdmin(pending.user.email)
+  if (!res.success) {
+    throw new Error(res.message || 'Impossible de modifier le rôle.')
+  }
+  showToast(`Rôle de ${pending.user.name} mis à jour.`)
 }
 
 function createNewUser() {

@@ -106,7 +106,7 @@ function fermerConfirmation() {
 </script>
 
 <template>
-  <div class="relative h-28 w-full overflow-hidden bg-slate-100" :aria-busy="envoiEnCours">
+  <div class="relative h-28 w-full overflow-hidden rounded-t-xl bg-slate-100" :aria-busy="envoiEnCours">
     <img
       v-if="apercu"
       :src="apercu"
@@ -120,13 +120,13 @@ function fermerConfirmation() {
       class="h-full w-full object-cover"
       loading="lazy"
     >
-    <div v-else class="flex h-full w-full items-center justify-center text-[#002855]/40" aria-hidden="true">
+    <div v-else class="flex h-full w-full items-center justify-center text-fchu-paisible/40" aria-hidden="true">
       <i class="fa-solid fa-hospital text-3xl"></i>
     </div>
 
     <span
       v-if="hopital.acronyme"
-      class="absolute left-2 top-2 rounded-md bg-[#002855] px-2 py-0.5 text-[11px] font-bold text-white shadow-xs"
+      class="absolute left-2 top-2 rounded-md bg-fchu-paisible px-2 py-0.5 text-[11px] font-bold text-white shadow-xs"
     >
       {{ hopital.acronyme }}
     </span>
@@ -149,7 +149,7 @@ function fermerConfirmation() {
         type="submit"
         :disabled="envoiEnCours"
         :aria-describedby="descriptionErreur"
-        class="rounded-lg bg-teal-800 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50"
+        class="rounded-lg bg-fchu-paisible px-3 py-2 text-sm font-semibold text-white hover:bg-fchu-paisible-dark disabled:opacity-50"
       >
         Enregistrer<span class="sr-only"> la photo — {{ nomCourt }}</span>
       </button>
@@ -176,7 +176,7 @@ function fermerConfirmation() {
         <button
           ref="boutonRetirer"
           type="button"
-          class="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 text-sm font-semibold text-red-700 shadow-sm hover:border-red-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          class="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 text-sm font-semibold text-red-700 shadow-sm hover:border-red-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible"
           @click="confirmationOuverte = true"
         >
           <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
@@ -188,7 +188,7 @@ function fermerConfirmation() {
     <div
       v-if="envoiEnCours"
       role="status"
-      class="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-white/70 text-sm font-semibold text-[#002855]"
+      class="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-white/70 text-sm font-semibold text-fchu-paisible"
     >
       <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
       Envoi de la photo…

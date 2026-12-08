@@ -8,12 +8,12 @@ TRUNCATE Reservation, Utilisateur, Achalandage, Sommaire, Emplacement, FL, FF, H
 RESTART IDENTITY CASCADE;
 
 -- 1. Hopital
-INSERT INTO Hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude) VALUES
-('CHUL', 'Centre hospitalier de l''Université Laval', '2705 Boulevard Laurier',         'Québec', 'QC', 'G1V 4G2', 46.76788, -71.28234),
-('NCH',  'Nouveau complexe hospitalier',              '1825 Boulevard Henri-Bourassa', 'Québec', 'QC', 'G1J 0H4', 46.83613, -71.22704),
-('HSFA', 'Hôpital Saint-François d''Assise',          '10 Rue de l''Espinay',          'Québec', 'QC', 'G1L 3L5', 46.82751, -71.23669),
-('HSS',  'Hôpital du Saint-Sacrement',                '1050 Chemin Sainte-Foy',        'Québec', 'QC', 'G1S 4L8', 46.79902, -71.24657),
-('HDQ',  'L''Hôtel-Dieu de Québec',                  '11 Côte du Palais',             'Québec', 'QC', 'G1R 2J6', 46.81529, -71.21085);
+INSERT INTO Hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, icone, nom_court, specialite, quartier) VALUES
+('CHUL', 'Centre hospitalier de l''Université Laval', '2705 Boulevard Laurier',         'Québec', 'QC', 'G1V 4G2', 46.76788, -71.28234, 'fa-solid fa-child-reaching', 'CHUL',            'Pédiatrie & Mère-Enfant',                    'Sainte-Foy'),
+('NCH',  'Nouveau complexe hospitalier',              '1825 Boulevard Henri-Bourassa', 'Québec', 'QC', 'G1J 0H4', 46.83613, -71.22704, 'fa-solid fa-hospital-user',  'HEJ / NCH',       'Traumatologie, Neurosciences & Recherche',   'Limoilou'),
+('HSFA', 'Hôpital Saint-François d''Assise',          '10 Rue de l''Espinay',          'Québec', 'QC', 'G1L 3L5', 46.82751, -71.23669, 'fa-solid fa-baby',           'Saint-François',  'Obstétrique & Santé vasculaire',             'La Cité-Limoilou'),
+('HSS',  'Hôpital du Saint-Sacrement',                '1050 Chemin Sainte-Foy',        'Québec', 'QC', 'G1S 4L8', 46.79902, -71.24657, 'fa-solid fa-eye',            'Saint-Sacrement', 'Ophtalmologie & Santé du sein',              'Montcalm'),
+('HDQ',  'L''Hôtel-Dieu de Québec',                  '11 Côte du Palais',             'Québec', 'QC', 'G1R 2J6', 46.81529, -71.21085, 'fa-solid fa-hospital',       'Hôtel-Dieu',      'Oncologie, Néphrologie & Soins spécialisés', 'Vieux-Québec');
 
 -- 2. FL (Facteur de localisation)
 INSERT INTO FL (fl, type_lieu) VALUES

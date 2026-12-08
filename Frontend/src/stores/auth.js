@@ -75,7 +75,7 @@ export const useAuthStore = defineStore('auth', () => {
       setSession(data.data.utilisateur, data.data.token)
       return { success: true, user: currentUser.value }
     } catch (error) {
-      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+      return { success: false, message: 'Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.' }
     } finally {
       isLoading.value = false
     }
@@ -107,7 +107,7 @@ export const useAuthStore = defineStore('auth', () => {
 
       return await login(email, password)
     } catch (error) {
-      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+      return { success: false, message: 'Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.' }
     } finally {
       isLoading.value = false
     }
@@ -194,7 +194,7 @@ export const useAuthStore = defineStore('auth', () => {
       localStorage.setItem('chu_users', JSON.stringify(users.value))
       return { success: true, users: users.value }
     } catch (error) {
-      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+      return { success: false, message: 'Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.' }
     } finally {
       isLoading.value = false
     }

@@ -70,12 +70,6 @@
             >
               {{ isAvailableForSelectedRange ? 'Disponible pour ces dates' : 'Occupé pour ces dates' }}
             </span>
-            <span
-              v-else
-              class="absolute top-3 right-3 bg-emerald-700 text-white text-xs font-medium px-3 py-1 rounded-md"
-            >
-              Disponible
-            </span>
           </div>
 
           <div>

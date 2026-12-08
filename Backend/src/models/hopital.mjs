@@ -41,20 +41,26 @@ export async function findHospitalEmplacements(id) {
 }
 
 
-export async function createHospital({ acronyme, nom, adresse, ville, province, code_postal, latitude, longitude }) {
+export async function createHospital({
+  acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, icone, nom_court, specialite, quartier,
+}) {
   const request = `
-    INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, icone, nom_court, specialite, quartier)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
     RETURNING *
   `;
 
-  const result = await pool.query(request, [acronyme, nom, adresse, ville, province, code_postal, latitude, longitude]);
+  const result = await pool.query(request, [
+    acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, icone, nom_court, specialite, quartier,
+  ]);
 
   return result.rows[0];
 }
 
 
-export async function updateHospital(id, { acronyme, nom, adresse, ville, province, code_postal, latitude, longitude }) {
+export async function updateHospital(id, {
+  acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, icone, nom_court, specialite, quartier,
+}) {
   const request = `
     UPDATE hopital
     SET acronyme = $1,
@@ -64,12 +70,18 @@ export async function updateHospital(id, { acronyme, nom, adresse, ville, provin
         province = $5,
         code_postal = $6,
         latitude = $7,
-        longitude = $8
-    WHERE id = $9
+        longitude = $8,
+        icone = $9,
+        nom_court = $10,
+        specialite = $11,
+        quartier = $12
+    WHERE id = $13
     RETURNING *
   `;
 
-  const result = await pool.query(request, [acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, id]);
+  const result = await pool.query(request, [
+    acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, icone, nom_court, specialite, quartier, id,
+  ]);
 
   return result.rows[0];
 }

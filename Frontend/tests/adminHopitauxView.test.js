@@ -28,7 +28,7 @@ describe('AdminHopitauxView', () => {
   })
 
   it('n’affiche plus l’état d’une visite précédente en revenant sur la page', async () => {
-    store.erreurAjout = 'Accès refusé'
+    store.erreurEnvoi = 'Accès refusé'
     store.hopitalSelectionne = { id: 2, nom: 'HSFA' }
     store.emplacements = [{ id: 4, lieu_specifique: 'Hall' }]
 
@@ -47,6 +47,132 @@ describe('AdminHopitauxView', () => {
     await wrapper.find('li button[aria-pressed]').trigger('click')
 
     expect(selection).toHaveBeenCalledWith({ id: 2, acronyme: 'HSFA', nom: 'Hôpital Saint-François d’Assise' })
+  })
+
+  describe('modal d’ajout et de modification', () => {
+    const CHUL = { id: 1, acronyme: 'CHUL', nom: 'CHUL', adresse: '2705 Boulevard Laurier', ville: 'Québec', province: 'QC', latitude: 46.7, longitude: -71.2 }
+
+    async function monterAvecModal() {
+      store.hopitaux = [CHUL]
+      return monter({ attachTo: document.body, global: { stubs: { RouterLink: true, teleport: true } } })
+    }
+
+    const dialogue = (wrapper) => wrapper.find('[role="dialog"]')
+    const ouvrirAjout = (wrapper) => wrapper.find('button:has(.fa-plus)').trigger('click')
+    const ouvrirModification = (wrapper) => wrapper.find('li button:has(.fa-pen-to-square)').trigger('click')
+
+    it('ouvre un formulaire d’ajout vide', async () => {
+      const wrapper = await monterAvecModal()
+
+      await ouvrirAjout(wrapper)
+
+      expect(dialogue(wrapper).find('#hopital-acronyme').element.value).toBe('')
+      expect(dialogue(wrapper).find('#hopital-photo').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('ouvre la modification pré-remplie avec l’hôpital de la carte, sans sélectionner la carte', async () => {
+      const selection = vi.spyOn(store, 'selectionnerHopital')
+      const wrapper = await monterAvecModal()
+
+      await ouvrirModification(wrapper)
+
+      expect(dialogue(wrapper).find('#hopital-acronyme').element.value).toBe('CHUL')
+      expect(dialogue(wrapper).find('#hopital-ville').element.value).toBe('Québec')
+      expect(dialogue(wrapper).find('#hopital-photo').exists()).toBe(false)
+      expect(selection).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('se ferme après une modification réussie', async () => {
+      vi.spyOn(store, 'modifierHopital').mockResolvedValue({ ...CHUL, acronyme: 'CHUL' })
+      const wrapper = await monterAvecModal()
+      await ouvrirModification(wrapper)
+
+      await dialogue(wrapper).find('form').trigger('submit')
+      await flushPromises()
+
+      expect(store.modifierHopital).toHaveBeenCalledOnce()
+      expect(dialogue(wrapper).exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('reste ouvert avec l’erreur quand l’enregistrement échoue', async () => {
+      vi.spyOn(store, 'modifierHopital').mockImplementation(async () => {
+        store.erreurEnvoi = "Un hôpital avec l'acronyme « HSFA » existe déjà"
+        return null
+      })
+      const wrapper = await monterAvecModal()
+      await ouvrirModification(wrapper)
+
+      await dialogue(wrapper).find('form').trigger('submit')
+      await flushPromises()
+
+      expect(dialogue(wrapper).find('[role="alert"]').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('se ferme avec Annuler sans rien envoyer', async () => {
+      const ajouter = vi.spyOn(store, 'ajouterHopital')
+      const wrapper = await monterAvecModal()
+      await ouvrirAjout(wrapper)
+
+      await dialogue(wrapper).find('form button[type="button"]').trigger('click')
+
+      expect(dialogue(wrapper).exists()).toBe(false)
+      expect(ajouter).not.toHaveBeenCalled()
+      wrapper.unmount()
+    })
+
+    it('ne se ferme ni avec Échap ni avec Annuler pendant un envoi', async () => {
+      const wrapper = await monterAvecModal()
+      await ouvrirModification(wrapper)
+      store.envoiEnCours = true
+
+      await dialogue(wrapper).find('#hopital-nom').trigger('keydown', { key: 'Escape' })
+      await dialogue(wrapper).find('form button[type="button"]').trigger('click')
+
+      expect(dialogue(wrapper).exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('n’affiche plus que « Fermer » quand l’hôpital est ajouté sans sa photo, sans second envoi possible', async () => {
+      URL.createObjectURL = vi.fn(() => 'blob:apercu')
+      URL.revokeObjectURL = vi.fn()
+      const ajouter = vi.spyOn(store, 'ajouterHopital').mockImplementation(async () => {
+        store.erreurEnvoi = 'L’hôpital HX a été ajouté, mais pas sa photo.'
+        return { id: 7, acronyme: 'HX', nom: 'HX' }
+      })
+      const wrapper = await monterAvecModal()
+      await ouvrirAjout(wrapper)
+      for (const [id, valeur] of Object.entries({ acronyme: 'HX', nom: 'HX', adresse: '1 rue A', ville: 'Québec', latitude: '46,8', longitude: '-71,2' })) {
+        await dialogue(wrapper).find(`#hopital-${id}`).setValue(valeur)
+      }
+      const champPhoto = dialogue(wrapper).find('#hopital-photo')
+      Object.defineProperty(champPhoto.element, 'files', { value: [new File(['x'], 'hx.png', { type: 'image/png' })], configurable: true })
+      await champPhoto.trigger('change')
+
+      await dialogue(wrapper).find('form').trigger('submit')
+      await flushPromises()
+
+      expect(ajouter).toHaveBeenCalledOnce()
+      expect(dialogue(wrapper).find('form').exists()).toBe(false)
+      await dialogue(wrapper).find('button').trigger('click')
+      expect(dialogue(wrapper).exists()).toBe(false)
+      delete URL.createObjectURL
+      delete URL.revokeObjectURL
+      wrapper.unmount()
+    })
+
+    it('se ferme avec Échap', async () => {
+      const wrapper = await monterAvecModal()
+      await ouvrirAjout(wrapper)
+
+      await dialogue(wrapper).find('#hopital-nom').trigger('keydown', { key: 'Escape' })
+
+      expect(dialogue(wrapper).exists()).toBe(false)
+      wrapper.unmount()
+    })
   })
 
   describe('photo d’un hôpital de la liste', () => {

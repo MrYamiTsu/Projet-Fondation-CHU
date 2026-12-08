@@ -1,5 +1,6 @@
+// Clés : ids des hôpitaux dans la base de production (Neon).
 export const mockEtagesData = {
-  CHUL: [
+  1: [
     {
       id: 1,
       niveau: 0,
@@ -55,7 +56,7 @@ export const mockEtagesData = {
       ],
     },
   ],
-  NCH: [
+  2: [
     {
       id: 3,
       niveau: 0,
@@ -120,7 +121,7 @@ export const mockEtagesData = {
       ],
     },
   ],
-  HSFA: [
+  3: [
     {
       id: 6,
       niveau: 0,
@@ -164,7 +165,7 @@ export const mockEtagesData = {
       ],
     },
   ],
-  HSS: [
+  4: [
     {
       id: 8,
       niveau: -1,

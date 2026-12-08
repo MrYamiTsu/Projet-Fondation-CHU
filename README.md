@@ -41,8 +41,10 @@ Plateforme web de consultation, de filtrage et d'administration des opportunité
 .
 ├── Backend/
 │   ├── bd/                     # Schéma SQL et données initiales
-│   │   ├── creation_bd.sql
-│   │   └── seed.sql
+│   │   ├── 01_creation_bd.sql
+│   │   ├── 02_seed.sql
+│   │   ├── 03_seed_etages.sql
+│   │   └── migrations/
 │   ├── src/
 │   │   ├── controllers/        # Contrôleurs Express (auth, emplacements)
 │   │   ├── middlewares/        # Validation et vérification des jetons
@@ -129,14 +131,15 @@ docker compose up --build
 
 Les scripts d'initialisation se trouvent dans `Backend/bd/` :
 
-- `creation_bd.sql` : création des tables (`Hopital`, `FL`, `FF`, `Emplacement`, `Achalandage`, `Utilisateur`).
-- `seed.sql` : insertion des données initiales.
+- `01_creation_bd.sql` : création des tables (`Hopital`, `FL`, `FF`, `Emplacement`, `Achalandage`, `Utilisateur`).
+- `02_seed.sql` et `03_seed_etages.sql` : insertion des données initiales (les préfixes fixent l’ordre d’exécution au démarrage du conteneur).
 
 Exécution manuelle avec `psql` :
 
 ```bash
-psql -U postgres -d projet_integrateur -f Backend/bd/creation_bd.sql
-psql -U postgres -d projet_integrateur -f Backend/bd/seed.sql
+psql -U postgres -d projet_integrateur -f Backend/bd/01_creation_bd.sql
+psql -U postgres -d projet_integrateur -f Backend/bd/02_seed.sql
+psql -U postgres -d projet_integrateur -f Backend/bd/03_seed_etages.sql
 ```
 
 ### Migrations
@@ -278,6 +281,38 @@ Retour arrière, seulement si aucun emplacement n'est rattaché à HDQ :
 
 ```sql
 delete from hopital where acronyme = 'HDQ';
+```
+
+La migration `006` ajoute l'apparence d'un hôpital sur la carte de l'accueil : `icone` (classes Font Awesome, par exemple `fa-solid fa-eye`), `nom_court`, `specialite` et `quartier`. Les quatre colonnes sont facultatives et modifiables dans la fenêtre d'ajout ou de modification d'un hôpital. La migration remplit CHUL, HDQ, NCH, HSFA et HSS (trouvés par acronyme, quelle que soit la casse) avec leur apparence actuelle, sans écraser une valeur déjà remplie : elle peut être relancée sans risque. Attention : la relancer re-remplit, pour ces 5 hôpitaux d'origine, les champs d'apparence laissés vides (par exemple un quartier effacé dans la fenêtre de modification reprend sa valeur d'origine).
+
+**Appliquer `006` avant de déployer le code qui l'utilise.** Sans ces colonnes, la liste des hôpitaux et la carte fonctionnent (avec l'icône par défaut et sans nom court, spécialité ni quartier), mais l'ajout et la modification d'un hôpital échouent (erreur 500). L'inverse est sans risque : l'ancien code ignore les nouvelles colonnes.
+
+```bash
+# Bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Backend/bd/migrations/006_hopital_apparence.sql
+```
+
+```powershell
+# PowerShell
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f Backend/bd/migrations/006_hopital_apparence.sql
+```
+
+Avec Docker :
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/migrations/006_hopital_apparence.sql'
+```
+
+Retour arrière (uniquement après avoir redéployé l'ancien code) : l'apparence saisie est perdue.
+
+```sql
+begin;
+alter table hopital
+   drop column if exists quartier,
+   drop column if exists specialite,
+   drop column if exists nom_court,
+   drop column if exists icone;
+commit;
 ```
 
 ## Scripts npm

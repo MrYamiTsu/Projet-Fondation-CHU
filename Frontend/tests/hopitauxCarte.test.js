@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { hopitauxPourCarte, estPlacable } from '../src/utils/hopitauxCarte.js'
 import { echapperHtml } from '../src/utils/echapperHtml.js'
-import { hospitals } from '../src/data/mockData.js'
 
 const CHUL_BD = {
   id: 1,
@@ -35,11 +34,28 @@ describe('hopitauxPourCarte', () => {
     expect(resultat.some(estPlacable)).toBe(false)
   })
 
-  it('fusionne un hôpital connu avec son apparence, en prenant nom, adresse et position de la base', () => {
-    const [chul] = hopitauxPourCarte([{ ...CHUL_BD, acronyme: 'chul', latitude: 46.7, longitude: -71.3 }], false)
+  it('se replie sur des hôpitaux identifiés par leur id de production, pour les plans de démonstration', () => {
+    expect(hopitauxPourCarte([], true).map((h) => [h.code, h.id])).toEqual([
+      ['CHUL', 1], ['HDQ', 6], ['NCH', 2], ['HSFA', 3], ['HSS', 4],
+    ])
+  })
+
+  it('lit l’apparence enregistrée en base, quel que soit l’acronyme', () => {
+    const [chul] = hopitauxPourCarte([{
+      ...CHUL_BD,
+      acronyme: 'CHU-L',
+      latitude: 46.7,
+      longitude: -71.3,
+      icone: 'fa-solid fa-child-reaching',
+      nom_court: 'CHUL',
+      specialite: 'Pédiatrie & Mère-Enfant',
+      quartier: 'Sainte-Foy',
+    }], false)
 
     expect(chul).toMatchObject({
-      code: 'chul',
+      id: 1,
+      code: 'CHU-L',
+      icon: 'fa-solid fa-child-reaching',
       name: 'CHU de Québec – CHUL',
       shortName: 'CHUL',
       specialty: 'Pédiatrie & Mère-Enfant',
@@ -58,6 +74,7 @@ describe('hopitauxPourCarte', () => {
     ], false)
 
     expect(nouveau).toEqual({
+      id: 9,
       code: 'HEJ',
       name: 'Hôpital de l’Enfant-Jésus',
       shortName: '',

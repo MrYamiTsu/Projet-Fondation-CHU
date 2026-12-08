@@ -15,8 +15,8 @@ export const useEtagesStore = defineStore('etages', () => {
   const loading = ref(false)
   const error = ref(null)
 
-  async function fetchEtagesByHospital(hospitalCode) {
-    if (!hospitalCode) {
+  async function fetchEtagesByHospital(hopitalId) {
+    if (!hopitalId) {
       etages.value = []
       currentEtage.value = null
       selectedPin.value = null
@@ -29,9 +29,9 @@ export const useEtagesStore = defineStore('etages', () => {
     try {
       let data = null
       try {
-        let res = await fetch(`${API_BASE}/api/etages?nom=${encodeURIComponent(hospitalCode)}`)
+        let res = await fetch(`${API_BASE}/api/etages?hopital_id=${encodeURIComponent(hopitalId)}`)
         if (!res.ok && res.status === 404) {
-          res = await fetch(`${API_BASE}/etages?nom=${encodeURIComponent(hospitalCode)}`)
+          res = await fetch(`${API_BASE}/etages?hopital_id=${encodeURIComponent(hopitalId)}`)
         }
         if (res.ok) {
           data = await res.json()
@@ -44,7 +44,7 @@ export const useEtagesStore = defineStore('etages', () => {
         etages.value = data
       } else {
         // Utilisation des données de référence institutionnelles du CHU
-        etages.value = mockEtagesData[hospitalCode] || []
+        etages.value = mockEtagesData[hopitalId] || []
       }
 
       if (etages.value.length > 0) {
@@ -58,7 +58,7 @@ export const useEtagesStore = defineStore('etages', () => {
       return etages.value
     } catch (err) {
       error.value = err.message
-      etages.value = mockEtagesData[hospitalCode] || []
+      etages.value = mockEtagesData[hopitalId] || []
       currentEtage.value = etages.value[0] || null
       return etages.value
     } finally {

@@ -15,8 +15,8 @@ beforeEach(() => {
   vi.spyOn(store, 'ajouterHopital').mockResolvedValue({ id: 7, acronyme: 'HX', nom: 'Hôpital X' })
 })
 
-async function monter() {
-  const wrapper = mount(FormulaireHopital, { attachTo: document.body })
+async function monter(props = {}) {
+  const wrapper = mount(FormulaireHopital, { attachTo: document.body, props })
   await flushPromises()
   return wrapper
 }
@@ -39,7 +39,7 @@ const COMPLET = { acronyme: 'HX', nom: 'Hôpital X', adresse: '10 Rue de l’Esp
 const ADRESSE = { adresse: '10 Rue de l’Espinay', ville: 'Québec' }
 
 describe('FormulaireHopital', () => {
-  it('envoie le formulaire complet puis le remet à zéro, province comprise', async () => {
+  it('envoie le formulaire complet puis signale l’hôpital ajouté', async () => {
     const wrapper = await monter()
 
     await remplir(wrapper, { acronyme: 'HX', nom: 'Hôpital X', ...ADRESSE, 'code-postal': 'g1j0a4' })
@@ -56,10 +56,13 @@ describe('FormulaireHopital', () => {
       code_postal: 'g1j0a4',
       latitude: '46,8',
       longitude: '-71,2',
+      icone: '',
+      nom_court: '',
+      specialite: '',
+      quartier: '',
     }, null)
-    expect(wrapper.find('#hopital-acronyme').element.value).toBe('')
-    expect(wrapper.find('#hopital-latitude').element.value).toBe('')
-    expect(wrapper.find('#hopital-province').element.value).toBe('QC')
+    expect(wrapper.emitted('enregistre')).toEqual([[{ id: 7, acronyme: 'HX', nom: 'Hôpital X' }]])
+    wrapper.unmount()
   })
 
   it('garde la saisie si l’ajout échoue', async () => {
@@ -72,6 +75,8 @@ describe('FormulaireHopital', () => {
 
     expect(store.ajouterHopital).toHaveBeenCalledOnce()
     expect(wrapper.find('#hopital-ville').element.value).toBe('Québec')
+    expect(wrapper.emitted('enregistre')).toBeUndefined()
+    wrapper.unmount()
   })
 
   it('n’envoie pas un formulaire sans coordonnées', async () => {
@@ -109,25 +114,128 @@ describe('FormulaireHopital', () => {
     expect(wrapper.find('#hopital-nom-erreur').exists()).toBe(true)
   })
 
-  it('ouvre la fenêtre de connexion quand la session a expiré', async () => {
+  it('signale une erreur sur un champ obligatoire vidé dès qu’on le quitte', async () => {
+    const wrapper = await monter()
+
+    await wrapper.find('#hopital-nom').trigger('blur')
+
+    expect(wrapper.find('#hopital-nom-erreur').exists()).toBe(true)
+    expect(wrapper.find('#hopital-ville-erreur').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('n’affiche pas l’erreur d’un envoi précédent en rouvrant le formulaire', async () => {
+    store.erreurEnvoi = 'Acronyme déjà pris'
+
+    const wrapper = await monter()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('annule sans rien envoyer', async () => {
+    const wrapper = await monter()
+    await remplir(wrapper, COMPLET)
+
+    await wrapper.find('button[type="button"]').trigger('click')
+
+    expect(wrapper.emitted('annuler')).toHaveLength(1)
+    expect(store.ajouterHopital).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('ferme le formulaire puis ouvre la fenêtre de connexion quand la session a expiré', async () => {
     const auth = useAuthStore()
     const ouvrir = vi.spyOn(auth, 'openLogin')
     const wrapper = await monter()
-    store.erreurAjout = 'Votre session a expiré.'
+    store.erreurEnvoi = 'Votre session a expiré.'
     store.reconnexionRequise = true
     await flushPromises()
 
     await wrapper.find('[role="alert"] button').trigger('click')
 
+    expect(wrapper.emitted('annuler')).toHaveLength(1)
     expect(ouvrir).toHaveBeenCalledOnce()
   })
 
   it('ne propose pas de se reconnecter pour une autre erreur d’ajout', async () => {
     const wrapper = await monter()
-    store.erreurAjout = 'Acronyme déjà pris'
+    store.erreurEnvoi = 'Acronyme déjà pris'
     await flushPromises()
 
     expect(wrapper.find('[role="alert"] button').exists()).toBe(false)
+  })
+
+  describe('modification d’un hôpital', () => {
+    const HOPITAL = {
+      id: 3,
+      acronyme: 'CHUL',
+      nom: 'Centre hospitalier de l’Université Laval',
+      adresse: '2705 Boulevard Laurier',
+      ville: 'Québec',
+      province: 'QC',
+      code_postal: null,
+      latitude: 46.7686,
+      longitude: -71.2836,
+      image_url: 'https://img/chul.png',
+      icone: 'fa-solid fa-child-reaching',
+      nom_court: 'CHUL',
+      specialite: null,
+      quartier: 'Sainte-Foy',
+    }
+
+    beforeEach(() => {
+      vi.spyOn(store, 'modifierHopital').mockResolvedValue({ ...HOPITAL, nom: 'CHUL modifié' })
+    })
+
+    it('envoie les valeurs pré-remplies et modifiées à la modification de cet hôpital', async () => {
+      const wrapper = await monter({ hopital: HOPITAL })
+
+      await remplir(wrapper, { acronyme: 'CHU-L', nom: 'CHUL modifié', quartier: 'Saint-Sacrement' })
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(store.modifierHopital).toHaveBeenCalledWith(3, {
+        acronyme: 'CHU-L',
+        nom: 'CHUL modifié',
+        adresse: '2705 Boulevard Laurier',
+        ville: 'Québec',
+        province: 'QC',
+        code_postal: '',
+        latitude: '46.7686',
+        longitude: '-71.2836',
+        icone: 'fa-solid fa-child-reaching',
+        nom_court: 'CHUL',
+        specialite: '',
+        quartier: 'Saint-Sacrement',
+      })
+      expect(store.ajouterHopital).not.toHaveBeenCalled()
+      expect(wrapper.emitted('enregistre')).toEqual([[{ ...HOPITAL, nom: 'CHUL modifié' }]])
+      wrapper.unmount()
+    })
+
+    it('n’envoie pas une icône qui n’est pas un nom Font Awesome', async () => {
+      const wrapper = await monter({ hopital: HOPITAL })
+
+      await remplir(wrapper, { icone: 'fa-solid" onclick="x' })
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(store.modifierHopital).not.toHaveBeenCalled()
+      expect(wrapper.find('#hopital-icone').attributes('aria-invalid')).toBe('true')
+      wrapper.unmount()
+    })
+
+    it('reste ouvert si la modification échoue', async () => {
+      store.modifierHopital.mockResolvedValue(null)
+      const wrapper = await monter({ hopital: HOPITAL })
+
+      await wrapper.find('form').trigger('submit')
+      await flushPromises()
+
+      expect(wrapper.emitted('enregistre')).toBeUndefined()
+      wrapper.unmount()
+    })
   })
 
   describe('photo facultative', () => {
@@ -141,7 +249,7 @@ describe('FormulaireHopital', () => {
       delete URL.revokeObjectURL
     })
 
-    it('envoie la photo choisie avec l’hôpital puis vide le champ', async () => {
+    it('envoie la photo choisie avec l’hôpital', async () => {
       const wrapper = await monter()
       const photo = photoPng()
 
@@ -151,7 +259,7 @@ describe('FormulaireHopital', () => {
       await flushPromises()
 
       expect(store.ajouterHopital.mock.calls[0][1]).toBe(photo)
-      expect(wrapper.find('img').exists()).toBe(false)
+      wrapper.unmount()
     })
 
     it('vide la sélection avec Retirer, sans rien envoyer', async () => {

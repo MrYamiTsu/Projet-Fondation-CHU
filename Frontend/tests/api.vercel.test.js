@@ -44,6 +44,7 @@ function appel(handler, { method = 'GET', route, query: q = {}, token, body } = 
 const POSITION = { latitude: 46.8, longitude: -71.2 }
 const ADRESSE = { adresse: '1 rue A', ville: 'Québec', province: 'QC', code_postal: null }
 const VALEURS_ADRESSE = ['1 rue A', 'Québec', 'QC', null]
+const SANS_APPARENCE = [null, null, null, null]
 
 beforeEach(() => {
   query.mockReset()
@@ -219,9 +220,33 @@ describe('api/hopitaux', () => {
     expect(res.statusCode).toBe(201)
     expect(res.body.data.hopital.id).toBe(7)
     expect(query.mock.calls[0][0]).toContain(
-      'INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)',
+      'INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude,',
     )
-    expect(query.mock.calls[0][1]).toEqual(['HX', 'Hôpital X', '1 rue A', 'Québec', 'QC', 'G1V 4G2', 46.7725, -71.2785])
+    expect(query.mock.calls[0][1]).toEqual([
+      'HX', 'Hôpital X', '1 rue A', 'Québec', 'QC', 'G1V 4G2', 46.7725, -71.2785, ...SANS_APPARENCE,
+    ])
+  })
+
+  it('POST admin → enregistre l’apparence nettoyée', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 7 }] })
+    await appel(hopitaux, {
+      method: 'POST',
+      token: tokenAdmin,
+      body: { ...HOPITAL, icone: ' fa-solid fa-eye ', nom_court: ' X ', specialite: '', quartier: 'Montcalm' },
+    })
+
+    expect(query.mock.calls[0][1].slice(-4)).toEqual(['fa-solid fa-eye', 'X', null, 'Montcalm'])
+  })
+
+  it.each([
+    ['une icône qui n’est pas une classe Font Awesome', { icone: 'fa-eye" onmouseover="x' }],
+    ['un quartier trop long', { quartier: 'Q'.repeat(101) }],
+  ])('POST et PUT admin avec %s → 400 sans écriture', async (_cas, apparence) => {
+    const creation = await appel(hopitaux, { method: 'POST', token: tokenAdmin, body: { ...HOPITAL, ...apparence } })
+    const modification = await appel(hopitaux, { method: 'PUT', route: '3', token: tokenAdmin, body: { ...HOPITAL, ...apparence } })
+
+    expect([creation.statusCode, modification.statusCode]).toEqual([400, 400])
+    expect(query).not.toHaveBeenCalled()
   })
 
   it('POST sur une sous-route inconnue → 404', async () => {
@@ -280,7 +305,7 @@ describe('api/hopitaux', () => {
 
     expect(res.statusCode).toBe(200)
     expect(res.body.data).toEqual({ hopital: { id: 3, acronyme: 'HX', nom: 'Hôpital X' } })
-    expect(query.mock.calls[1][1]).toEqual(['HX', 'Hôpital X', ...VALEURS_ADRESSE, 46.9, -71.3, 3])
+    expect(query.mock.calls[1][1]).toEqual(['HX', 'Hôpital X', ...VALEURS_ADRESSE, 46.9, -71.3, ...SANS_APPARENCE, 3])
   })
 
   it('PUT admin avec une partie d’adresse → les autres parties actuelles sont gardées', async () => {
@@ -293,12 +318,12 @@ describe('api/hopitaux', () => {
     })
 
     expect(query.mock.calls[1][0]).toContain('code_postal = $6')
-    expect(query.mock.calls[1][1]).toEqual(['HX', 'X', '1 rue A', 'Lévis', 'QC', null, 46.8, -71.2, 3])
+    expect(query.mock.calls[1][1]).toEqual(['HX', 'X', '1 rue A', 'Lévis', 'QC', null, 46.8, -71.2, ...SANS_APPARENCE, 3])
   })
 
   it('PUT admin d’une ligne sans colonnes ville, province ni code postal → aucune erreur sans adresse envoyée', async () => {
     query
-      .mockResolvedValueOnce({ rows: [{ id: 3, adresse: '1 rue A, Québec', latitude: 46.81, longitude: -71.21 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 3, acronyme: 'HX', adresse: '1 rue A, Québec', latitude: 46.81, longitude: -71.21 }] })
       .mockResolvedValueOnce({ rows: [{ id: 3 }] })
     const res = await appel(hopitaux, {
       method: 'PUT',
@@ -308,22 +333,47 @@ describe('api/hopitaux', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    expect(query.mock.calls[1][1]).toEqual(['HX', 'X', '1 rue A, Québec', null, null, null, 46.8, -71.2, 3])
+    expect(query.mock.calls[1][1]).toEqual(['HX', 'X', '1 rue A, Québec', null, null, null, 46.8, -71.2, ...SANS_APPARENCE, 3])
   })
 
   const doublonAcronyme = () =>
     Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'hopital_acronyme_unique_lower' })
 
-  it.each([
-    ['POST', undefined, 'CHUL'],
-    ['PUT', '2', 'chul'],
-  ])('%s admin avec un acronyme déjà pris (%s, %s) → 409', async (method, route, acronyme) => {
-    if (method === 'PUT') query.mockResolvedValueOnce({ rows: [{ id: 2, ...ADRESSE }] })
+  it('POST admin avec un acronyme déjà pris → 409', async () => {
     query.mockRejectedValueOnce(doublonAcronyme())
-    const res = await appel(hopitaux, { method, route, token: tokenAdmin, body: { ...HOPITAL, acronyme, nom: 'Hôpital' } })
+    const res = await appel(hopitaux, { method: 'POST', token: tokenAdmin, body: { ...HOPITAL, acronyme: 'CHUL', nom: 'Hôpital' } })
 
     expect(res.statusCode).toBe(409)
-    expect(res.body.message).toBe(`Un hôpital avec l'acronyme « ${acronyme} » existe déjà`)
+    expect(res.body.message).toBe('Un hôpital avec l\'acronyme « CHUL » existe déjà')
+  })
+
+  const APPARENCE = { icone: 'fa-solid fa-eye', nom_court: 'X', specialite: 'Ophtalmologie', quartier: 'Montcalm' }
+
+  it('PUT admin sans apparence → conserve l’apparence actuelle', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...HOPITAL_ACTUEL, ...APPARENCE }] }).mockResolvedValueOnce({ rows: [{ id: 3 }] })
+    await appel(hopitaux, { method: 'PUT', route: '3', token: tokenAdmin, body: HOPITAL })
+
+    expect(query.mock.calls[1][1].slice(-5, -1)).toEqual(['fa-solid fa-eye', 'X', 'Ophtalmologie', 'Montcalm'])
+  })
+
+  it('PUT admin avec des champs d’apparence vides ou à null → les efface, et garde les autres', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...HOPITAL_ACTUEL, ...APPARENCE }] }).mockResolvedValueOnce({ rows: [{ id: 3 }] })
+    await appel(hopitaux, {
+      method: 'PUT',
+      route: '3',
+      token: tokenAdmin,
+      body: { ...HOPITAL, icone: '', nom_court: null, quartier: 'Limoilou' },
+    })
+
+    expect(query.mock.calls[1][1].slice(-5, -1)).toEqual([null, null, 'Ophtalmologie', 'Limoilou'])
+  })
+
+  it('PUT admin avec un acronyme déjà pris → 409', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 2, acronyme: 'HX', ...ADRESSE }] }).mockRejectedValueOnce(doublonAcronyme())
+    const res = await appel(hopitaux, { method: 'PUT', route: '2', token: tokenAdmin, body: { ...HOPITAL, acronyme: 'CHUL' } })
+
+    expect(res.statusCode).toBe(409)
+    expect(res.body.message).toBe("Un hôpital avec l'acronyme « CHUL » existe déjà")
   })
 
   it('POST admin avec une violation d’unicité sur une autre contrainte → 500', async () => {
@@ -356,6 +406,26 @@ describe('api/etages', () => {
     expect(res.statusCode).toBe(200)
     expect(res.body[0].pins).toEqual([])
     expect(res.body[1].pins).toEqual([{ id: 10, etage_id: 2 }])
+  })
+
+  it('GET ?hopital_id= filtre par id d’hôpital avec un paramètre', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 1, niveau: 0 }] })
+      .mockResolvedValueOnce({ rows: [] })
+    const res = await appel(etages, { query: { hopital_id: '4', nom: 'CHUL' } })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toEqual([{ id: 1, niveau: 0, pins: [] }])
+    expect(query.mock.calls[0][0]).toContain('WHERE etage.hopital_id = $1')
+    expect(query.mock.calls[0][1]).toEqual([4])
+  })
+
+  it.each(['abc', '0', '-2', '1.5', '', '3000000000', ['1', '2']])('GET ?hopital_id=%s → 400 sans requête', async (hopitalId) => {
+    const res = await appel(etages, { query: { hopital_id: hopitalId } })
+
+    expect(res.statusCode).toBe(400)
+    expect(res.body.message).toBe("Veuillez fournir un id d'hôpital entier positif valide")
+    expect(query).not.toHaveBeenCalled()
   })
 
 })

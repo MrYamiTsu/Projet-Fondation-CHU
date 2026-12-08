@@ -106,7 +106,7 @@ function fermerConfirmation() {
 </script>
 
 <template>
-  <div class="relative h-28 w-full overflow-hidden bg-slate-100" :aria-busy="envoiEnCours">
+  <div class="relative h-28 w-full overflow-hidden rounded-t-xl bg-slate-100" :aria-busy="envoiEnCours">
     <img
       v-if="apercu"
       :src="apercu"
@@ -120,13 +120,13 @@ function fermerConfirmation() {
       class="h-full w-full object-cover"
       loading="lazy"
     >
-    <div v-else class="flex h-full w-full items-center justify-center text-[#122D5A]/40" aria-hidden="true">
+    <div v-else class="flex h-full w-full items-center justify-center text-fchu-paisible/40" aria-hidden="true">
       <i class="fa-solid fa-hospital text-3xl"></i>
     </div>
 
     <span
       v-if="hopital.acronyme"
-      class="absolute left-2 top-2 rounded-md bg-[#122D5A] px-2 py-0.5 text-[11px] font-bold text-white shadow-xs"
+      class="absolute left-2 top-2 rounded-md bg-fchu-paisible px-2 py-0.5 text-[11px] font-bold text-white shadow-xs"
     >
       {{ hopital.acronyme }}
     </span>
@@ -188,7 +188,7 @@ function fermerConfirmation() {
     <div
       v-if="envoiEnCours"
       role="status"
-      class="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-white/70 text-sm font-semibold text-[#122D5A]"
+      class="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-white/70 text-sm font-semibold text-fchu-paisible"
     >
       <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
       Envoi de la photo…

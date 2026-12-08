@@ -5,6 +5,12 @@ export const LONGUEUR_MAX_ACRONYME = 50
 export const LONGUEUR_MAX_NOM = 255
 export const LONGUEUR_MAX_ADRESSE = 255
 export const LONGUEUR_MAX_VILLE = 100
+export const LONGUEUR_MAX_ICONE = 100
+export const LONGUEUR_MAX_NOM_COURT = 100
+export const LONGUEUR_MAX_SPECIALITE = 255
+export const LONGUEUR_MAX_QUARTIER = 100
+// Format à garder synchronisé avec Backend/src/utils/apparenceHopital.mjs et api/_apparenceHopital.js.
+export const FORMAT_ICONE = /^fa-[a-z0-9-]+( fa-[a-z0-9-]+)*$/
 // Types et taille à garder synchronisés avec api/_cloudinary.js et le service Express.
 export const TYPES_PHOTO = ['image/jpeg', 'image/png', 'image/webp']
 export const TAILLE_MAX_PHOTO_MO = 4
@@ -17,6 +23,19 @@ function erreurChamp(valeur, libelle, longueurMax) {
   if (texte === '') return `${libelle} est obligatoire.`
   if (texte.length > longueurMax) return `${libelle} ne doit pas dépasser ${longueurMax} caractères.`
   return null
+}
+
+function erreurChampFacultatif(valeur, libelle, longueurMax) {
+  const texte = String(valeur ?? '').trim()
+  return texte.length > longueurMax ? `${libelle} ne doit pas dépasser ${longueurMax} caractères.` : null
+}
+
+function erreurIcone(icone) {
+  const texte = String(icone ?? '').trim()
+  if (texte !== '' && !FORMAT_ICONE.test(texte)) {
+    return 'Entrez un nom d’icône Font Awesome, par exemple fa-solid fa-eye, ou laissez le champ vide.'
+  }
+  return erreurChampFacultatif(texte, 'L’icône', LONGUEUR_MAX_ICONE)
 }
 
 function erreurCodePostal(codePostal) {
@@ -63,6 +82,10 @@ export function validerHopital(formulaire) {
     nom: erreurChamp(formulaire.nom, 'Le nom', LONGUEUR_MAX_NOM),
     ...validerAdresse(formulaire),
     ...validerCoordonnees(formulaire),
+    icone: erreurIcone(formulaire.icone),
+    nom_court: erreurChampFacultatif(formulaire.nom_court, 'Le nom court', LONGUEUR_MAX_NOM_COURT),
+    specialite: erreurChampFacultatif(formulaire.specialite, 'La spécialité', LONGUEUR_MAX_SPECIALITE),
+    quartier: erreurChampFacultatif(formulaire.quartier, 'Le quartier', LONGUEUR_MAX_QUARTIER),
   })
 }
 

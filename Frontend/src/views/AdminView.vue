@@ -183,7 +183,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <tr v-for="plot in filteredPlots" :key="plot.id" class="hover:bg-slate-50/70 transition-colors">
+                <tr v-for="plot in plotsVisibles" :key="plot.id" class="hover:bg-slate-50/70 transition-colors">
                   <!-- Nom et visuel -->
                   <td class="py-3.5 px-4">
                     <div class="flex items-center gap-3">
@@ -259,6 +259,7 @@
               </tbody>
             </table>
           </div>
+          <AfficherPlus v-if="resteAfficher" class="mb-4" @afficher="afficherPlus" />
         </div>
       </div>
 
@@ -768,6 +769,8 @@ import { useHopitauxStore } from '../stores/hopitaux.js'
 import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
 import ValeurCalculee from '../components/ValeurCalculee.vue'
+import AfficherPlus from '../components/AfficherPlus.vue'
+import { useAffichageProgressif } from '../composables/useAffichageProgressif'
 import {
   useCalculsEmplacement,
   libelleFacteur,
@@ -854,6 +857,7 @@ const filteredPlots = computed(() => {
     return true
   })
 })
+const { visibles: plotsVisibles, resteAfficher, afficherPlus } = useAffichageProgressif(filteredPlots)
 
 // TOGGLE DISPONIBILITÉ
 function toggleAvailability(plot) {

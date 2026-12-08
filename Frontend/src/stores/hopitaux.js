@@ -5,8 +5,7 @@ import { adressePourEnvoi, lireCoordonnee } from '../utils/adresseHopital.js'
 const configuredApi = import.meta.env.VITE_API_URL ?? import.meta.env.VITE_API_BASE
 const defaultApi = import.meta.env.DEV ? 'http://localhost:3000' : '/api'
 const API_URL = (configuredApi || defaultApi).replace(/\/+$/, '')
-const MESSAGE_RECONNEXION = 'Votre session a expiré. Reconnectez-vous pour ajouter un hôpital.'
-const MESSAGE_SESSION_PHOTO = 'Votre session a expiré. Reconnectez-vous puis réessayez.'
+const MESSAGE_SESSION_EXPIREE = 'Votre session a expiré. Reconnectez-vous puis réessayez.'
 
 function getErrorMessage(cause) {
   return cause instanceof TypeError
@@ -25,6 +24,23 @@ async function lireReponse(reponse, messageEchec) {
   return resultat
 }
 
+const CHAMPS_APPARENCE = ['icone', 'nom_court', 'specialite', 'quartier']
+
+function apparencePourEnvoi(formulaire) {
+  return Object.fromEntries(CHAMPS_APPARENCE.map((champ) => [champ, String(formulaire[champ] ?? '').trim() || null]))
+}
+
+function corpsHopital(formulaire) {
+  return {
+    acronyme: formulaire.acronyme.trim(),
+    nom: formulaire.nom.trim(),
+    ...adressePourEnvoi(formulaire),
+    latitude: lireCoordonnee(formulaire.latitude),
+    longitude: lireCoordonnee(formulaire.longitude),
+    ...apparencePourEnvoi(formulaire),
+  }
+}
+
 export const useHopitauxStore = defineStore('hopitaux', () => {
   const hopitaux = ref([])
   const chargement = ref(false)
@@ -34,7 +50,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
   const chargementEmplacements = ref(false)
   const erreurEmplacements = ref('')
   const envoiEnCours = ref(false)
-  const erreurAjout = ref('')
+  const erreurEnvoi = ref('')
   const reconnexionRequise = ref(false)
   let demandeEmplacements = 0
 
@@ -72,12 +88,13 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
 
   function remplacerHopital(hopital) {
     hopitaux.value = hopitaux.value.map((h) => (h.id === hopital.id ? hopital : h))
+    if (hopitalSelectionne.value?.id === hopital.id) hopitalSelectionne.value = hopital
   }
 
   async function requetePhoto(id, options, messageEchec) {
     try {
       const token = localStorage.getItem('token')
-      if (!token) throw Object.assign(new Error(MESSAGE_SESSION_PHOTO), { status: 401 })
+      if (!token) throw Object.assign(new Error(MESSAGE_SESSION_EXPIREE), { status: 401 })
 
       const reponse = await envoyerEnAdmin(`/hopitaux/${encodeURIComponent(id)}/image`, token, options)
       const hopital = (await lireReponse(reponse, messageEchec))?.data?.hopital
@@ -86,7 +103,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
       remplacerHopital(hopital)
       return hopital
     } catch (cause) {
-      const message = cause.status === 401 ? MESSAGE_SESSION_PHOTO : getErrorMessage(cause)
+      const message = cause.status === 401 ? MESSAGE_SESSION_EXPIREE : getErrorMessage(cause)
       throw Object.assign(new Error(message), { status: cause.status })
     }
   }
@@ -105,17 +122,17 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     try {
       return await televerserPhoto(hopital.id, photo)
     } catch (cause) {
-      erreurAjout.value =
+      erreurEnvoi.value =
         `L’hôpital ${hopital.nom} a été ajouté, mais pas sa photo (${cause.message}). ` +
         'Vous pouvez la réessayer depuis la liste des hôpitaux.'
       return hopital
     }
   }
 
-  async function ajouterHopital(formulaire, photo = null) {
+  async function soumettreFormulaire(envoyer) {
     if (envoiEnCours.value) return null
 
-    erreurAjout.value = ''
+    erreurEnvoi.value = ''
     reconnexionRequise.value = false
     const token = localStorage.getItem('token')
     if (!token) {
@@ -125,15 +142,19 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
 
     envoiEnCours.value = true
     try {
-      const reponse = await envoyerEnAdmin('/hopitaux', token, {
-        corps: {
-          acronyme: formulaire.acronyme.trim(),
-          nom: formulaire.nom.trim(),
-          ...adressePourEnvoi(formulaire),
-          latitude: lireCoordonnee(formulaire.latitude),
-          longitude: lireCoordonnee(formulaire.longitude),
-        },
-      })
+      return await envoyer(token)
+    } catch (cause) {
+      if (cause.status === 401) demanderReconnexion()
+      else erreurEnvoi.value = getErrorMessage(cause)
+      return null
+    } finally {
+      envoiEnCours.value = false
+    }
+  }
+
+  function ajouterHopital(formulaire, photo = null) {
+    return soumettreFormulaire(async (token) => {
+      const reponse = await envoyerEnAdmin('/hopitaux', token, { corps: corpsHopital(formulaire) })
       const resultat = await lireReponse(reponse, 'Échec de l’ajout de l’hôpital')
       const hopital = resultat?.data?.hopital
 
@@ -142,17 +163,27 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
       }
       hopitaux.value = [...hopitaux.value, hopital]
       return photo ? await ajouterPhotoApresCreation(hopital, photo) : hopital
-    } catch (cause) {
-      if (cause.status === 401) demanderReconnexion()
-      else erreurAjout.value = getErrorMessage(cause)
-      return null
-    } finally {
-      envoiEnCours.value = false
-    }
+    })
+  }
+
+  function modifierHopital(id, formulaire) {
+    return soumettreFormulaire(async (token) => {
+      const reponse = await envoyerEnAdmin(`/hopitaux/${encodeURIComponent(id)}`, token, {
+        method: 'PUT',
+        corps: corpsHopital(formulaire),
+      })
+      const hopital = (await lireReponse(reponse, 'Échec de la modification de l’hôpital'))?.data?.hopital
+
+      if (hopital?.id == null) {
+        throw new Error('Modification non confirmée. Actualisez la liste des hôpitaux.')
+      }
+      remplacerHopital(hopital)
+      return hopital
+    })
   }
 
   function demanderReconnexion() {
-    erreurAjout.value = MESSAGE_RECONNEXION
+    erreurEnvoi.value = MESSAGE_SESSION_EXPIREE
     reconnexionRequise.value = true
   }
 
@@ -185,7 +216,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     emplacements.value = []
     chargementEmplacements.value = false
     erreurEmplacements.value = ''
-    erreurAjout.value = ''
+    erreurEnvoi.value = ''
     reconnexionRequise.value = false
   }
 
@@ -198,10 +229,11 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     chargementEmplacements,
     erreurEmplacements,
     envoiEnCours,
-    erreurAjout,
+    erreurEnvoi,
     reconnexionRequise,
     fetchHopitaux,
     ajouterHopital,
+    modifierHopital,
     televerserPhoto,
     retirerPhoto,
     selectionnerHopital,

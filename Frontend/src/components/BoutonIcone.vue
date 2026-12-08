@@ -14,7 +14,7 @@ defineProps({
       type="button"
       v-bind="$attrs"
       :aria-label="nomAccessible"
-      class="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-[#002855] shadow-sm hover:border-slate-300 hover:bg-white"
+      class="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-fchu-paisible shadow-sm hover:border-slate-300 hover:bg-white"
     >
       <i :class="['fa-solid', icone]" aria-hidden="true"></i>
     </button>
@@ -29,7 +29,7 @@ defineProps({
 
 <style scoped>
 button:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid var(--color-fchu-paisible);
   outline-offset: 2px;
 }
 </style>

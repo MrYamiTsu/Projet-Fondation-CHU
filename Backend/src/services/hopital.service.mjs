@@ -7,6 +7,7 @@ import {
   updateHospitalImage,
 } from '../models/hopital.mjs';
 import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from '../utils/adresseHopital.mjs';
+import { validerApparence, garderApparenceAbsente } from '../utils/apparenceHopital.mjs';
 import { uploadImage, deleteImage, verifierImage } from '../utils/cloudinary.mjs';
 
 // Longueurs à garder synchronisées avec la table hopital et api/hopitaux.js.
@@ -107,9 +108,10 @@ export async function addHospital(donnees) {
   const { acronyme, nom } = validateDonnees(donnees);
   const adresse = validerAdresse(donnees);
   const coordonnees = validerCoordonnees(donnees);
+  const apparence = validerApparence(donnees);
 
   try {
-    return await createHospital({ acronyme, nom, ...adresse, ...coordonnees });
+    return await createHospital({ acronyme, nom, ...adresse, ...coordonnees, ...apparence });
   } catch (erreur) {
     throw toDuplicateError(erreur, acronyme);
   }
@@ -119,6 +121,7 @@ export async function modifyHospital(id, donnees) {
   const idValide = validateId(id, "Identifiant d'hôpital invalide");
   const { acronyme, nom } = validateDonnees(donnees);
   const coordonnees = validerCoordonnees(donnees);
+  const apparence = validerApparence(donnees);
   const hopitalActuel = await findHospitalById(idValide);
 
   if (!hopitalActuel) {
@@ -126,10 +129,11 @@ export async function modifyHospital(id, donnees) {
   }
 
   const adresse = adresseModifiee(hopitalActuel, donnees);
+  const apparenceFinale = garderApparenceAbsente(apparence, donnees, hopitalActuel);
   let hopital;
 
   try {
-    hopital = await updateHospital(idValide, { acronyme, nom, ...adresse, ...coordonnees });
+    hopital = await updateHospital(idValide, { acronyme, nom, ...adresse, ...coordonnees, ...apparenceFinale });
   } catch (erreur) {
     throw toDuplicateError(erreur, acronyme);
   }

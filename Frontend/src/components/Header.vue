@@ -131,10 +131,10 @@
                 class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-fchu-espoir"
                 aria-hidden="true"
               >
-                {{ (currentUser.name || currentUser.email || 'U').charAt(0).toUpperCase() }}
+                {{ (userDisplayName || 'U').charAt(0).toUpperCase() }}
               </span>
               <span class="max-w-[140px] truncate text-xs font-medium">
-                {{ currentUser.name || currentUser.email }}
+                {{ userDisplayName }}
               </span>
               <i class="fa-solid fa-chevron-down text-[10px] text-white/70 transition-transform" :class="{ 'rotate-180': userMenuOpen }" aria-hidden="true"></i>
             </button>
@@ -154,10 +154,10 @@
               >
               <div class="border-b border-slate-100 px-4 py-2">
                 <p class="truncate text-xs font-semibold text-slate-900">
-                  {{ currentUser.name || currentUser.email }}
-                </p>
-                <p class="text-[11px] text-slate-500">
                   {{ isAdmin ? 'Administrateur' : 'Membre' }}
+                </p>
+                <p v-if="currentUser.email" class="truncate text-[11px] text-slate-500">
+                  {{ currentUser.email }}
                 </p>
               </div>
 
@@ -293,10 +293,10 @@
         <div class="mt-2 flex items-center justify-between border-t border-white/10 pt-3 px-3">
           <div class="min-w-0">
             <p class="truncate text-xs font-semibold text-white">
-              {{ currentUser.name || currentUser.email }}
+              {{ userDisplayName }}
             </p>
-            <p class="text-[11px] text-white/65">
-              {{ isAdmin ? 'Administrateur' : 'Membre' }}
+            <p v-if="currentUser.email" class="truncate text-[11px] text-white/75">
+              {{ currentUser.email }}
             </p>
           </div>
           <button
@@ -333,6 +333,15 @@ const mobileMenuOpen = ref(false)
 const adminMenuRef = ref(null)
 const userMenuRef = ref(null)
 const surPageAdmin = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
+
+const userDisplayName = computed(() => {
+  const user = currentUser.value
+  if (!user) return ''
+  const fullName = [user.prenom, user.nom].filter(Boolean).join(' ').trim()
+  if (fullName) return fullName
+  if (user.name && !user.name.includes('@')) return user.name
+  return 'Mon compte'
+})
 
 function deconnecter() {
   const pageProtegee = routeRequiresAuth(route)

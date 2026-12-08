@@ -203,6 +203,22 @@ export const useAuthStore = defineStore('auth', () => {
       }))
 
       localStorage.setItem('chu_users', JSON.stringify(users.value))
+
+      if (currentUser.value?.email) {
+        const moi = users.value.find(
+          (u) => u.email?.toLowerCase() === currentUser.value.email.toLowerCase(),
+        )
+        if (moi && (moi.prenom || moi.nom)) {
+          currentUser.value = {
+            ...currentUser.value,
+            prenom: moi.prenom,
+            nom: moi.nom,
+            name: `${moi.prenom || ''} ${moi.nom || ''}`.trim() || currentUser.value.name,
+          }
+          localStorage.setItem('chu_current_user', JSON.stringify(currentUser.value))
+        }
+      }
+
       return { success: true, users: users.value }
     } catch (error) {
       return { success: false, message: 'Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.' }

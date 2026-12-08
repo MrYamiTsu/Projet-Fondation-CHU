@@ -10,6 +10,7 @@ import {
 } from './_http.js';
 import { SELECT_EMPLACEMENT } from './_emplacements.js';
 import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from './_adresseHopital.js';
+import { validerApparence, garderApparenceAbsente } from './_apparenceHopital.js';
 import { uploadImage, deleteImage, lireImage } from './_cloudinary.js';
 
 // Longueurs à garder synchronisées avec la table hopital et le contrôleur Express.
@@ -56,6 +57,10 @@ function adresseModifiee(hopital, body) {
 
 function positionHopital(adresse, { latitude, longitude }) {
   return [...CHAMPS_ADRESSE.map((champ) => adresse[champ]), latitude, longitude];
+}
+
+function valeursApparence({ icone, nom_court: nomCourt, specialite, quartier }) {
+  return [icone, nomCourt, specialite, quartier];
 }
 
 function toDuplicateError(err, acronyme) {
@@ -133,11 +138,13 @@ async function creer(req, res) {
   requireAdmin(req);
   const [acronyme, nom] = donneesHopital(req.body);
   const position = positionHopital(validerAdresse(req.body), validerCoordonnees(req.body));
+  const apparence = valeursApparence(validerApparence(req.body));
   const { rows } = await ecrireHopital(
     acronyme,
-    `INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-    [acronyme, nom, ...position],
+    `INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude,
+     icone, nom_court, specialite, quartier)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+    [acronyme, nom, ...position, ...apparence],
   );
   return sendSuccess(req, res, 201, 'Hôpital créé avec succès', { hopital: rows[0] });
 }
@@ -147,17 +154,20 @@ async function modifier(req, res, idBrut) {
   const id = parseId(idBrut, MESSAGE_ID);
   const [acronyme, nom] = donneesHopital(req.body);
   const coordonnees = validerCoordonnees(req.body);
+  const apparence = validerApparence(req.body);
   const hopitalActuel = await hopitalParId(id);
   if (!hopitalActuel) {
     throw new HttpError(404, 'Hôpital introuvable');
   }
 
   const position = positionHopital(adresseModifiee(hopitalActuel, req.body), coordonnees);
+  const apparenceFinale = valeursApparence(garderApparenceAbsente(apparence, req.body, hopitalActuel));
   const { rows } = await ecrireHopital(
     acronyme,
     `UPDATE hopital SET acronyme = $1, nom = $2, adresse = $3, ville = $4, province = $5, code_postal = $6,
-     latitude = $7, longitude = $8 WHERE id = $9 RETURNING *`,
-    [acronyme, nom, ...position, id],
+     latitude = $7, longitude = $8, icone = $9, nom_court = $10, specialite = $11, quartier = $12
+     WHERE id = $13 RETURNING *`,
+    [acronyme, nom, ...position, ...apparenceFinale, id],
   );
   if (!rows[0]) {
     throw new HttpError(404, 'Hôpital introuvable');

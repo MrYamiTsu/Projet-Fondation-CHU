@@ -729,6 +729,55 @@
     <EtageImageModal :is-open="isEtageModalOpen" :etage="selectedEtageForModal"
       :hospital-name="selectedAdminHospitalCode" @close="isEtageModalOpen = false" @updated="handleEtageUpdated" />
   </div>
+
+
+  <div v-if="isEditUserModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">Modifier l’utilisateur</h3>
+        <button type="button" @click="closeEditUserModal" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form @submit.prevent="saveEditUser" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Prénom</label>
+          <input v-model="editUserForm.prenom" type="text" required
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nom</label>
+          <input v-model="editUserForm.nom" type="text" required
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Adresse courriel</label>
+          <input v-model="editUserForm.email" type="email" required
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nouveau mot de passe (optionnel)</label>
+          <input v-model="editUserForm.password" type="password" placeholder="Optionnel"
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-600" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" @click="closeEditUserModal"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+            Annuler
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0a1526] hover:bg-slate-800 transition-colors cursor-pointer">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -1015,6 +1064,25 @@ function openEditUserModal(user) {
     password: ''
   }
   isEditUserModalOpen.value = true
+}
+
+async function saveEditUser() {
+  if (!editingUserId.value) return
+
+  const payload = {
+    prenom: editUserForm.value.prenom.trim(),
+    nom: editUserForm.value.nom.trim(),
+    email: editUserForm.value.email.trim(),
+  }
+
+  if (editUserForm.value.password.trim()) {
+    payload.password = editUserForm.value.password
+  }
+
+  const res = await authStore.updateUser(editingUserId.value, payload)
+  if (res.success) {
+    closeEditUserModal()
+  }
 }
 
 const userSearch = ref('')

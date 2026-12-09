@@ -1,5 +1,5 @@
 import * as Pin from '../models/pin.mjs';
-import { findPlotById } from '../models/emplacement.mjs';
+import * as EmplacementRepository from './emplacement.repository.mjs';
 
 export async function deletePinsByEtage(etageId) {
     return await Pin.deletePinsByEtage(etageId);
@@ -14,5 +14,5 @@ export async function deletePin(id) {
 }
 
 export async function getEmplacementById(id) {
-    return await findPlotById(id);
+    return await EmplacementRepository.getPlotById(id);
 }

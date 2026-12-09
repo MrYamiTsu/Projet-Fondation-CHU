@@ -335,9 +335,17 @@
                       {{ user.admin ? 'Rétrograder en utilisateur' : 'Promouvoir Administrateur' }}
                     </button>
 
-                    <button @click="openEditUserModal(user)"
-                      class="w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-200 cursor-pointer"
-                      title="Modifier cet utilisateur">
+                    <button
+                      @click="openEditUserModal(user)"
+                      :disabled="isCurrentUser(user)"
+                      :title="isCurrentUser(user) ? 'Utilisez « Mon profil » pour modifier votre propre compte' : 'Modifier cet utilisateur'"
+                      :class="[
+                        'w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors border',
+                        isCurrentUser(user)
+                          ? 'bg-slate-50 text-slate-400 border-slate-200 opacity-35 cursor-not-allowed'
+                          : 'bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-800 border-slate-200 cursor-pointer',
+                      ]"
+                    >
                       <i class="fa-solid fa-pen"></i>
                     </button>
 
@@ -1323,6 +1331,10 @@ const editUserForm = ref({
 })
 
 function openEditUserModal(user) {
+  if (isCurrentUser(user)) {
+    showToast('Utilisez « Mon profil » pour modifier votre propre compte.', 'error')
+    return
+  }
   editingUserId.value = user.id
   confirmingPasswordReset.value = false
   generatedTempPassword.value = ''

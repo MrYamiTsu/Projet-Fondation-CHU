@@ -325,7 +325,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function completeForcedPasswordChange(newPassword, confirmPassword) {
+  async function changePassword({ currentPassword, newPassword, confirmPassword }) {
     if (!token.value) {
       return { success: false, message: 'Session invalide. Veuillez vous reconnecter.' }
     }
@@ -346,7 +346,7 @@ export const useAuthStore = defineStore('auth', () => {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token.value}`,
         },
-        body: JSON.stringify({ newPassword, confirmPassword }),
+        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
       })
 
       const data = await res.json()
@@ -371,6 +371,10 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function completeForcedPasswordChange(newPassword, confirmPassword) {
+    return changePassword({ newPassword, confirmPassword })
+  }
+
   return {
     currentUser,
     token,
@@ -393,6 +397,7 @@ export const useAuthStore = defineStore('auth', () => {
     fetchUsers,
     updateUser,
     resetUserPassword,
+    changePassword,
     completeForcedPasswordChange,
   }
 })

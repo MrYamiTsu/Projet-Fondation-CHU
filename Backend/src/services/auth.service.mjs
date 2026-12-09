@@ -155,7 +155,7 @@ export async function resetUserPasswordByAdmin(userId) {
   };
 }
 
-export async function changeOwnPassword(userId, { newPassword, confirmPassword }) {
+export async function changeOwnPassword(userId, { currentPassword, newPassword, confirmPassword }) {
   if (typeof newPassword !== 'string' || newPassword.length < 8) {
     throw creerErreur('Le nouveau mot de passe doit contenir au moins 8 caractères.', 400);
   }
@@ -169,9 +169,24 @@ export async function changeOwnPassword(userId, { newPassword, confirmPassword }
     throw creerErreur('Utilisateur introuvable', 404);
   }
 
+  if (!utilisateur.doit_changer_mdp) {
+    if (typeof currentPassword !== 'string' || currentPassword === '') {
+      throw creerErreur('Le mot de passe actuel est requis.', 400);
+    }
+    const motDePasseActuelValide = await bcrypt.compare(currentPassword, utilisateur.password_hash);
+    if (!motDePasseActuelValide) {
+      throw creerErreur('Le mot de passe actuel est incorrect.', 401);
+    }
+  }
+
   const memeMotDePasse = await bcrypt.compare(newPassword, utilisateur.password_hash);
   if (memeMotDePasse) {
-    throw creerErreur('Le nouveau mot de passe doit être différent du mot de passe temporaire.', 400);
+    throw creerErreur(
+      utilisateur.doit_changer_mdp
+        ? 'Le nouveau mot de passe doit être différent du mot de passe temporaire.'
+        : 'Le nouveau mot de passe doit être différent de votre mot de passe actuel.',
+      400
+    );
   }
 
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);

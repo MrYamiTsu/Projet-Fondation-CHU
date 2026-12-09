@@ -766,5 +766,50 @@ describe('auth.controller', () => {
       expect(next.mock.lastCall?.[0]?.status).toBe(400);
       expect(findUserById).not.toHaveBeenCalled();
     });
+
+    it('vérifie le mot de passe actuel lors d’un changement volontaire depuis le profil', async () => {
+      findUserById.mockResolvedValue({ ...utilisateurEnBase, doit_changer_mdp: false });
+      bcrypt.compare.mockResolvedValueOnce(false);
+
+      requete = {
+        user: { id: 1 },
+        body: {
+          currentPassword: 'MauvaisMotDePasse',
+          newPassword: 'NouveauMotDePasse123!',
+          confirmPassword: 'NouveauMotDePasse123!',
+        },
+        originalUrl: '/api/auth/change-password',
+        method: 'POST',
+      };
+
+      await AuthController.changePassword(requete, reponse, next);
+
+      expect(next.mock.lastCall?.[0]?.status).toBe(401);
+      expect(updatePasswordRepository).not.toHaveBeenCalled();
+    });
+
+    it('autorise le changement volontaire quand le mot de passe actuel est valide', async () => {
+      findUserById.mockResolvedValue({ ...utilisateurEnBase, doit_changer_mdp: false });
+      bcrypt.compare.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      bcrypt.hash.mockResolvedValue('nouveau-hash-profil');
+      updatePasswordRepository.mockResolvedValue({ ...profilPublic, doit_changer_mdp: false });
+
+      requete = {
+        user: { id: 1 },
+        body: {
+          currentPassword: 'AncienMotDePasse123!',
+          newPassword: 'NouveauMotDePasse123!',
+          confirmPassword: 'NouveauMotDePasse123!',
+        },
+        originalUrl: '/api/auth/change-password',
+        method: 'POST',
+      };
+
+      await AuthController.changePassword(requete, reponse, next);
+
+      expect(reponse.status).toHaveBeenCalledWith(200);
+      expect(updatePasswordRepository).toHaveBeenCalledWith(1, 'nouveau-hash-profil');
+      expect(next).not.toHaveBeenCalled();
+    });
   });
 });

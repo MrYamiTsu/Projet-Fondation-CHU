@@ -59,3 +59,25 @@ export async function getUsers() {
   );
   return result.rows;
 }
+
+export async function updateUserByAdmin(userId, nom, prenom, email, passwordHash = null) {
+  if (passwordHash) {
+    const requete = `
+      UPDATE utilisateur
+      SET nom = $1, prenom = $2, email = $3, password_hash = $4, updated_at = NOW()
+      WHERE id = $5
+      RETURNING id, nom, prenom, email, role, actif, created_at, updated_at
+    `;
+    const result = await pool.query(requete, [nom, prenom, email, passwordHash, userId]);
+    return result.rows[0];
+  }
+
+  const requete = `
+    UPDATE utilisateur
+    SET nom = $1, prenom = $2, email = $3, updated_at = NOW()
+    WHERE id = $4
+    RETURNING id, nom, prenom, email, role, actif, created_at, updated_at
+  `;
+  const result = await pool.query(requete, [nom, prenom, email, userId]);
+  return result.rows[0];
+}

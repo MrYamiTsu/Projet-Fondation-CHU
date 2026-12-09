@@ -6,8 +6,10 @@ import {
   deleteUser as deleteUserRepository,
   findUserByEmail,
   updateProfile as updateProfileRepository,
+  updateUserByAdmin as updateUserByAdminRepository,
   getUsers as getUsersService
 } from '../../src/models/auth.mjs';
+
 import * as AuthController from '../../src/controllers/auth.controller.mjs';
 
 vi.mock('../../src/models/auth.mjs', () => ({

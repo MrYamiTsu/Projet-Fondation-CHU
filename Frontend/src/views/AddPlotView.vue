@@ -1,8 +1,10 @@
 <script setup>
-import { onMounted, onUnmounted, reactive } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useEmplacementsStore } from '../stores/emplacements'
+import { usePlotsStore } from '../stores/plots'
+import { validerPhoto } from '../utils/validationHopital'
 import { useToastStore } from '../stores/toast'
 import ValeurCalculee from '../components/ValeurCalculee.vue'
 import { useCalculsEmplacement, libelleFacteur, FORMULES } from '../composables/useCalculsEmplacement'
@@ -18,6 +20,7 @@ const sections = [
       { cle: 'categorie', libelle: 'Catégorie' },
       { cle: 'statut', libelle: 'Statut' },
       { cle: 'description', libelle: 'Description', type: 'textarea' },
+      { cle: 'image', libelle: 'Image', type: 'image', horsBd: true, facultatif: true },
     ],
   },
   {
@@ -45,6 +48,14 @@ const toast = useToastStore()
 const store = useEmplacementsStore()
 const { hopitaux, facteurs, envoiEnCours, erreur } = storeToRefs(store)
 const formulaire = reactive(emptyValues())
+const plotsStore = usePlotsStore()
+const image = ref(null)
+const erreurImage = computed(() => validerPhoto(image.value) || '')
+const televersementEnCours = ref(false)
+
+function choisirImage(event) {
+  image.value = event.target.files?.[0] ?? null
+}
 
 const { valeurToponymique, affichage } = useCalculsEmplacement(formulaire, facteurs)
 
@@ -54,6 +65,8 @@ function goBack() {
 }
 
 async function submit() {
+  if (erreurImage.value) return
+
   const donnees = Object.fromEntries(
     Object.entries(formulaire)
       .filter(([cle]) => !champsHorsBd.has(cle))
@@ -63,6 +76,20 @@ async function submit() {
 
   const reussi = await store.addPlot(donnees)
   if (!reussi) return
+
+  if (image.value && store.nouvelId) {
+    televersementEnCours.value = true
+    try {
+      await plotsStore.uploadPlotImage(store.nouvelId, image.value)
+    } catch (cause) {
+      // l'emplacement est créé : on prévient seulement que l'image a échoué
+      toast.show(`${store.succes}, mais l'image n'a pas été enregistrée : ${cause.message}`)
+      goBack()
+      return
+    } finally {
+      televersementEnCours.value = false
+    }
+  }
 
   toast.show(store.succes)
   goBack()
@@ -140,6 +167,15 @@ onUnmounted(store.clearMessages)
                   :valeur="affichage[champ.cle]"
                   :formule="FORMULES[champ.cle]"
                 />
+                <template v-else-if="champ.type === 'image'">
+                  <input
+                    :id="champ.cle"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    @change="choisirImage"
+                  >
+                  <p v-if="erreurImage" class="mt-1 text-xs text-red-700">{{ erreurImage }}</p>
+                </template>
                 <textarea
                   v-else-if="champ.type === 'textarea'"
                   :id="champ.cle"
@@ -173,7 +209,7 @@ onUnmounted(store.clearMessages)
           </RouterLink>
           <button
             type="submit"
-            :disabled="envoiEnCours"
+            :disabled="envoiEnCours || televersementEnCours"
             class="w-full sm:w-auto cursor-pointer rounded-lg bg-fchu-paisible hover:bg-fchu-paisible-dark px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50"
           >
             {{ envoiEnCours ? 'Ajout en cours…' : 'Ajouter l’emplacement' }}

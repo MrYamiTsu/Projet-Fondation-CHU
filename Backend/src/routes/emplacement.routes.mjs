@@ -1,4 +1,5 @@
 import express from "express";
+import multer from "multer";
 import {
   getPlotByLieu,
   getPlotById,
@@ -7,6 +8,8 @@ import {
   modifyPlot,
   deletePlot,
   getFacteurs,
+  addImageToPlot,
+  deleteImageFromPlot,
 } from "../controllers/emplacement.controller.mjs";
 import {
   validatePlot,
@@ -15,6 +18,7 @@ import {
 import { verifyToken, requireAdmin } from "../middlewares/auth.middleware.mjs";
 
 const router = express.Router();
+const upload = multer({ storage: multer.memoryStorage() });
 
 router.get("/", getAllPlots);
 
@@ -36,5 +40,16 @@ router.put(
 );
 
 router.delete("/:id", verifyToken, requireAdmin, validatePlotId, deletePlot);
+
+router.put(
+  "/:id/image",
+  verifyToken,
+  requireAdmin,
+  validatePlotId,
+  upload.single("image"),
+  addImageToPlot,
+);
+
+router.delete("/:id/image", verifyToken, requireAdmin, validatePlotId, deleteImageFromPlot);
 
 export default router;

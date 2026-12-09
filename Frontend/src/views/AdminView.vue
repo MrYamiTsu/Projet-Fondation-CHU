@@ -1,6 +1,5 @@
 <template>
   <div class="min-h-[calc(100vh-4rem)] bg-slate-50 text-slate-800 flex flex-col font-sans">
-    <!-- Notification Toast -->
     <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="opacity-0 translate-y-2"
       enter-to-class="opacity-100 translate-y-0" leave-active-class="transition duration-150 ease-in"
       leave-from-class="opacity-100 translate-y-0" leave-to-class="opacity-0 translate-y-2">
@@ -18,9 +17,7 @@
       </div>
     </Transition>
 
-    <!-- Contenu Principal -->
     <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-14 space-y-6">
-      <!-- En-tête de page -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-bold text-fchu-paisible">
@@ -40,7 +37,6 @@
         </div>
       </div>
 
-      <!-- Résumé chiffré (données réelles) -->
       <div class="bg-white border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-200">
         <div class="p-4 sm:p-5">
           <p class="text-xs font-medium text-slate-500">Emplacements</p>
@@ -79,7 +75,6 @@
         </div>
       </div>
 
-      <!-- Barre d'onglets -->
       <div class="flex border-b border-slate-200 gap-6 overflow-x-auto">
         <button @click="activeTab = 'plots'" :class="[
           'pb-3 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
@@ -114,12 +109,9 @@
         <button type="button" class="cursor-pointer font-semibold underline" @click="chargerHopitaux">Réessayer</button>
       </div>
 
-      <!-- ONGLET 1: GESTION DES EMPLACEMENTS -->
       <div v-if="activeTab === 'plots'" class="space-y-4">
-        <!-- Barre de filtres & recherche -->
         <div
           class="bg-white border border-slate-200/90 p-4 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-3 shadow-xs">
-          <!-- Recherche texte -->
           <div class="relative w-full md:w-80">
             <i
               class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -131,9 +123,7 @@
             </button>
           </div>
 
-          <!-- Filtres déroulants -->
           <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <!-- Filtre Hôpital -->
             <select v-model="filterHospital"
               class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none focus:border-fchu-paisible cursor-pointer">
               <option value="">Tous les hôpitaux</option>
@@ -142,7 +132,6 @@
               </option>
             </select>
 
-            <!-- Filtre Statut -->
             <select v-model="filterStatus"
               class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none focus:border-fchu-paisible cursor-pointer">
               <option value="">Tous les statuts</option>
@@ -162,7 +151,6 @@
           </div>
         </div>
 
-        <!-- Tableau des emplacements -->
         <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
@@ -179,7 +167,6 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="plot in plotsVisibles" :key="plot.id" class="hover:bg-slate-50/70 transition-colors">
-                  <!-- Nom et visuel -->
                   <td class="py-3.5 px-4">
                     <div class="flex items-center gap-3">
                       <img :src="plot.image" :alt="plot.name"
@@ -191,7 +178,6 @@
                     </div>
                   </td>
 
-                  <!-- Hôpital -->
                   <td class="py-3.5 px-4">
                     <span
                       class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
@@ -199,17 +185,14 @@
                     </span>
                   </td>
 
-                  <!-- Secteur -->
                   <td class="py-3.5 px-4 text-slate-600 font-medium">
                     {{ plot.sector }}
                   </td>
 
-                  <!-- Prix -->
                   <td class="py-3.5 px-4 font-bold text-slate-900">
                     {{ plot.formattedPrice }}
                   </td>
 
-                  <!-- Toggle Disponibilité -->
                   <td class="py-3.5 px-4 text-center">
                     <button @click="toggleAvailability(plot)" :class="[
                       'px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer border',
@@ -223,7 +206,6 @@
                     </button>
                   </td>
 
-                  <!-- Actions -->
                   <td class="py-3.5 px-4 text-right">
                     <div class="flex items-center justify-end gap-1.5">
                       <router-link :to="`/emplacement/${plot.id}`"
@@ -257,9 +239,6 @@
           <AfficherPlus v-if="resteAfficher" class="mb-4" @afficher="afficherPlus" />
         </div>
       </div>
-
-      <!-- ONGLET 2: GESTION DES UTILISATEURS -->
-
 
       <div v-if="activeTab === 'users'" class="space-y-4">
         <div class="relative w-full sm:w-72">
@@ -366,9 +345,7 @@
         </div>
       </div>
 
-      <!-- ONGLET 3: GESTION DES PLANS D'ÉTAGES -->
       <div v-if="activeTab === 'etages'" class="space-y-6">
-        <!-- Sélecteur d'hôpital -->
         <div
           class="bg-white border border-slate-200/90 p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-2.5">
@@ -404,11 +381,9 @@
           </div>
         </div>
 
-        <!-- Grille des étages de l'hôpital -->
         <div v-if="adminEtages.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           <div v-for="etage in adminEtages" :key="etage.id"
             class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
-            <!-- Aperçu de l'image -->
             <div
               class="relative h-44 bg-slate-100 flex items-center justify-center border-b border-slate-100 p-2 overflow-hidden">
               <img v-if="etage.image_url" :src="etage.image_url" :alt="etage.nom" class="w-full h-full object-contain"
@@ -419,13 +394,11 @@
                 <p class="text-[10px] text-slate-400">Grille architecturale affichée</p>
               </div>
 
-              <!-- Badge niveau -->
               <span
                 class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#122D5A]/90 text-white text-[10px] font-black tracking-wider">
                 Niveau {{ etage.niveau }}
               </span>
 
-              <!-- Badge Cloudinary si présent -->
               <span v-if="etage.image_url"
                 class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-2xs">
                 <i class="fa-solid fa-cloud-arrow-up text-[9px]"></i>
@@ -433,7 +406,6 @@
               </span>
             </div>
 
-            <!-- Infos étage -->
             <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
               <div>
                 <h4 class="text-sm font-bold text-slate-900 leading-snug">
@@ -448,7 +420,6 @@
                 </div>
               </div>
 
-              <!-- Bouton d'action -->
               <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                 <button type="button" @click="openEtageModal(etage)"
                   class="flex-1 px-3 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs">
@@ -496,12 +467,10 @@
         'Ses réservations annulées seront effacées de l’historique.',
       ]" :on-confirm="deleteSelectedPlot" @deleted="onPlotDeleted" @close="plotToDelete = null" />
 
-    <!-- MODAL AJOUT (TEMPLATE) / MODIFICATION D'EMPLACEMENT -->
     <div v-if="isPlotModalOpen"
       class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div class="bg-white border border-slate-200 rounded-2xl w-full p-6 shadow-2xl space-y-4 text-slate-800"
         :class="editingPlotId ? 'max-w-2xl max-h-[90vh] overflow-y-auto' : 'max-w-md'">
-        <!-- CAS 1 : GABARIT / TEMPLATE D'AJOUT D'EMPLACEMENT (MINIMALISTE) -->
         <template v-if="!editingPlotId">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <h3 class="text-base font-bold text-slate-900">
@@ -513,7 +482,6 @@
             </button>
           </div>
 
-          <!-- Placeholder template minimaliste -->
           <div
             class="py-12 px-6 flex flex-col items-center justify-center text-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 space-y-3">
             <div
@@ -540,7 +508,6 @@
           </div>
         </template>
 
-        <!-- CAS 2 : MODIFICATION D'UN EMPLACEMENT EXISTANT -->
         <template v-else>
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
@@ -559,7 +526,6 @@
 
           <form @submit.prevent="savePlot" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- Nom -->
               <div class="sm:col-span-2">
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   Nom de l'espace *
@@ -568,7 +534,6 @@
                   class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
               </div>
 
-              <!-- Hôpital -->
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   Site hospitalier *
@@ -581,7 +546,6 @@
                 </select>
               </div>
 
-              <!-- Secteur de soins -->
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   Secteur de soins *
@@ -662,7 +626,6 @@
                   :vide="`Inchangée : ${formatMontant.format(plotEnEdition?.price ?? 0)}`" />
               </div>
 
-              <!-- Statut Disponibilité -->
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   Statut
@@ -674,7 +637,6 @@
                 </select>
               </div>
 
-              <!-- Image URL -->
               <div class="sm:col-span-2">
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   URL de l'image
@@ -683,7 +645,6 @@
                   class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
               </div>
 
-              <!-- Description -->
               <div class="sm:col-span-2">
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   Description
@@ -709,7 +670,6 @@
       </div>
     </div>
 
-    <!-- MODAL AJOUT UTILISATEUR -->
     <div v-if="isNewUserModalOpen"
       class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4 text-slate-800">
@@ -767,7 +727,6 @@
       </div>
     </div>
 
-    <!-- MODAL MODIFICATION DU PLAN D'ÉTAGE -->
     <EtageImageModal
       :is-open="isEtageModalOpen"
       :etage="selectedEtageForModal"
@@ -776,7 +735,6 @@
       @updated="handleEtageUpdated"
     />
 
-    <!-- MODALE DE CONFIRMATION ACTION UTILISATEUR -->
     <ConfirmUserActionModal
       :is-open="Boolean(pendingUserAction)"
       :action="pendingUserAction?.action || 'promote'"
@@ -787,7 +745,6 @@
       @close="pendingUserAction = null"
     />
 
-    <!-- MODALE DE MODIFICATION UTILISATEUR -->
     <Teleport to="body">
       <Transition
         enter-active-class="transition duration-200 ease-out"
@@ -802,7 +759,6 @@
           @click.self="closeEditUserModal"
         >
           <div class="w-full max-w-lg rounded-2xl bg-white shadow-2xl shadow-slate-950/20 border border-slate-200 overflow-hidden">
-            <!-- En-tête de la fiche utilisateur -->
             <div class="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100 bg-slate-50/70">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fchu-paisible text-fchu-espoir text-sm font-bold">
@@ -828,7 +784,6 @@
             </div>
 
             <form @submit.prevent="saveEditUser" class="p-6 space-y-5">
-              <!-- Section 1 : Identité -->
               <div class="space-y-3.5">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Informations du compte
@@ -867,7 +822,6 @@
                 </div>
               </div>
 
-              <!-- Section 2 : Sécurité / Réinitialisation -->
               <div class="space-y-3 pt-4 border-t border-slate-100">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Sécurité et accès
@@ -890,7 +844,6 @@
                     </div>
                   </div>
 
-                  <!-- Action ou confirmation en ligne -->
                   <div v-if="!confirmingPasswordReset && !generatedTempPassword" class="flex items-center justify-between gap-2 pt-1">
                     <span
                       v-if="editingUserId === authStore.currentUser?.id"
@@ -909,7 +862,6 @@
                     </button>
                   </div>
 
-                  <!-- Confirmation en ligne avant réinitialisation -->
                   <div
                     v-if="confirmingPasswordReset && !generatedTempPassword"
                     class="rounded-xl border border-amber-200 bg-amber-50/90 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
@@ -938,7 +890,6 @@
                     </div>
                   </div>
 
-                  <!-- Affichage du mot de passe temporaire généré -->
                   <div
                     v-if="generatedTempPassword"
                     class="rounded-xl border border-fchu-paisible/20 bg-white p-3.5 space-y-2.5 shadow-2xs"
@@ -976,7 +927,6 @@
                 </div>
               </div>
 
-              <!-- Pied de modale -->
               <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"

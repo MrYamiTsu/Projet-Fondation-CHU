@@ -1,6 +1,5 @@
 <template>
   <main class="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-8 pb-14 sm:px-6 lg:px-8">
-    <!-- Message d'alerte si non connecté -->
     <div
       v-if="!authStore.isAuthenticated"
       class="max-w-2xl mx-auto bg-fchu-paisible text-white p-5 sm:p-6 rounded-xl flex items-center gap-4"
@@ -16,15 +15,27 @@
       </div>
     </div>
 
-    <!-- Contenu connecté -->
     <div v-else class="max-w-2xl mx-auto space-y-6">
-      <!-- Carte 1 : Informations du profil -->
+      <div>
+        <button
+          type="button"
+          @click="goBack"
+          class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-fchu-paisible transition-colors cursor-pointer group"
+        >
+          <i
+            class="fa-solid fa-arrow-left group-hover:-translate-x-1 transition-transform"
+            aria-hidden="true"
+          ></i>
+          <span>Retour</span>
+        </button>
+      </div>
+
       <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
         <div class="px-6 py-5 border-b border-slate-100 flex items-center gap-3.5">
           <div
             class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fchu-paisible text-fchu-espoir text-base font-bold"
           >
-            {{ (form.name || form.email || 'U').charAt(0).toUpperCase() }}
+            {{ (form.prenom || form.nom || form.email || 'U').charAt(0).toUpperCase() }}
           </div>
           <div class="min-w-0">
             <h1 class="text-lg sm:text-xl font-bold text-fchu-paisible truncate">
@@ -46,18 +57,34 @@
           </div>
 
           <form @submit.prevent="updateUser" class="space-y-4">
-            <div>
-              <label for="profil-name" class="block text-xs font-semibold text-slate-700 mb-1"
-                >Nom</label
-              >
-              <input
-                id="profil-name"
-                v-model="form.name"
-                type="text"
-                required
-                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-fchu-paisible/15 focus:border-fchu-paisible outline-none transition-all"
-                placeholder="Entrez le nom"
-              />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="profil-prenom" class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Prénom</label
+                >
+                <input
+                  id="profil-prenom"
+                  v-model="form.prenom"
+                  type="text"
+                  required
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-fchu-paisible/15 focus:border-fchu-paisible outline-none transition-all"
+                  placeholder="Entrez votre prénom"
+                />
+              </div>
+
+              <div>
+                <label for="profil-nom" class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Nom</label
+                >
+                <input
+                  id="profil-nom"
+                  v-model="form.nom"
+                  type="text"
+                  required
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-fchu-paisible/15 focus:border-fchu-paisible outline-none transition-all"
+                  placeholder="Entrez votre nom"
+                />
+              </div>
             </div>
 
             <div>
@@ -97,34 +124,24 @@
               </label>
             </div>
 
-            <div
-              class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-4 border-t border-slate-100"
-            >
-              <button
-                type="button"
-                @click="goBack"
-                class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-              >
-                Retour
-              </button>
+            <div class="flex justify-end pt-4 border-t border-slate-100">
               <button
                 type="submit"
                 :disabled="isSubmitting"
-                class="px-4 py-2 rounded-xl bg-fchu-paisible hover:bg-fchu-paisible-dark text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                class="px-4 py-2.5 rounded-xl bg-fchu-paisible hover:bg-fchu-paisible-dark text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2 shadow-xs"
               >
                 <i
                   v-if="isSubmitting"
                   class="fa-solid fa-circle-notch fa-spin text-[11px]"
                   aria-hidden="true"
                 ></i>
-                <span>Enregistrer les modifications</span>
+                <span>Mettre à jour</span>
               </button>
             </div>
           </form>
         </div>
       </section>
 
-      <!-- Carte 2 : Changement de mot de passe (propre compte uniquement) -->
       <section
         v-if="isOwnProfile"
         class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs"
@@ -145,7 +162,6 @@
 
         <div class="p-6">
           <form @submit.prevent="submitPasswordChange" class="space-y-4">
-            <!-- Mot de passe actuel -->
             <div class="space-y-1">
               <label
                 for="profil-current-password"
@@ -186,7 +202,6 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- Nouveau mot de passe -->
               <div class="space-y-1">
                 <label for="profil-new-password" class="block text-xs font-semibold text-slate-700">
                   Nouveau mot de passe
@@ -224,7 +239,6 @@
                 </div>
               </div>
 
-              <!-- Confirmation -->
               <div class="space-y-1">
                 <label
                   for="profil-confirm-password"
@@ -269,7 +283,6 @@
               </div>
             </div>
 
-            <!-- Barre de robustesse + critères -->
             <div
               v-if="passwordForm.newPassword.length > 0"
               class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2.5"
@@ -413,7 +426,8 @@ const feedbackMessage = ref('')
 const feedbackClass = ref('')
 
 const form = reactive({
-  name: '',
+  prenom: '',
+  nom: '',
   email: '',
   isAdmin: false,
 })
@@ -480,7 +494,14 @@ onMounted(() => {
   }
 
   if (targetUser) {
-    form.name = targetUser.name || targetUser.nom || targetUser.username || ''
+    if (targetUser.prenom || targetUser.nom) {
+      form.prenom = targetUser.prenom || ''
+      form.nom = targetUser.nom || ''
+    } else if (targetUser.name && !targetUser.name.includes('@')) {
+      const [first, ...rest] = targetUser.name.trim().split(/\s+/)
+      form.prenom = first || ''
+      form.nom = rest.join(' ')
+    }
     form.email = targetUser.email || ''
     form.isAdmin = Boolean(targetUser.isAdmin || targetUser.admin)
   }

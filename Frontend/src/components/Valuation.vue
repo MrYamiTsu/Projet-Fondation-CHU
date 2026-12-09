@@ -10,7 +10,6 @@
         </p>
       </div>
 
-      <!-- Étapes de la méthodologie (horizontal sur tablette, vertical dans la colonne latérale xl et mobile) -->
       <ol class="flex flex-col md:flex-row xl:flex-col items-stretch md:items-start xl:items-stretch gap-2.5">
         <template v-for="(step, index) in STEPS" :key="step.id">
           <li
@@ -34,7 +33,6 @@
             </div>
           </li>
 
-          <!-- Connecteur (+ ou → / ↓) -->
           <li
             v-if="index < STEPS.length - 1"
             class="flex items-center justify-center text-slate-400 font-bold text-sm select-none shrink-0 md:self-center xl:self-auto"
@@ -54,7 +52,6 @@
       </ol>
     </div>
 
-    <!-- Exemple interactif de valeur finale selon la durée -->
     <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col sm:flex-row xl:flex-col 2xl:flex-row sm:items-center xl:items-stretch 2xl:items-center justify-between gap-3">
       <div>
         <p class="text-xs font-semibold text-slate-500">

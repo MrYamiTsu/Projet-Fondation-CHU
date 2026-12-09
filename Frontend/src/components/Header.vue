@@ -3,7 +3,6 @@
     <div class="h-[3px] w-full bg-fchu-espoir"></div>
 
     <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
-      <!-- Identité : le logo porte déjà le nom de la Fondation -->
       <RouterLink to="/" class="flex shrink-0 items-center gap-3">
         <div class="py-1 pr-0.5 shrink-0">
           <img
@@ -17,7 +16,6 @@
         </span>
       </RouterLink>
 
-      <!-- Navigation principale (desktop) -->
       <nav aria-label="Navigation principale" class="hidden md:flex items-center gap-2 text-sm font-medium text-white/85">
         <RouterLink
           to="/"
@@ -34,10 +32,8 @@
         </RouterLink>
       </nav>
 
-      <!-- Actions droite -->
       <div class="flex shrink-0 items-center gap-2.5">
         <template v-if="isAuthenticated && currentUser">
-          <!-- Menu Administration (desktop) -->
           <div v-if="isAdmin" ref="adminMenuRef" class="relative hidden md:block">
             <button
               type="button"
@@ -118,7 +114,6 @@
             </Transition>
           </div>
 
-          <!-- Menu Compte utilisateur (desktop) -->
           <div ref="userMenuRef" class="relative hidden md:block">
             <button
               type="button"
@@ -192,7 +187,6 @@
           </div>
         </template>
 
-        <!-- Visiteur -->
         <div v-else class="relative">
           <button
             type="button"
@@ -204,7 +198,6 @@
           <Auth :is-open="isLoginOpen" :users="authStore.users" @close="authStore.closeLogin()" />
         </div>
 
-        <!-- Bouton menu mobile -->
         <button
           type="button"
           class="inline-flex md:hidden items-center justify-center rounded-md p-2 text-white/85 hover:bg-white/10 hover:text-white cursor-pointer"
@@ -217,7 +210,6 @@
       </div>
     </div>
 
-    <!-- Menu déroulant mobile -->
     <Transition
       enter-active-class="transition duration-180 ease-out"
       enter-from-class="opacity-0 -translate-y-2"

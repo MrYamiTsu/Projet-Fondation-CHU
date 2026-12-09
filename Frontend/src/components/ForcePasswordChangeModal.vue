@@ -15,7 +15,6 @@
         class="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
       >
         <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl shadow-slate-950/25 border border-slate-200/90 overflow-hidden">
-          <!-- En-tête institutionnel Fondation CHU -->
           <div class="h-1 w-full bg-fchu-espoir"></div>
           <div class="bg-fchu-paisible px-6 py-5 text-white">
             <div class="flex items-start gap-3.5">
@@ -36,14 +35,12 @@
             </div>
           </div>
 
-          <!-- Corps du formulaire -->
           <div class="p-6 space-y-5">
             <p id="force-pwd-desc" class="text-xs text-slate-600 leading-relaxed bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
               Votre accès utilise actuellement un mot de passe temporaire. Choisissez un mot de passe personnel pour sécuriser votre compte et continuer.
             </p>
 
             <form @submit.prevent="submit" class="space-y-4">
-              <!-- Nouveau mot de passe -->
               <div class="space-y-1.5">
                 <label for="force-new-password" class="block text-xs font-semibold text-slate-700">
                   Nouveau mot de passe
@@ -69,7 +66,6 @@
                   </button>
                 </div>
 
-                <!-- Indicateur de robustesse -->
                 <div v-if="newPassword.length > 0" class="pt-1 space-y-1.5">
                   <div class="flex items-center justify-between text-[11px]">
                     <span class="text-slate-500">Robustesse</span>
@@ -88,7 +84,6 @@
                 </div>
               </div>
 
-              <!-- Confirmation -->
               <div class="space-y-1.5">
                 <label for="force-confirm-password" class="block text-xs font-semibold text-slate-700">
                   Confirmer le nouveau mot de passe
@@ -120,7 +115,6 @@
                 </div>
               </div>
 
-              <!-- Critères en temps réel -->
               <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-0.5 text-[11px]">
                 <li class="flex items-center gap-1.5" :class="hasMinLength ? 'text-emerald-700' : 'text-slate-500'">
                   <i :class="hasMinLength ? 'fa-solid fa-circle-check text-emerald-600' : 'fa-regular fa-circle text-slate-300'" aria-hidden="true"></i>
@@ -149,7 +143,6 @@
                 <span>{{ errorMessage }}</span>
               </p>
 
-              <!-- Actions -->
               <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"

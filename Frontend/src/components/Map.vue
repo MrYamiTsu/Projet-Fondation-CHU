@@ -138,21 +138,23 @@
     </div>
 
     <!-- 3. Panneau du plan d'étage (affiché sous les cartes quand un hôpital est sélectionné) -->
-    <div v-if="activeHospital">
-      <FloorPlanView
-        :hospital-code="activeHospital"
-        :hospital-info="activeHospitalInfo"
-        :etages="etagesStore.etages"
-        :current-etage="etagesStore.currentEtage"
-        :selected-pin="etagesStore.selectedPin"
-        :date-range="dateRange"
-        @update:date-range="$emit('update:date-range', $event)"
-        @select-etage="etagesStore.selectEtage"
-        @select-pin="etagesStore.selectPin"
-        @view-plot="handlePlotSelect"
-        @close="resetSelection"
-      />
-    </div>
+    <Transition name="panel-reveal">
+      <div v-if="activeHospital">
+        <FloorPlanView
+          :hospital-code="activeHospital"
+          :hospital-info="activeHospitalInfo"
+          :etages="etagesStore.etages"
+          :current-etage="etagesStore.currentEtage"
+          :selected-pin="etagesStore.selectedPin"
+          :date-range="dateRange"
+          @update:date-range="$emit('update:date-range', $event)"
+          @select-etage="etagesStore.selectEtage"
+          @select-pin="etagesStore.selectPin"
+          @view-plot="handlePlotSelect"
+          @close="resetSelection"
+        />
+      </div>
+    </Transition>
   </section>
 </template>
 

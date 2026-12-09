@@ -35,8 +35,8 @@ const motDePasseHache = 'hachage-de-test';
 const secretJwt = 'secret-de-test';
 const jetonSigne = 'jeton-de-test';
 
-const profilPublic = { id: 1, email: identifiants.email, role: 'user' };
-const utilisateurCree = { ...profilPublic, nom: 'Dupont', prenom: 'Jean', actif: true };
+const profilPublic = { id: 1, email: identifiants.email, nom: 'Dupont', prenom: 'Jean', role: 'user' };
+const utilisateurCree = { ...profilPublic, actif: true };
 const utilisateurEnBase = { ...profilPublic, password_hash: motDePasseHache };
 
 describe('auth.controller', () => {

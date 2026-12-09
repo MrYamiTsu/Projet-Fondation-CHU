@@ -5,8 +5,11 @@ import {
   createUser,
   deleteUser as deleteUserRepository,
   findUserByEmail,
+  findUserById,
   updateProfile as updateProfileRepository,
   updateUserByAdmin as updateUserByAdminRepository,
+  setTemporaryPassword as setTemporaryPasswordRepository,
+  updatePassword as updatePasswordRepository,
   getUsers as getUsersService
 } from '../../src/models/auth.mjs';
 
@@ -14,8 +17,12 @@ import * as AuthController from '../../src/controllers/auth.controller.mjs';
 
 vi.mock('../../src/models/auth.mjs', () => ({
   findUserByEmail: vi.fn(),
+  findUserById: vi.fn(),
   createUser: vi.fn(),
   updateProfile: vi.fn(),
+  updateUserByAdmin: vi.fn(),
+  setTemporaryPassword: vi.fn(),
+  updatePassword: vi.fn(),
   deleteUser: vi.fn(),
   getUsers: vi.fn()
 }));
@@ -37,7 +44,7 @@ const motDePasseHache = 'hachage-de-test';
 const secretJwt = 'secret-de-test';
 const jetonSigne = 'jeton-de-test';
 
-const profilPublic = { id: 1, email: identifiants.email, nom: 'Dupont', prenom: 'Jean', role: 'user' };
+const profilPublic = { id: 1, email: identifiants.email, nom: 'Dupont', prenom: 'Jean', role: 'user', doit_changer_mdp: false };
 const utilisateurCree = { ...profilPublic, actif: true };
 const utilisateurEnBase = { ...profilPublic, password_hash: motDePasseHache };
 
@@ -665,6 +672,99 @@ describe('auth.controller', () => {
       it('laisse le middleware d’erreur envoyer la réponse', () => {
         expect(reponse.json).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('resetUserPassword', () => {
+    it('génère un mot de passe temporaire et active doit_changer_mdp', async () => {
+      const utilisateurMaj = { ...profilPublic, doit_changer_mdp: true };
+      bcrypt.hash.mockResolvedValue('hash-temporaire');
+      setTemporaryPasswordRepository.mockResolvedValue(utilisateurMaj);
+
+      requete = {
+        params: { id: '1' },
+        originalUrl: '/api/auth/users/1/reset-password',
+        method: 'POST',
+      };
+
+      await AuthController.resetUserPassword(requete, reponse, next);
+
+      expect(reponse.status).toHaveBeenCalledWith(200);
+      const data = reponse.json.mock.lastCall?.[0]?.data;
+      expect(data.utilisateur).toStrictEqual(utilisateurMaj);
+      expect(data.motDePasseTemporaire).toMatch(/^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/);
+      expect(bcrypt.hash).toHaveBeenCalledWith(data.motDePasseTemporaire, 12);
+      expect(setTemporaryPasswordRepository).toHaveBeenCalledWith(1, 'hash-temporaire');
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('renvoie 404 si l’utilisateur est introuvable', async () => {
+      bcrypt.hash.mockResolvedValue('hash-temporaire');
+      setTemporaryPasswordRepository.mockResolvedValue(undefined);
+
+      requete = {
+        params: { id: '999' },
+        originalUrl: '/api/auth/users/999/reset-password',
+        method: 'POST',
+      };
+
+      await AuthController.resetUserPassword(requete, reponse, next);
+
+      expect(next.mock.lastCall?.[0]?.status).toBe(404);
+    });
+  });
+
+  describe('changePassword', () => {
+    it('met à jour le mot de passe et lève doit_changer_mdp', async () => {
+      findUserById.mockResolvedValue({ ...utilisateurEnBase, doit_changer_mdp: true });
+      bcrypt.compare.mockResolvedValue(false);
+      bcrypt.hash.mockResolvedValue('nouveau-hash');
+      updatePasswordRepository.mockResolvedValue({ ...profilPublic, doit_changer_mdp: false });
+
+      requete = {
+        user: { id: 1 },
+        body: { newPassword: 'NouveauMotDePasse123!', confirmPassword: 'NouveauMotDePasse123!' },
+        originalUrl: '/api/auth/change-password',
+        method: 'POST',
+      };
+
+      await AuthController.changePassword(requete, reponse, next);
+
+      expect(reponse.status).toHaveBeenCalledWith(200);
+      expect(updatePasswordRepository).toHaveBeenCalledWith(1, 'nouveau-hash');
+      expect(reponse.json.mock.lastCall?.[0]?.data?.utilisateur?.doit_changer_mdp).toBe(false);
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('refuse si le nouveau mot de passe est identique au mot de passe temporaire', async () => {
+      findUserById.mockResolvedValue({ ...utilisateurEnBase, doit_changer_mdp: true });
+      bcrypt.compare.mockResolvedValue(true);
+
+      requete = {
+        user: { id: 1 },
+        body: { newPassword: 'TempPassword123', confirmPassword: 'TempPassword123' },
+        originalUrl: '/api/auth/change-password',
+        method: 'POST',
+      };
+
+      await AuthController.changePassword(requete, reponse, next);
+
+      expect(next.mock.lastCall?.[0]?.status).toBe(400);
+      expect(updatePasswordRepository).not.toHaveBeenCalled();
+    });
+
+    it('refuse un mot de passe trop court', async () => {
+      requete = {
+        user: { id: 1 },
+        body: { newPassword: 'court', confirmPassword: 'court' },
+        originalUrl: '/api/auth/change-password',
+        method: 'POST',
+      };
+
+      await AuthController.changePassword(requete, reponse, next);
+
+      expect(next.mock.lastCall?.[0]?.status).toBe(400);
+      expect(findUserById).not.toHaveBeenCalled();
     });
   });
 });

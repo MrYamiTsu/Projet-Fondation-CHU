@@ -70,3 +70,32 @@ export async function updateUserByAdmin(req, res, next) {
     return next(erreur);
   }
 }
+
+export async function resetUserPassword(req, res, next) {
+  try {
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      const err = new Error('Identifiant utilisateur invalide');
+      err.status = 400;
+      return next(err);
+    }
+
+    const { utilisateur, motDePasseTemporaire } = await authService.resetUserPasswordByAdmin(userId);
+    return envoyerSucces(req, res, 200, 'Mot de passe temporaire généré avec succès', {
+      utilisateur,
+      motDePasseTemporaire,
+    });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
+export async function changePassword(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const { utilisateur } = await authService.changeOwnPassword(userId, req.body ?? {});
+    return envoyerSucces(req, res, 200, 'Mot de passe mis à jour avec succès', { utilisateur });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}

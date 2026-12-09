@@ -5,14 +5,16 @@ import {
   register,
   getUsers,
   updateUserByAdmin,
+  resetUserPassword,
+  changePassword,
 } from '../controllers/auth.controller.mjs';
 
 import {
   validateLogin,
   validateRegister,
+  verifyToken,
+  requireAdmin,
 } from '../middlewares/auth.middleware.mjs';
-
-
 
 const router = express.Router();
 
@@ -20,10 +22,12 @@ router.post('/register', validateRegister, register);
 
 router.post('/login', validateLogin, login);
 
-router.get('/users', getUsers);
+router.post('/change-password', verifyToken, changePassword);
 
-router.put('/users/:id', updateUserByAdmin);
+router.get('/users', verifyToken, requireAdmin, getUsers);
 
+router.put('/users/:id', verifyToken, requireAdmin, updateUserByAdmin);
 
+router.post('/users/:id/reset-password', verifyToken, requireAdmin, resetUserPassword);
 
 export default router;

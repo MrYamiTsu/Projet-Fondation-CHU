@@ -5,8 +5,11 @@ import pool from '../../src/db.mjs';
 
 import {
   findUserByEmail,
+  findUserById,
   createUser,
-  updateUserByAdmin
+  updateUserByAdmin,
+  setTemporaryPassword,
+  updatePassword
 } from '../../src/models/auth.mjs';
 
 // Simuler la connexion PostgreSQL
@@ -127,34 +130,7 @@ describe('updateUserByAdmin', () => {
       actif: true
     };
 
-    it('met à jour un utilisateur avec un nouveau mot de passe haché', async () => {
-      pool.query.mockResolvedValue({
-        rows: [utilisateurModifie]
-      });
-
-      const resultat = await updateUserByAdmin(
-        2,
-        'Tremblay',
-        'Marie',
-        'marie@example.com',
-        'nouveauHash123'
-      );
-
-      expect(pool.query).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE utilisateur'),
-        [
-          'Tremblay',
-          'Marie',
-          'marie@example.com',
-          'nouveauHash123',
-          2
-        ]
-      );
-
-      expect(resultat).toEqual(utilisateurModifie);
-    });
-
-    it('met à jour un utilisateur sans toucher au mot de passe si passwordHash est absent', async () => {
+    it('met à jour un utilisateur sans toucher au mot de passe', async () => {
       pool.query.mockResolvedValue({
         rows: [utilisateurModifie]
       });
@@ -188,8 +164,7 @@ describe('updateUserByAdmin', () => {
         999,
         'Tremblay',
         'Marie',
-        'marie@example.com',
-        null
+        'marie@example.com'
       );
 
       expect(resultat).toBeUndefined();
@@ -201,7 +176,45 @@ describe('updateUserByAdmin', () => {
       pool.query.mockRejectedValue(erreur);
 
       await expect(
-        updateUserByAdmin(2, 'Tremblay', 'Marie', 'marie@example.com', 'hash')
+        updateUserByAdmin(2, 'Tremblay', 'Marie', 'marie@example.com')
       ).rejects.toThrow('Erreur PostgreSQL');
     });
   });
+
+describe('mot de passe temporaire (auth.model)', () => {
+  it('enregistre un mot de passe temporaire et active doit_changer_mdp', async () => {
+    const utilisateur = { id: 2, email: 'marie@example.com', doit_changer_mdp: true };
+    pool.query.mockResolvedValue({ rows: [utilisateur] });
+
+    const resultat = await setTemporaryPassword(2, 'hashTemp');
+
+    expect(pool.query).toHaveBeenCalledWith(
+      expect.stringContaining('doit_changer_mdp = TRUE'),
+      ['hashTemp', 2]
+    );
+    expect(resultat).toEqual(utilisateur);
+  });
+
+  it('met à jour le mot de passe et désactive doit_changer_mdp', async () => {
+    const utilisateur = { id: 2, email: 'marie@example.com', doit_changer_mdp: false };
+    pool.query.mockResolvedValue({ rows: [utilisateur] });
+
+    const resultat = await updatePassword(2, 'hashFinal');
+
+    expect(pool.query).toHaveBeenCalledWith(
+      expect.stringContaining('doit_changer_mdp = FALSE'),
+      ['hashFinal', 2]
+    );
+    expect(resultat).toEqual(utilisateur);
+  });
+
+  it('trouve un utilisateur par identifiant', async () => {
+    const utilisateur = { id: 2, email: 'marie@example.com', doit_changer_mdp: true };
+    pool.query.mockResolvedValue({ rows: [utilisateur] });
+
+    const resultat = await findUserById(2);
+
+    expect(pool.query).toHaveBeenCalledWith(expect.stringContaining('WHERE id = $1'), [2]);
+    expect(resultat).toEqual(utilisateur);
+  });
+});

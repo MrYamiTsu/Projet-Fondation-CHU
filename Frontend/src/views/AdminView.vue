@@ -778,55 +778,217 @@
       :on-confirm="executePendingUserAction"
       @close="pendingUserAction = null"
     />
-  </div>
 
+    <!-- MODALE DE MODIFICATION UTILISATEUR -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0"
+        leave-active-class="transition duration-150 ease-in"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="isEditUserModalOpen"
+          class="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4"
+          @keydown.esc.prevent="closeEditUserModal"
+          @click.self="closeEditUserModal"
+        >
+          <div class="w-full max-w-lg rounded-2xl bg-white shadow-2xl shadow-slate-950/20 border border-slate-200 overflow-hidden">
+            <!-- En-tête de la fiche utilisateur -->
+            <div class="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fchu-paisible text-fchu-espoir text-sm font-bold">
+                  {{ (editUserForm.prenom || editUserForm.email || 'U').charAt(0).toUpperCase() }}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900 truncate">
+                    Modifier le compte utilisateur
+                  </h3>
+                  <p class="text-xs text-slate-500 truncate">
+                    {{ editUserForm.email }}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Fermer"
+                @click="closeEditUserModal"
+                class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-lg transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+              </button>
+            </div>
 
-  <div v-if="isEditUserModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-bold text-slate-900">Modifier l’utilisateur</h3>
-        <button type="button" @click="closeEditUserModal" class="text-slate-400 hover:text-slate-600 cursor-pointer">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
+            <form @submit.prevent="saveEditUser" class="p-6 space-y-5">
+              <!-- Section 1 : Identité -->
+              <div class="space-y-3.5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Informations du compte
+                </p>
 
-      <form @submit.prevent="saveEditUser" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Prénom</label>
-          <input v-model="editUserForm.prenom" type="text" required
-            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Prénom</label>
+                    <input
+                      v-model="editUserForm.prenom"
+                      type="text"
+                      required
+                      class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 transition-colors focus:outline-none focus:bg-white focus:border-fchu-paisible focus:ring-2 focus:ring-fchu-paisible/15"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nom</label>
+                    <input
+                      v-model="editUserForm.nom"
+                      type="text"
+                      required
+                      class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 transition-colors focus:outline-none focus:bg-white focus:border-fchu-paisible focus:ring-2 focus:ring-fchu-paisible/15"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Adresse courriel</label>
+                  <input
+                    v-model="editUserForm.email"
+                    type="email"
+                    required
+                    class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 transition-colors focus:outline-none focus:bg-white focus:border-fchu-paisible focus:ring-2 focus:ring-fchu-paisible/15"
+                  />
+                </div>
+              </div>
+
+              <!-- Section 2 : Sécurité / Réinitialisation -->
+              <div class="space-y-3 pt-4 border-t border-slate-100">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Sécurité et accès
+                </p>
+
+                <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <div class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white border border-slate-200 text-fchu-paisible">
+                        <i class="fa-solid fa-key text-xs" aria-hidden="true"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-900">
+                          Réinitialisation du mot de passe
+                        </p>
+                        <p class="mt-0.5 text-[11px] text-slate-500 leading-relaxed">
+                          Génère un mot de passe temporaire à usage unique. L’utilisateur devra en choisir un nouveau dès sa prochaine connexion.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Action ou confirmation en ligne -->
+                  <div v-if="!confirmingPasswordReset && !generatedTempPassword" class="flex items-center justify-between gap-2 pt-1">
+                    <span
+                      v-if="editingUserId === authStore.currentUser?.id"
+                      class="text-[11px] text-slate-500 italic"
+                    >
+                      Utilisez « Mon profil » pour modifier votre propre mot de passe.
+                    </span>
+                    <button
+                      v-else
+                      type="button"
+                      @click="confirmingPasswordReset = true"
+                      class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-fchu-paisible-soft text-fchu-paisible border border-fchu-paisible/25 transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                    >
+                      <i class="fa-solid fa-rotate text-[11px]" aria-hidden="true"></i>
+                      <span>Réinitialiser le mot de passe</span>
+                    </button>
+                  </div>
+
+                  <!-- Confirmation en ligne avant réinitialisation -->
+                  <div
+                    v-if="confirmingPasswordReset && !generatedTempPassword"
+                    class="rounded-xl border border-amber-200 bg-amber-50/90 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  >
+                    <p class="text-[11px] font-medium text-amber-900">
+                      L’ancien mot de passe sera immédiatement invalidé. Confirmer ?
+                    </p>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        :disabled="isResettingPassword"
+                        @click="confirmingPasswordReset = false"
+                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-white transition-colors cursor-pointer"
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="button"
+                        :disabled="isResettingPassword"
+                        @click="handleResetUserPassword"
+                        class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white bg-fchu-paisible hover:bg-fchu-paisible-dark transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                      >
+                        <i v-if="isResettingPassword" class="fa-solid fa-circle-notch fa-spin text-[10px]" aria-hidden="true"></i>
+                        <span>{{ isResettingPassword ? 'Génération…' : 'Confirmer' }}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Affichage du mot de passe temporaire généré -->
+                  <div
+                    v-if="generatedTempPassword"
+                    class="rounded-xl border border-fchu-paisible/20 bg-white p-3.5 space-y-2.5 shadow-2xs"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                        <i class="fa-solid fa-circle-check text-emerald-600" aria-hidden="true"></i>
+                        <span>Mot de passe temporaire généré</span>
+                      </span>
+                      <button
+                        type="button"
+                        @click="copyTempPassword"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                        :class="
+                          tempPasswordCopied
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                        "
+                      >
+                        <i :class="tempPasswordCopied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i>
+                        <span>{{ tempPasswordCopied ? 'Copié' : 'Copier' }}</span>
+                      </button>
+                    </div>
+
+                    <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-center">
+                      <span class="font-mono text-base font-bold tracking-[0.14em] text-fchu-paisible select-all">
+                        {{ generatedTempPassword }}
+                      </span>
+                    </div>
+
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                      Transmettez ce code au propriétaire du compte. Par sécurité, il ne sera plus affiché après la fermeture de cette fenêtre.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pied de modale -->
+              <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  @click="closeEditUserModal"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  Fermer
+                </button>
+                <button
+                  type="submit"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-fchu-paisible hover:bg-fchu-paisible-dark transition-colors cursor-pointer shadow-xs"
+                >
+                  Enregistrer les modifications
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nom</label>
-          <input v-model="editUserForm.nom" type="text" required
-            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Adresse courriel</label>
-          <input v-model="editUserForm.email" type="email" required
-            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-teal-600" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nouveau mot de passe (optionnel)</label>
-          <input v-model="editUserForm.password" type="password" placeholder="Optionnel"
-            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-teal-600" />
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" @click="closeEditUserModal"
-            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
-            Annuler
-          </button>
-          <button type="submit"
-            class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0a1526] hover:bg-slate-800 transition-colors cursor-pointer">
-            Enregistrer
-          </button>
-        </div>
-      </form>
-    </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -1150,20 +1312,25 @@ function createNewUser() {
 
 const isEditUserModalOpen = ref(false)
 const editingUserId = ref(null)
+const confirmingPasswordReset = ref(false)
+const isResettingPassword = ref(false)
+const generatedTempPassword = ref('')
+const tempPasswordCopied = ref(false)
 const editUserForm = ref({
   nom: '',
   prenom: '',
   email: '',
-  password: ''
 })
 
 function openEditUserModal(user) {
   editingUserId.value = user.id
+  confirmingPasswordReset.value = false
+  generatedTempPassword.value = ''
+  tempPasswordCopied.value = false
   editUserForm.value = {
     nom: user.nom || '',
     prenom: user.prenom || '',
     email: user.email || '',
-    password: ''
   }
   isEditUserModalOpen.value = true
 }
@@ -1171,11 +1338,44 @@ function openEditUserModal(user) {
 function closeEditUserModal() {
   isEditUserModalOpen.value = false
   editingUserId.value = null
+  confirmingPasswordReset.value = false
+  generatedTempPassword.value = ''
+  tempPasswordCopied.value = false
   editUserForm.value = {
     nom: '',
     prenom: '',
     email: '',
-    password: ''
+  }
+}
+
+async function handleResetUserPassword() {
+  if (!editingUserId.value || isResettingPassword.value) return
+  isResettingPassword.value = true
+  tempPasswordCopied.value = false
+  try {
+    const res = await authStore.resetUserPassword(editingUserId.value)
+    if (res.success) {
+      confirmingPasswordReset.value = false
+      generatedTempPassword.value = res.temporaryPassword
+      showToast('Mot de passe temporaire généré.')
+    } else {
+      showToast(res.message || 'Impossible de réinitialiser le mot de passe.', 'error')
+    }
+  } finally {
+    isResettingPassword.value = false
+  }
+}
+
+async function copyTempPassword() {
+  if (!generatedTempPassword.value) return
+  try {
+    await navigator.clipboard.writeText(generatedTempPassword.value)
+    tempPasswordCopied.value = true
+    setTimeout(() => {
+      tempPasswordCopied.value = false
+    }, 2000)
+  } catch {
+    showToast('Impossible de copier automatiquement. Sélectionnez le code manuellement.', 'error')
   }
 }
 
@@ -1188,13 +1388,12 @@ async function saveEditUser() {
     email: editUserForm.value.email.trim(),
   }
 
-  if (editUserForm.value.password.trim()) {
-    payload.password = editUserForm.value.password
-  }
-
   const res = await authStore.updateUser(editingUserId.value, payload)
   if (res.success) {
+    showToast('Informations de l’utilisateur mises à jour.')
     closeEditUserModal()
+  } else {
+    showToast(res.message || 'Impossible de modifier l’utilisateur.', 'error')
   }
 }
 

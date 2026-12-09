@@ -1,11 +1,21 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import * as AuthRepository from '../repository/auth.repository.mjs';
-import pool from '../db.mjs'
 
 const BCRYPT_ROUNDS = 12;
 const TOKEN_EXPIRATION = '1h';
 const MESSAGE_EMAIL_UTILISE = 'Cette adresse email est déjà utilisée';
+const ALPHABET_MDP_TEMP = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+
+function genererMotDePasseTemporaire() {
+  const bytes = crypto.randomBytes(12);
+  let raw = '';
+  for (let i = 0; i < 12; i += 1) {
+    raw += ALPHABET_MDP_TEMP[bytes[i] % ALPHABET_MDP_TEMP.length];
+  }
+  return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+}
 
 function creerErreur(message, status) {
   const erreur = new Error(message);
@@ -44,7 +54,8 @@ export async function login(email, password) {
       email: utilisateur.email,
       nom: utilisateur.nom,
       prenom: utilisateur.prenom,
-      role: utilisateur.role
+      role: utilisateur.role,
+      doit_changer_mdp: Boolean(utilisateur.doit_changer_mdp)
     },
     token: genererToken(utilisateur)
   };
@@ -106,29 +117,74 @@ export async function getUsers() {
   return await AuthRepository.getUsers();
 }
 
-export async function updateUserByAdmin(userId, { prenom, nom, email, password }) {
+export async function updateUserByAdmin(userId, { prenom, nom, email }) {
   const cleanPrenom = prenom?.trim();
   const cleanNom = nom?.trim();
   const cleanEmail = email?.trim();
 
-  if (password && password.trim()) {
-    const passwordHash = await bcrypt.hash(password, 12);
-    const result = await pool.query(
-      `UPDATE utilisateur
-       SET prenom = $1, nom = $2, email = $3, password_hash = $4
-       WHERE id = $5
-       RETURNING id, prenom, nom, email, role`,
-      [cleanPrenom, cleanNom, cleanEmail, passwordHash, userId]
-    );
-    return result.rows[0];
+  if (!cleanPrenom || !cleanNom || !cleanEmail) {
+    throw creerErreur('Prénom, nom et courriel sont obligatoires', 400);
   }
 
-  const result = await pool.query(
-    `UPDATE utilisateur
-     SET prenom = $1, nom = $2, email = $3
-     WHERE id = $4
-     RETURNING id, prenom, nom, email, role`,
-    [cleanPrenom, cleanNom, cleanEmail, userId]
-  );
-  return result.rows[0];
+  try {
+    const updatedUser = await AuthRepository.updateUserByAdmin(userId, cleanNom, cleanPrenom, cleanEmail);
+    if (!updatedUser) {
+      throw creerErreur('Utilisateur introuvable', 404);
+    }
+    return updatedUser;
+  } catch (erreur) {
+    if (erreur.code === '23505') {
+      throw creerErreur(MESSAGE_EMAIL_UTILISE, 409);
+    }
+    throw erreur;
+  }
+}
+
+export async function resetUserPasswordByAdmin(userId) {
+  const motDePasseTemporaire = genererMotDePasseTemporaire();
+  const passwordHash = await bcrypt.hash(motDePasseTemporaire, BCRYPT_ROUNDS);
+  const utilisateur = await AuthRepository.setTemporaryPassword(userId, passwordHash);
+
+  if (!utilisateur) {
+    throw creerErreur('Utilisateur introuvable', 404);
+  }
+
+  return {
+    utilisateur,
+    motDePasseTemporaire,
+  };
+}
+
+export async function changeOwnPassword(userId, { newPassword, confirmPassword }) {
+  if (typeof newPassword !== 'string' || newPassword.length < 8) {
+    throw creerErreur('Le nouveau mot de passe doit contenir au moins 8 caractères.', 400);
+  }
+
+  if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+    throw creerErreur('Les mots de passe ne correspondent pas.', 400);
+  }
+
+  const utilisateur = await AuthRepository.findUserById(userId);
+  if (!utilisateur) {
+    throw creerErreur('Utilisateur introuvable', 404);
+  }
+
+  const memeMotDePasse = await bcrypt.compare(newPassword, utilisateur.password_hash);
+  if (memeMotDePasse) {
+    throw creerErreur('Le nouveau mot de passe doit être différent du mot de passe temporaire.', 400);
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+  const updatedUser = await AuthRepository.updatePassword(userId, passwordHash);
+
+  return {
+    utilisateur: {
+      id: updatedUser.id,
+      email: updatedUser.email,
+      nom: updatedUser.nom,
+      prenom: updatedUser.prenom,
+      role: updatedUser.role,
+      doit_changer_mdp: Boolean(updatedUser.doit_changer_mdp),
+    },
+  };
 }

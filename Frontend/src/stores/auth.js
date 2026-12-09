@@ -38,6 +38,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => !!currentUser.value)
   const tokenExpiry = computed(() => getTokenExpiry(token.value))
   const isAdmin = computed(() => currentUser.value?.role === 'admin' || currentUser.value?.admin === true)
+  const mustChangePassword = computed(() => Boolean(currentUser.value?.doit_changer_mdp))
 
   function setSession(user, authToken) {
     currentUser.value = {
@@ -48,6 +49,7 @@ export const useAuthStore = defineStore('auth', () => {
       email: user.email,
       role: user.role || 'user',
       admin: user.role === 'admin' || Boolean(user.admin),
+      doit_changer_mdp: Boolean(user.doit_changer_mdp),
     }
     localStorage.setItem('chu_current_user', JSON.stringify(currentUser.value))
 
@@ -282,6 +284,93 @@ export const useAuthStore = defineStore('auth', () => {
       isLoading.value = false
     }
   }
+  async function resetUserPassword(userId) {
+    if (!token.value) {
+      return { success: false, message: 'Token manquant' }
+    }
+
+    isLoading.value = true
+    try {
+      const res = await fetch(`${API_URL}/users/${userId}/reset-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token.value}`,
+        },
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        return {
+          success: false,
+          message: data.erreur || data.message || 'Impossible de réinitialiser le mot de passe.',
+        }
+      }
+
+      const temporaryPassword = data.data?.motDePasseTemporaire || ''
+      const updated = data.data?.utilisateur
+      if (updated) {
+        users.value = users.value.map((u) =>
+          u.id === userId ? { ...u, doit_changer_mdp: Boolean(updated.doit_changer_mdp) } : u,
+        )
+        localStorage.setItem('chu_users', JSON.stringify(users.value))
+      }
+
+      return { success: true, temporaryPassword, user: updated }
+    } catch (error) {
+      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function completeForcedPasswordChange(newPassword, confirmPassword) {
+    if (!token.value) {
+      return { success: false, message: 'Session invalide. Veuillez vous reconnecter.' }
+    }
+
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      return { success: false, message: 'Le nouveau mot de passe doit contenir au moins 8 caractères.' }
+    }
+
+    if (newPassword !== confirmPassword) {
+      return { success: false, message: 'Les mots de passe ne correspondent pas.' }
+    }
+
+    isLoading.value = true
+    try {
+      const res = await fetch(`${API_URL}/change-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token.value}`,
+        },
+        body: JSON.stringify({ newPassword, confirmPassword }),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        return {
+          success: false,
+          message: data.erreur || data.message || 'Impossible de modifier le mot de passe.',
+        }
+      }
+
+      if (currentUser.value) {
+        currentUser.value = { ...currentUser.value, doit_changer_mdp: false }
+        localStorage.setItem('chu_current_user', JSON.stringify(currentUser.value))
+      }
+
+      return { success: true }
+    } catch (error) {
+      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   return {
     currentUser,
     token,
@@ -291,6 +380,7 @@ export const useAuthStore = defineStore('auth', () => {
     isLoginOpen,
     isAuthenticated,
     isAdmin,
+    mustChangePassword,
     login,
     signup,
     logout,
@@ -302,5 +392,7 @@ export const useAuthStore = defineStore('auth', () => {
     addUser,
     fetchUsers,
     updateUser,
+    resetUserPassword,
+    completeForcedPasswordChange,
   }
 })

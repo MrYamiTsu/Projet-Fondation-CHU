@@ -1,11 +1,19 @@
 <template>
-  <div
-    v-if="isOpen"
-    ref="popoverRef"
-    class="absolute right-0 top-full mt-2 z-50 w-64 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-lg shadow-lg p-2.5"
-    role="region"
-    aria-label="Niveaux d'achalandage"
+  <Transition
+    enter-active-class="transition duration-150 ease-out"
+    enter-from-class="opacity-0 -translate-y-1 scale-[0.97]"
+    enter-to-class="opacity-100 translate-y-0 scale-100"
+    leave-active-class="transition duration-100 ease-in"
+    leave-from-class="opacity-100 translate-y-0 scale-100"
+    leave-to-class="opacity-0 -translate-y-1 scale-[0.97]"
   >
+    <div
+      v-if="isOpen"
+      ref="popoverRef"
+      class="absolute right-0 top-full mt-2 z-50 w-64 max-w-[calc(100vw-2rem)] origin-top-right bg-white border border-slate-200 rounded-lg shadow-lg p-2.5"
+      role="region"
+      aria-label="Niveaux d'achalandage"
+    >
     <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100">
       <span class="text-xs font-semibold text-slate-700">Fréquentation / jour</span>
       <button
@@ -34,7 +42,8 @@
         <span>{{ level.range }}</span>
       </li>
     </ul>
-  </div>
+    </div>
+  </Transition>
 </template>
 
 <script setup>

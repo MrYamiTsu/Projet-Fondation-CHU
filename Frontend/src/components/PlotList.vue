@@ -12,7 +12,7 @@
 
     <div v-if="plots.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
       <PlotCard
-        v-for="plot in plots"
+        v-for="plot in visibles"
         :key="plot.id"
         :plot="plot"
         @select="$emit('open-modal', plot)"
@@ -25,12 +25,17 @@
     >
       <p class="text-sm">Aucun emplacement ne correspond à vos critères.</p>
     </div>
+    <AfficherPlus v-if="resteAfficher" @afficher="afficherPlus" />
   </section>
 </template>
 
 <script setup>
+import { toRef } from 'vue'
 import PlotCard from './PlotCard.vue'
+import AfficherPlus from './AfficherPlus.vue'
+import { useAffichageProgressif } from '../composables/useAffichageProgressif'
 
-defineProps({ plots: { type: Array, default: () => [] } })
+const props = defineProps({ plots: { type: Array, default: () => [] } })
+const { visibles, resteAfficher, afficherPlus } = useAffichageProgressif(toRef(props, 'plots'))
 defineEmits(['open-modal'])
 </script>

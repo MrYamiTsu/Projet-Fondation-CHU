@@ -40,47 +40,42 @@
         </div>
       </div>
 
-      <!-- Indicateurs clés -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <span class="text-xs font-medium text-slate-500">Total des espaces</span>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-fchu-paisible">{{ plotsStore.totalPlots }}</span>
-            <span class="text-xs text-slate-500">référencés</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Sur {{ hopitauxStore.hopitaux.length }} {{ hopitauxStore.hopitaux.length === 1 ? 'site hospitalier' : 'sites hospitaliers' }}</p>
+      <!-- Résumé chiffré (données réelles) -->
+      <div class="bg-white border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-200">
+        <div class="p-4 sm:p-5">
+          <p class="text-xs font-medium text-slate-500">Emplacements</p>
+          <p class="mt-1 text-2xl font-bold text-fchu-paisible tabular-nums">{{ plotsStore.totalPlots }}</p>
+          <p class="mt-1 text-xs text-slate-500">
+            Répartis sur {{ hopitauxStore.hopitaux.length }} {{ hopitauxStore.hopitaux.length === 1 ? 'site hospitalier' : 'sites hospitaliers' }}
+          </p>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <span class="text-xs font-medium text-slate-500">Disponibles</span>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-emerald-700">{{ plotsStore.availablePlots }}</span>
-            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-              {{ plotsStore.totalPlots ? Math.round((plotsStore.availablePlots / plotsStore.totalPlots) * 100) : 0 }}%
-              libre
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Prêts pour attribution nominative</p>
-        </div>
+        <RouterLink
+          :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
+          class="block p-4 sm:p-5 hover:bg-slate-50 transition-colors"
+        >
+          <p class="text-xs font-medium text-slate-500">Demandes en attente</p>
+          <p class="mt-1 text-2xl font-bold tabular-nums" :class="pendingReservationsCount > 0 ? 'text-amber-700' : 'text-slate-900'">
+            {{ pendingReservationsCount }}
+          </p>
+          <p class="mt-1 text-xs font-medium text-fchu-paisible">Voir les demandes &rarr;</p>
+        </RouterLink>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <span class="text-xs font-medium text-slate-500">Attribués / Réservés</span>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-slate-800">{{ plotsStore.reservedPlots }}</span>
-            <span class="text-xs text-slate-500">engagements actifs</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Toponymie durable en cours</p>
-        </div>
+        <RouterLink
+          :to="{ name: 'admin-reservations', query: { statut: 'confirmed' } }"
+          class="block p-4 sm:p-5 hover:bg-slate-50 transition-colors"
+        >
+          <p class="text-xs font-medium text-slate-500">Réservations confirmées</p>
+          <p class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{{ confirmedReservationsCount }}</p>
+          <p class="mt-1 text-xs font-medium text-fchu-paisible">Voir la liste &rarr;</p>
+        </RouterLink>
 
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-          <span class="text-xs font-medium text-slate-500">Potentiel philanthropique</span>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-fchu-paisible">
-              {{ formatShortPrice(plotsStore.totalValuation) }}
-            </span>
-            <span class="text-xs font-medium text-slate-500">CAD</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Valeur totale cumulée du réseau</p>
+        <div class="p-4 sm:p-5">
+          <p class="text-xs font-medium text-slate-500">Valeur toponymique totale</p>
+          <p class="mt-1 text-2xl font-bold text-fchu-paisible tabular-nums">
+            {{ formatShortPrice(plotsStore.totalValuation) }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500">Somme des emplacements enregistrés</p>
         </div>
       </div>
 
@@ -183,7 +178,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <tr v-for="plot in filteredPlots" :key="plot.id" class="hover:bg-slate-50/70 transition-colors">
+                <tr v-for="plot in plotsVisibles" :key="plot.id" class="hover:bg-slate-50/70 transition-colors">
                   <!-- Nom et visuel -->
                   <td class="py-3.5 px-4">
                     <div class="flex items-center gap-3">
@@ -259,6 +254,7 @@
               </tbody>
             </table>
           </div>
+          <AfficherPlus v-if="resteAfficher" class="mb-4" @afficher="afficherPlus" />
         </div>
       </div>
 
@@ -325,8 +321,17 @@
                 </td>
                 <td class="py-3.5 px-4 text-right">
                   <div class="flex items-center justify-end gap-2">
-                    <button @click="toggleAdminRole(user)"
-                      class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors cursor-pointer">
+                    <button
+                      @click="toggleAdminRole(user)"
+                      :disabled="user.admin && isCurrentUser(user)"
+                      :title="user.admin && isCurrentUser(user) ? 'Vous ne pouvez pas rétrograder votre propre compte administrateur' : ''"
+                      :class="[
+                        'px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-colors',
+                        user.admin && isCurrentUser(user)
+                          ? 'bg-slate-50 text-slate-400 border-slate-200 opacity-50 cursor-not-allowed'
+                          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 cursor-pointer',
+                      ]"
+                    >
                       {{ user.admin ? 'Rétrograder en utilisateur' : 'Promouvoir Administrateur' }}
                     </button>
                     <button @click="deleteUserAccount(user)" :disabled="authStore.currentUser?.email === user.email"
@@ -754,6 +759,17 @@
       @close="isEtageModalOpen = false"
       @updated="handleEtageUpdated"
     />
+
+    <!-- MODALE DE CONFIRMATION ACTION UTILISATEUR -->
+    <ConfirmUserActionModal
+      :is-open="Boolean(pendingUserAction)"
+      :action="pendingUserAction?.action || 'promote'"
+      :user-name="pendingUserAction?.user?.name || ''"
+      :user-email="pendingUserAction?.user?.email || ''"
+      :role-detail="pendingUserActionRoleDetail"
+      :on-confirm="executePendingUserAction"
+      @close="pendingUserAction = null"
+    />
   </div>
 </template>
 
@@ -764,10 +780,14 @@ import { useAuthStore } from '../stores/auth.js'
 import { usePlotsStore } from '../stores/plots.js'
 import { useEtagesStore } from '../stores/etages.js'
 import { useEmplacementsStore } from '../stores/emplacements.js'
+import { useReservationStore } from '../stores/reservations.js'
 import { useHopitauxStore } from '../stores/hopitaux.js'
 import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
+import ConfirmUserActionModal from '../components/ConfirmUserActionModal.vue'
 import ValeurCalculee from '../components/ValeurCalculee.vue'
+import AfficherPlus from '../components/AfficherPlus.vue'
+import { useAffichageProgressif } from '../composables/useAffichageProgressif'
 import {
   useCalculsEmplacement,
   libelleFacteur,
@@ -780,7 +800,15 @@ const authStore = useAuthStore()
 const plotsStore = usePlotsStore()
 const etagesStore = useEtagesStore()
 const emplacementsStore = useEmplacementsStore()
+const reservationStore = useReservationStore()
 const hopitauxStore = useHopitauxStore()
+
+const pendingReservationsCount = computed(
+  () => reservationStore.allReservations.filter((r) => r.statut === 'pending').length,
+)
+const confirmedReservationsCount = computed(
+  () => reservationStore.allReservations.filter((r) => r.statut === 'confirmed').length,
+)
 
 const premierAcronyme = () => hopitauxStore.hopitaux[0]?.acronyme ?? ''
 const selectedAdminHospital = ref(null)
@@ -816,6 +844,7 @@ onMounted(() => {
   plotsStore.getPlots()
   chargerHopitaux()
   authStore.fetchUsers()
+  reservationStore.fetchAllReservations().catch(() => {})
 })
 
 const activeTab = ref('plots')
@@ -854,6 +883,7 @@ const filteredPlots = computed(() => {
     return true
   })
 })
+const { visibles: plotsVisibles, resteAfficher, afficherPlus } = useAffichageProgressif(filteredPlots)
 
 // TOGGLE DISPONIBILITÉ
 function toggleAvailability(plot) {
@@ -989,24 +1019,61 @@ const newUserForm = reactive({
   admin: false,
 })
 
+function isCurrentUser(user) {
+  return Boolean(
+    authStore.currentUser?.email &&
+    user?.email &&
+    authStore.currentUser.email.toLowerCase() === user.email.toLowerCase()
+  )
+}
+
+const pendingUserAction = ref(null)
+
+const pendingUserActionRoleDetail = computed(() => {
+  const pending = pendingUserAction.value
+  if (!pending) return ''
+  if (pending.action === 'promote') return 'Utilisateur → Administrateur'
+  if (pending.action === 'demote') return 'Administrateur → Utilisateur'
+  return pending.user?.admin ? 'Rôle actuel : Administrateur' : 'Rôle actuel : Utilisateur'
+})
+
 function toggleAdminRole(user) {
-  const res = authStore.toggleUserAdmin(user.email)
-  if (res.success) {
-    showToast(`Rôle de ${user.name} mis à jour.`)
-  } else {
-    showToast(res.message, 'error')
+  if (user.admin && isCurrentUser(user)) {
+    showToast('Vous ne pouvez pas rétrograder votre propre compte administrateur.', 'error')
+    return
+  }
+  pendingUserAction.value = {
+    action: user.admin ? 'demote' : 'promote',
+    user,
   }
 }
 
 function deleteUserAccount(user) {
-  if (confirm(`Confirmez-vous la suppression du compte de ${user.name} ?`)) {
-    const res = authStore.deleteUser(user.email)
-    if (res.success) {
-      showToast(`Compte supprimé avec succès.`)
-    } else {
-      showToast(res.message, 'error')
-    }
+  if (isCurrentUser(user)) return
+  pendingUserAction.value = {
+    action: 'delete',
+    user,
   }
+}
+
+async function executePendingUserAction() {
+  const pending = pendingUserAction.value
+  if (!pending) return
+
+  if (pending.action === 'delete') {
+    const res = authStore.deleteUser(pending.user.email)
+    if (!res.success) {
+      throw new Error(res.message || 'Impossible de supprimer ce compte.')
+    }
+    showToast(`Compte de ${pending.user.name} supprimé avec succès.`)
+    return
+  }
+
+  const res = authStore.toggleUserAdmin(pending.user.email)
+  if (!res.success) {
+    throw new Error(res.message || 'Impossible de modifier le rôle.')
+  }
+  showToast(`Rôle de ${pending.user.name} mis à jour.`)
 }
 
 function createNewUser() {

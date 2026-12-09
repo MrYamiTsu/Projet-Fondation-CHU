@@ -3,7 +3,8 @@ import express from 'express';
 import {
   login,
   register,
-  getUsers
+  getUsers,
+  updateUserByAdmin,
 } from '../controllers/auth.controller.mjs';
 
 import {
@@ -21,6 +22,7 @@ router.post('/login', validateLogin, login);
 
 router.get('/users', getUsers);
 
+router.put('/users/:id', updateUserByAdmin);
 
 
 

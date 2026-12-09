@@ -103,3 +103,30 @@ export async function deleteUser(userId) {
 export async function getUsers() {
   return await AuthRepository.getUsers();
 }
+
+export async function updateUserByAdmin(userId, { prenom, nom, email, password }) {
+  const cleanPrenom = prenom?.trim();
+  const cleanNom = nom?.trim();
+  const cleanEmail = email?.trim();
+
+  if (password && password.trim()) {
+    const passwordHash = await bcrypt.hash(password, 12);
+    const result = await pool.query(
+      `UPDATE utilisateur
+       SET prenom = $1, nom = $2, email = $3, password_hash = $4
+       WHERE id = $5
+       RETURNING id, prenom, nom, email, role`,
+      [cleanPrenom, cleanNom, cleanEmail, passwordHash, userId]
+    );
+    return result.rows[0];
+  }
+
+  const result = await pool.query(
+    `UPDATE utilisateur
+     SET prenom = $1, nom = $2, email = $3
+     WHERE id = $4
+     RETURNING id, prenom, nom, email, role`,
+    [cleanPrenom, cleanNom, cleanEmail, userId]
+  );
+  return result.rows[0];
+}

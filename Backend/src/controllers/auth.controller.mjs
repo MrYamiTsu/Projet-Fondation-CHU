@@ -54,3 +54,19 @@ export async function getUsers(req, res, next) {
     return next(erreur);
   }
 }
+
+export async function updateUserByAdmin(req, res, next) {
+  try {
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      const err = new Error('Identifiant utilisateur invalide');
+      err.status = 400;
+      return next(err);
+    }
+
+    const updatedUser = await authService.updateUserByAdmin(userId, req.body);
+    return envoyerSucces(req, res, 200, 'Utilisateur modifié avec succès', { utilisateur: updatedUser });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}

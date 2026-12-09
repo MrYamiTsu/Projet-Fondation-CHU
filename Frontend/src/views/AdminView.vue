@@ -1066,6 +1066,17 @@ function openEditUserModal(user) {
   isEditUserModalOpen.value = true
 }
 
+function closeEditUserModal() {
+  isEditUserModalOpen.value = false
+  editingUserId.value = null
+  editUserForm.value = {
+    nom: '',
+    prenom: '',
+    email: '',
+    password: ''
+  }
+}
+
 async function saveEditUser() {
   if (!editingUserId.value) return
 

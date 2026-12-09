@@ -38,9 +38,13 @@
 
                 <div v-if="authStore.isAdmin" class="flex items-center gap-3 pt-2">
                     <input id="isAdmin" v-model="form.isAdmin" type="checkbox"
-                        class="w-5 h-5 text-fchu-paisible border-slate-300 rounded focus:ring-fchu-paisible cursor-pointer" />
-                    <label for="isAdmin" class="text-sm font-medium text-slate-700 cursor-pointer">
+                        :disabled="isOwnProfile"
+                        class="w-5 h-5 text-fchu-paisible border-slate-300 rounded focus:ring-fchu-paisible disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" />
+                    <label for="isAdmin" class="text-sm font-medium text-slate-700" :class="isOwnProfile ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'">
                         Accès administrateur
+                        <span v-if="isOwnProfile" class="block text-xs font-normal text-slate-500">
+                            Vous ne pouvez pas retirer vos propres droits administrateur.
+                        </span>
                     </label>
                 </div>
 
@@ -61,13 +65,18 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+
+const isOwnProfile = computed(() => {
+    if (!route.params.id) return true
+    return Number(route.params.id) === Number(authStore.currentUser?.id)
+})
 
 const isSubmitting = ref(false)
 const feedbackMessage = ref('')

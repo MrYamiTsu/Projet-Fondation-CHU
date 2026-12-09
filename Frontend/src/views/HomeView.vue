@@ -251,6 +251,13 @@ function scrollToTarget(isInstant = false) {
   }
 }
 
+function oublierHopitalInconnu() {
+  if (hopitauxStore.chargement || hopitauxStore.erreur || !selectedHospital.value) return
+  if (!hospitals.value.some((h) => h.code === selectedHospital.value)) selectedHospital.value = ''
+}
+
+watch([() => hopitauxStore.chargement, selectedHospital], oublierHopitalInconnu)
+
 onMounted(() => {
   checkRouteAlerts()
   plotsStore.getPlots()

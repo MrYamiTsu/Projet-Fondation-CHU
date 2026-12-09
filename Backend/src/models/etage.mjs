@@ -41,18 +41,35 @@ export async function findEtageById(id) {
   return etage;
 }
 
+const SELECT_ETAGES = `
+  SELECT etage.*, hopital.acronyme, hopital.nom AS hopital_nom
+  FROM etage
+  JOIN hopital ON etage.hopital_id = hopital.id
+`;
+
 export async function findAllEtageByHospital(nom) {
   const requete = `
-    SELECT etage.*, hopital.acronyme, hopital.nom AS hopital_nom
-    FROM etage
-    JOIN hopital ON etage.hopital_id = hopital.id
+    ${SELECT_ETAGES}
     WHERE hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1
     ORDER BY etage.niveau ASC
   `;
 
   const result = await pool.query(requete, ["%" + nom + "%"]);
-  const etages = result.rows;
+  return ajouterPins(result.rows);
+}
 
+export async function findAllEtageByHopitalId(hopitalId) {
+  const requete = `
+    ${SELECT_ETAGES}
+    WHERE etage.hopital_id = $1
+    ORDER BY etage.niveau ASC
+  `;
+
+  const result = await pool.query(requete, [hopitalId]);
+  return ajouterPins(result.rows);
+}
+
+async function ajouterPins(etages) {
   if (etages.length > 0) {
     const etageIds = etages.map((e) => e.id);
     const pinsResult = await pool.query(`

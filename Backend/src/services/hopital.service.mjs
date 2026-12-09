@@ -7,13 +7,14 @@ import {
   updateHospitalImage,
 } from '../models/hopital.mjs';
 import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from '../utils/adresseHopital.mjs';
+import { validerApparence, garderApparenceAbsente } from '../utils/apparenceHopital.mjs';
 import { uploadImage, deleteImage, verifierImage } from '../utils/cloudinary.mjs';
 
 // Longueurs à garder synchronisées avec la table hopital et api/hopitaux.js.
 const LONGUEUR_MAX_ACRONYME = 50;
 const LONGUEUR_MAX_NOM = 255;
 const UNIQUE_VIOLATION = '23505';
-// Nom à garder synchronisé avec creation_bd.sql et la migration 002.
+// Nom à garder synchronisé avec 01_creation_bd.sql et la migration 002.
 const INDEX_ACRONYME_UNIQUE = 'hopital_acronyme_unique_lower';
 // Limite à garder synchronisée avec api/_cloudinary.js (Vercel refuse les requêtes de plus de 4,5 Mo).
 const TAILLE_MAX_IMAGE_MO = 4;
@@ -107,9 +108,10 @@ export async function addHospital(donnees) {
   const { acronyme, nom } = validateDonnees(donnees);
   const adresse = validerAdresse(donnees);
   const coordonnees = validerCoordonnees(donnees);
+  const apparence = validerApparence(donnees);
 
   try {
-    return await createHospital({ acronyme, nom, ...adresse, ...coordonnees });
+    return await createHospital({ acronyme, nom, ...adresse, ...coordonnees, ...apparence });
   } catch (erreur) {
     throw toDuplicateError(erreur, acronyme);
   }
@@ -119,6 +121,7 @@ export async function modifyHospital(id, donnees) {
   const idValide = validateId(id, "Identifiant d'hôpital invalide");
   const { acronyme, nom } = validateDonnees(donnees);
   const coordonnees = validerCoordonnees(donnees);
+  const apparence = validerApparence(donnees);
   const hopitalActuel = await findHospitalById(idValide);
 
   if (!hopitalActuel) {
@@ -126,10 +129,11 @@ export async function modifyHospital(id, donnees) {
   }
 
   const adresse = adresseModifiee(hopitalActuel, donnees);
+  const apparenceFinale = garderApparenceAbsente(apparence, donnees, hopitalActuel);
   let hopital;
 
   try {
-    hopital = await updateHospital(idValide, { acronyme, nom, ...adresse, ...coordonnees });
+    hopital = await updateHospital(idValide, { acronyme, nom, ...adresse, ...coordonnees, ...apparenceFinale });
   } catch (erreur) {
     throw toDuplicateError(erreur, acronyme);
   }

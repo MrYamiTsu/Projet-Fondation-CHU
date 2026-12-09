@@ -122,16 +122,16 @@
       </form>
     </div>
     </main>
-  </div>
 
-  <Teleport to="body">
-    <div role="status" aria-live="polite" aria-atomic="true"
-      class="pointer-events-none fixed inset-x-4 top-4 z-50 flex justify-center sm:inset-x-auto sm:right-6 sm:top-6">
-      <p v-if="showConfirmation" class="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-lg">
-        Réservation créée avec succès.
-      </p>
-    </div>
-  </Teleport>
+    <Teleport to="body">
+      <div role="status" aria-live="polite" aria-atomic="true"
+        class="pointer-events-none fixed inset-x-4 top-4 z-50 flex justify-center sm:inset-x-auto sm:right-6 sm:top-6">
+        <p v-if="showConfirmation" class="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-lg">
+          Réservation créée avec succès.
+        </p>
+      </div>
+    </Teleport>
+  </div>
 </template>
 
 <script setup>

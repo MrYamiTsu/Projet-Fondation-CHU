@@ -42,6 +42,8 @@ export async function login(email, password) {
     utilisateur: {
       id: utilisateur.id,
       email: utilisateur.email,
+      nom: utilisateur.nom,
+      prenom: utilisateur.prenom,
       role: utilisateur.role
     },
     token: genererToken(utilisateur)

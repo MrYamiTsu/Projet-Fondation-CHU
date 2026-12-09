@@ -135,11 +135,22 @@ export const useAuthStore = defineStore('auth', () => {
 
   function toggleUserAdmin(email) {
     const user = users.value.find((u) => u.email === email)
-    if (user) {
-      user.admin = !user.admin
-      user.role = user.admin ? 'admin' : 'user'
-      localStorage.setItem('chu_users', JSON.stringify(users.value))
+    if (!user) {
+      return { success: false, message: 'Utilisateur introuvable.' }
     }
+    const isSelf =
+      currentUser.value?.email &&
+      user.email &&
+      currentUser.value.email.toLowerCase() === user.email.toLowerCase()
+    if (isSelf && user.admin) {
+      return {
+        success: false,
+        message: 'Vous ne pouvez pas rétrograder votre propre compte administrateur.',
+      }
+    }
+    user.admin = !user.admin
+    user.role = user.admin ? 'admin' : 'user'
+    localStorage.setItem('chu_users', JSON.stringify(users.value))
     return { success: true }
   }
 
@@ -192,6 +203,22 @@ export const useAuthStore = defineStore('auth', () => {
       }))
 
       localStorage.setItem('chu_users', JSON.stringify(users.value))
+
+      if (currentUser.value?.email) {
+        const moi = users.value.find(
+          (u) => u.email?.toLowerCase() === currentUser.value.email.toLowerCase(),
+        )
+        if (moi && (moi.prenom || moi.nom)) {
+          currentUser.value = {
+            ...currentUser.value,
+            prenom: moi.prenom,
+            nom: moi.nom,
+            name: `${moi.prenom || ''} ${moi.nom || ''}`.trim() || currentUser.value.name,
+          }
+          localStorage.setItem('chu_current_user', JSON.stringify(currentUser.value))
+        }
+      }
+
       return { success: true, users: users.value }
     } catch (error) {
       return { success: false, message: 'Le service est momentanément indisponible. Vérifiez votre connexion Internet et réessayez.' }

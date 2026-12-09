@@ -15,8 +15,10 @@ export async function getEtageById(req, res) {
 
 export async function getAllEtageByHospital(req, res) {
     try {
-        const nom = req.query.nom;
-        const etages = await etageService.getAllEtageByHospital(nom);
+        const { nom, hopital_id: hopitalId } = req.query;
+        const etages = hopitalId === undefined
+            ? await etageService.getAllEtageByHospital(nom)
+            : await etageService.getAllEtageByHopitalId(hopitalId);
         res.json(etages);
     } catch (error) {
         res.status(error.status || 500).json({ message: error.message });

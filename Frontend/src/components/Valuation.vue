@@ -1,5 +1,5 @@
 <template>
-  <section class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col justify-between gap-6 h-full">
+  <section class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col gap-5">
     <div class="space-y-5">
       <div>
         <h3 class="text-base sm:text-lg font-bold text-fchu-paisible">

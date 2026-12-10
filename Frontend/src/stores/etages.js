@@ -82,6 +82,115 @@ export const useEtagesStore = defineStore('etages', () => {
     selectedPin.value = null
   }
 
+  async function createEtage({ hopital_id, niveau, nom }) {
+    const hopitalId = Number(hopital_id)
+    const niveauNum = Number(niveau)
+    const nomClean = typeof nom === 'string' ? nom.trim() : ''
+
+    if (!Number.isInteger(hopitalId) || hopitalId <= 0) {
+      throw new Error("Identifiant d'hôpital invalide")
+    }
+    if (!Number.isInteger(niveauNum)) {
+      throw new Error("Le niveau d'étage doit être un nombre entier")
+    }
+    if (!nomClean) {
+      throw new Error("Le nom de l'étage est requis")
+    }
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const token = localStorage.getItem('token')
+      const headers = { 'Content-Type': 'application/json' }
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+
+      const payload = JSON.stringify({
+        hopital_id: hopitalId,
+        niveau: niveauNum,
+        nom: nomClean,
+      })
+
+      let res = await fetch(`${API_BASE}/api/etages`, {
+        method: 'POST',
+        headers,
+        body: payload,
+      })
+
+      if (!res.ok && res.status === 404) {
+        res = await fetch(`${API_BASE}/etages`, {
+          method: 'POST',
+          headers,
+          body: payload,
+        })
+      }
+
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data.message || data.erreur || data.error || "Erreur lors de la création de l'étage")
+      }
+
+      const created = { ...data, pins: Array.isArray(data.pins) ? data.pins : [] }
+      etages.value = [...etages.value, created].sort((a, b) => Number(a.niveau) - Number(b.niveau))
+      if (!currentEtage.value) {
+        currentEtage.value = created
+      }
+      return created
+    } catch (err) {
+      error.value = err.message
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function deleteEtage(etageId) {
+    if (!etageId) {
+      throw new Error("Identifiant d'étage requis")
+    }
+
+    loading.value = true
+    error.value = null
+
+    try {
+      const token = localStorage.getItem('token')
+      const headers = {}
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+
+      let res = await fetch(`${API_BASE}/api/etages/${etageId}`, {
+        method: 'DELETE',
+        headers,
+      })
+
+      if (!res.ok && res.status === 404) {
+        res = await fetch(`${API_BASE}/etages/${etageId}`, {
+          method: 'DELETE',
+          headers,
+        })
+      }
+
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data.message || data.erreur || data.error || "Erreur lors de la suppression de l'étage")
+      }
+
+      etages.value = etages.value.filter((e) => Number(e.id) !== Number(etageId))
+      if (currentEtage.value && Number(currentEtage.value.id) === Number(etageId)) {
+        currentEtage.value = etages.value[0] || null
+      }
+      return data
+    } catch (err) {
+      error.value = err.message
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function uploadEtageImage(etageId, file) {
     if (!etageId || !file) {
       throw new Error('Identifiant d\'étage et fichier image requis')
@@ -348,6 +457,8 @@ export const useEtagesStore = defineStore('etages', () => {
     selectEtage,
     selectPin,
     clearSelection,
+    createEtage,
+    deleteEtage,
     uploadEtageImage,
     deleteEtageImage,
     createPin,

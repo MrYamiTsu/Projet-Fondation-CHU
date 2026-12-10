@@ -103,8 +103,53 @@ async function supprimerImage(req, res, idBrut) {
   return res.status(200).json(rows[0]);
 }
 
+async function creerEtage(req, res) {
+  requireAdmin(req);
+  const { hopital_id, niveau, nom } = req.body ?? {};
+  const hopitalId = Number(hopital_id);
+  const niveauNum = Number(niveau);
+
+  if (!Number.isInteger(hopitalId) || hopitalId <= 0 || hopitalId > ID_HOPITAL_MAX) {
+    throw new HttpError(400, MESSAGE_HOPITAL_ID);
+  }
+  if (typeof nom !== 'string' || nom.trim() === '') {
+    throw new HttpError(400, "Veuillez fournir un nom d'étage valide");
+  }
+  if (niveau === '' || niveau === null || niveau === undefined || !Number.isInteger(niveauNum)) {
+    throw new HttpError(400, "Veuillez fournir un niveau d'étage entier valide");
+  }
+
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO etage (hopital_id, niveau, nom) VALUES ($1, $2, $3) RETURNING *',
+      [hopitalId, niveauNum, nom.trim()],
+    );
+    return res.status(201).json({ ...rows[0], pins: [] });
+  } catch (err) {
+    if (err?.code === '23505') {
+      throw new HttpError(409, 'Cet hôpital possède déjà un étage pour ce niveau');
+    }
+    throw err;
+  }
+}
+
+async function supprimerEtage(req, res, idBrut) {
+  requireAdmin(req);
+  const id = parseId(idBrut, MESSAGE_ID);
+  const { rows } = await pool.query('DELETE FROM etage WHERE id = $1 RETURNING *', [id]);
+  if (!rows[0]) {
+    throw new HttpError(404, 'Étage non trouvé');
+  }
+  if (rows[0].image_public_id) {
+    await deleteImage(rows[0].image_public_id).catch((err) =>
+      console.error("Suppression de l'image Cloudinary impossible :", err),
+    );
+  }
+  return res.status(200).json(rows[0]);
+}
+
 export default async function handler(req, res) {
-  setCors(res, 'GET, PUT, DELETE');
+  setCors(res, 'GET, POST, PUT, DELETE');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -120,6 +165,14 @@ export default async function handler(req, res) {
       if (req.method === 'PUT') return await envoyerImage(req, res, id);
       if (req.method === 'DELETE') return await supprimerImage(req, res, id);
       throw new HttpError(405, 'Méthode non autorisée');
+    }
+
+    if (req.method === 'POST' && id === undefined) {
+      return await creerEtage(req, res);
+    }
+
+    if (req.method === 'DELETE' && id !== undefined) {
+      return await supprimerEtage(req, res, id);
     }
 
     if (req.method !== 'GET') {

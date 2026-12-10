@@ -13,10 +13,19 @@ export async function getAllReservations() {
 }
 
 
-export async function createReservation(emplacementId, utilisateurId, dateDebut, dateFin) {
+export async function getValeurToponymiqueEmplacement(emplacementId) {
+  const result = await pool.query(
+    'SELECT valeur_toponymique FROM emplacement WHERE id = $1',
+    [emplacementId]
+  );
+
+  return result.rows[0];
+}
+
+export async function createReservation(emplacementId, utilisateurId, dateDebut, dateFin, prix) {
   const requete = `
-    INSERT INTO reservation (emplacement_id, utilisateur_id, statut, date_debut, date_fin)
-    VALUES ($1, $2, 'pending', $3, $4)
+    INSERT INTO reservation (emplacement_id, utilisateur_id, statut, date_debut, date_fin, prix)
+    VALUES ($1, $2, 'pending', $3, $4, $5)
     RETURNING *
   `;
 
@@ -24,7 +33,8 @@ export async function createReservation(emplacementId, utilisateurId, dateDebut,
     emplacementId,
     utilisateurId,
     dateDebut,
-    dateFin
+    dateFin,
+    prix
   ]);
 
   return result.rows[0];
@@ -118,6 +128,7 @@ export async function getReservationsByUserId(utilisateurId) {
       r.statut,
       r.date_debut,
       r.date_fin,
+      r.prix,
       e.no_local_pavillon,
       e.lieu_specifique
     FROM reservation r
@@ -132,15 +143,15 @@ export async function getReservationsByUserId(utilisateurId) {
 }
 
 
-export async function updateMyPendingReservation(id, userId, dateDebut, dateFin) {
+export async function updateMyPendingReservation(id, userId, dateDebut, dateFin, prix) {
   const result = await pool.query(
     `UPDATE reservation
-     SET date_debut = $1, date_fin = $2
+     SET date_debut = $1, date_fin = $2, prix = $5
      WHERE id = $3
        AND utilisateur_id = $4
        AND statut = 'pending'
      RETURNING *`,
-    [dateDebut, dateFin, id, userId]
+    [dateDebut, dateFin, id, userId, prix]
   )
 
   return result.rows[0]

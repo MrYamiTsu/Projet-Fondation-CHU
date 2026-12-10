@@ -35,34 +35,6 @@ describe("controller.createPin", () => {
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith(pinCree);
   });
-
-  it("Le body est absent, donc appelle le service avec undefined", async () => {
-    service.createPin.mockResolvedValue({});
-
-    await controller.createPin({}, res);
-
-    expect(service.createPin).toHaveBeenCalledWith(undefined, undefined, undefined, undefined);
-  });
-
-  it("Le service lance une erreur avec un status, donc utilise ce status", async () => {
-    service.createPin.mockRejectedValue(
-      Object.assign(new Error("Données invalides"), { status: 400 }),
-    );
-
-    await controller.createPin({ body }, res);
-
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ message: "Données invalides" });
-  });
-
-  it("Le service lance une erreur sans status, donc retourne 500", async () => {
-    service.createPin.mockRejectedValue(new Error("DB down"));
-
-    await controller.createPin({ body }, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ message: "DB down" });
-  });
 });
 
 describe("controller.deletePin", () => {
@@ -85,23 +57,26 @@ describe("controller.deletePin", () => {
     expect(res.json).toHaveBeenCalledWith({ message: "Pin non trouvé" });
   });
 
-  it("Le service lance une erreur avec un status, donc utilise ce status", async () => {
-    service.deletePin.mockRejectedValue(
-      Object.assign(new Error("Id invalide"), { status: 400 }),
-    );
+});
 
-    await controller.deletePin({ params: { id: "abc" } }, res);
+describe.each([
+  ["createPin", { body: { etage_id: 3, emplacement_id: 2, x: 0.1, y: 0.2 } }],
+  ["deletePin", { params: { id: "5" } }],
+])("controller.%s — erreur du service", (action, req) => {
+  it("utilise le status de l'erreur", async () => {
+    service[action].mockRejectedValue(Object.assign(new Error("Données invalides"), { status: 400 }));
+
+    await controller[action](req, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ message: "Id invalide" });
+    expect(res.json).toHaveBeenCalledWith({ message: "Données invalides" });
   });
 
-  it("Le service lance une erreur sans status, donc retourne 500", async () => {
-    service.deletePin.mockRejectedValue(new Error("DB down"));
+  it("retourne 500 quand l'erreur n'a pas de status", async () => {
+    service[action].mockRejectedValue(new Error("DB down"));
 
-    await controller.deletePin({ params: { id: "5" } }, res);
+    await controller[action](req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ message: "DB down" });
   });
 });

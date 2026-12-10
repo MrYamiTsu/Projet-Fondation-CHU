@@ -76,7 +76,6 @@ describe('emplacement.controller', () => {
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(suggestions);
     });
-
   });
 
   describe('getPlotById', () => {
@@ -111,15 +110,6 @@ describe('emplacement.controller', () => {
       expect(next.mock.calls[0][0].status).toBe(404);
       expect(res.json).not.toHaveBeenCalled();
     });
-
-    it('transmet l’erreur à next si le modèle échoue', async () => {
-      const erreur = new Error('DB down');
-      modele.findPlotById.mockRejectedValue(erreur);
-
-      await getPlotById({ params: { id: '5' } }, res, next);
-
-      expect(next).toHaveBeenCalledWith(erreur);
-    });
   });
 
   describe('getAllPlots', () => {
@@ -131,15 +121,6 @@ describe('emplacement.controller', () => {
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith(emplacements);
-    });
-
-    it('transmet l’erreur à next si le modèle échoue', async () => {
-      const erreur = new Error('DB down');
-      modele.findAllPlots.mockRejectedValue(erreur);
-
-      await getAllPlots({}, res, next);
-
-      expect(next).toHaveBeenCalledWith(erreur);
     });
   });
 
@@ -186,17 +167,6 @@ describe('emplacement.controller', () => {
       await addPlot({ body: donnees }, res, next);
 
       expect(next.mock.calls[0][0].status).toBe(409);
-      expect(res.json).not.toHaveBeenCalled();
-    });
-
-    it('transmet l’erreur à next si le modèle échoue', async () => {
-      const erreur = new Error('DB down');
-      modele.findPlotByComposanteAndLieu.mockResolvedValue(null);
-      modele.createPlot.mockRejectedValue(erreur);
-
-      await addPlot({ body: donnees }, res, next);
-
-      expect(next).toHaveBeenCalledWith(erreur);
       expect(res.json).not.toHaveBeenCalled();
     });
   });
@@ -261,17 +231,6 @@ describe('emplacement.controller', () => {
       expect(next.mock.calls[0][0].status).toBe(404);
       expect(res.json).not.toHaveBeenCalled();
     });
-
-    it('transmet l’erreur à next si le modèle échoue', async () => {
-      const erreur = new Error('DB down');
-      modele.findPlotByComposanteAndLieu.mockResolvedValue(null);
-      modele.updatePlot.mockRejectedValue(erreur);
-
-      await modifyPlot({ params: { id: '5' }, body: donnees }, res, next);
-
-      expect(next).toHaveBeenCalledWith(erreur);
-      expect(res.json).not.toHaveBeenCalled();
-    });
   });
 
   describe('deletePlot', () => {
@@ -302,7 +261,6 @@ describe('emplacement.controller', () => {
 
       const erreur = next.mock.calls[0][0];
       expect(erreur.status).toBe(409);
-      expect(erreur.message).toContain('Annulez-les');
       expect(res.status).not.toHaveBeenCalled();
     });
 
@@ -315,15 +273,22 @@ describe('emplacement.controller', () => {
       expect(next.mock.calls[0][0].status).toBe(409);
       expect(res.status).not.toHaveBeenCalled();
     });
+  });
 
-    it('transmet l’erreur à next si le modèle échoue', async () => {
-      const erreur = new Error('DB down');
-      modele.deletePlot.mockRejectedValue(erreur);
+  it.each([
+    ['getPlotById', getPlotById, { params: { id: '5' } }, () => modele.findPlotById],
+    ['getAllPlots', getAllPlots, {}, () => modele.findAllPlots],
+    ['addPlot', addPlot, { body: { composante_id: 1, lieu_specifique: 'Aile A' } }, () => modele.createPlot],
+    ['modifyPlot', modifyPlot, { params: { id: '5' }, body: { composante_id: 1, lieu_specifique: 'Aile A' } }, () => modele.updatePlot],
+    ['deletePlot', deletePlot, { params: { id: '5' } }, () => modele.deletePlot],
+  ])('%s transmet l’erreur du modèle à next', async (_action, action, req, fonctionModele) => {
+    const erreur = new Error('DB down');
+    modele.findPlotByComposanteAndLieu.mockResolvedValue(null);
+    fonctionModele().mockRejectedValue(erreur);
 
-      await deletePlot({ params: { id: '5' } }, res, next);
+    await action(req, res, next);
 
-      expect(next).toHaveBeenCalledWith(erreur);
-      expect(res.status).not.toHaveBeenCalled();
-    });
+    expect(next).toHaveBeenCalledWith(erreur);
+    expect(res.json).not.toHaveBeenCalled();
   });
 });

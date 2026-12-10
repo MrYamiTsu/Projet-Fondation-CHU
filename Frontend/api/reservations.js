@@ -9,6 +9,7 @@ import {
   parseId,
   routeSegments,
 } from './_http.js';
+import { calculerPrixReservation } from './_prixReservation.js';
 
 const STATUTS_BLOQUANTS = ['pending', 'confirmed'];
 const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,6 +58,14 @@ async function verifierDisponibilite(emplacementId, dateDebut, dateFin, idAIgnor
   }
 }
 
+async function calculerPrix(emplacementId, dateDebut, dateFin) {
+  const { rows } = await pool.query('SELECT valeur_toponymique FROM emplacement WHERE id = $1', [emplacementId]);
+  if (!rows[0]) {
+    throw new HttpError(404, 'Emplacement introuvable');
+  }
+  return calculerPrixReservation(rows[0].valeur_toponymique, dateDebut, dateFin);
+}
+
 function envoyerListe(req, res, message, reservations) {
   return sendSuccess(req, res, 200, message, { reservations, count: reservations.length });
 }
@@ -85,17 +94,15 @@ async function creer(req, res) {
     throw new HttpError(400, 'Veuillez fournir les deux dates');
   }
   validerPeriode(dateDebut, dateFin);
-  if (dateDebut >= dateFin) {
-    throw new HttpError(400, 'Les dates de réservation sont invalides');
-  }
 
+  const prix = await calculerPrix(idEmplacement, dateDebut, dateFin);
   await verifierDisponibilite(idEmplacement, dateDebut, dateFin);
 
   const { rows } = await pool.query(
-    `INSERT INTO reservation (emplacement_id, utilisateur_id, statut, date_debut, date_fin)
-     VALUES ($1, $2, 'pending', $3, $4)
+    `INSERT INTO reservation (emplacement_id, utilisateur_id, statut, date_debut, date_fin, prix)
+     VALUES ($1, $2, 'pending', $3, $4, $5)
      RETURNING *`,
-    [idEmplacement, user.id, dateDebut, dateFin],
+    [idEmplacement, user.id, dateDebut, dateFin, prix],
   );
   return envoyerUne(req, res, 201, 'Réservation créée avec succès', rows[0]);
 }
@@ -131,7 +138,7 @@ async function listerParEmplacement(req, res, emplacementId) {
 async function listerMiennes(req, res) {
   const user = authenticate(req);
   const { rows } = await pool.query(
-    `SELECT r.id, r.emplacement_id, r.statut, r.date_debut, r.date_fin,
+    `SELECT r.id, r.emplacement_id, r.statut, r.date_debut, r.date_fin, r.prix,
             e.no_local_pavillon, e.lieu_specifique
        FROM reservation r
        LEFT JOIN emplacement e ON e.id = r.emplacement_id
@@ -157,13 +164,14 @@ async function modifierMienne(req, res, id) {
   }
 
   await verifierDisponibilite(reservation.emplacement_id, dateDebut, dateFin, idReservation);
+  const prix = await calculerPrix(reservation.emplacement_id, dateDebut, dateFin);
 
   const { rows } = await pool.query(
     `UPDATE reservation
-        SET date_debut = $1, date_fin = $2
+        SET date_debut = $1, date_fin = $2, prix = $5
       WHERE id = $3 AND utilisateur_id = $4 AND statut = 'pending'
       RETURNING *`,
-    [dateDebut, dateFin, idReservation, user.id],
+    [dateDebut, dateFin, idReservation, user.id, prix],
   );
   if (!rows[0]) {
     throw new HttpError(409, 'La réservation ne peut plus être modifiée');

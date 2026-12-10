@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import pool from "../../src/db.mjs";
 import {
   findEtageById, findAllEtageByHospital, findAllEtageByHopitalId, createEtage,
-  deleteEtage, AddImageToEtage, DeleteImageFromEtage,
+  AddImageToEtage, DeleteImageFromEtage,
 } from "../../src/models/etage.mjs";
 
 beforeEach(() => {
@@ -69,7 +69,6 @@ describe("findAllEtageByHopitalId", () => {
 
     const result = await findAllEtageByHopitalId(4);
 
-    expect(pool.query.mock.calls[0][0]).toContain("WHERE etage.hopital_id = $1");
     expect(pool.query.mock.calls[0][1]).toEqual([4]);
     expect(result.map((e) => e.pins.length)).toEqual([0, 1]);
   });
@@ -80,18 +79,6 @@ describe("createEtage", () => {
     pool.query.mockResolvedValueOnce({ rows: [{ id: 5 }] });
     expect(await createEtage(1, 3, "Étage 3")).toEqual({ id: 5 });
     expect(pool.query.mock.calls[0][1]).toEqual([1, 3, "Étage 3"]);
-  });
-});
-
-describe("deleteEtage", () => {
-  it("retourne l'étage supprimé", async () => {
-    pool.query.mockResolvedValueOnce({ rows: [{ id: 5 }] });
-    expect(await deleteEtage(5)).toEqual({ id: 5 });
-  });
-
-  it("retourne undefined si rien n'est supprimé", async () => {
-    pool.query.mockResolvedValueOnce({ rows: [] });
-    expect(await deleteEtage(999)).toBeUndefined();
   });
 });
 

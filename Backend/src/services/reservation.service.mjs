@@ -9,8 +9,10 @@ import {
   updateMyPendingReservation,
   cancelMyPendingReservation,
   getConfirmedReservations,
-  cancelReservationById
+  cancelReservationById,
+  getValeurToponymiqueEmplacement
 } from "../models/reservation.mjs";
+import { calculerPrixReservation } from "../utils/prixReservation.mjs";
 
 const STATUTS_BLOQUANTS = ["pending", "confirmed"];
 const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -68,6 +70,16 @@ async function verifierDisponibilite(emplacementId, dateDebut, dateFin, idAIgnor
   }
 }
 
+async function calculerPrix(emplacementId, dateDebut, dateFin) {
+  const emplacement = await getValeurToponymiqueEmplacement(emplacementId);
+
+  if (!emplacement) {
+    throw creerErreur("Emplacement introuvable", 404);
+  }
+
+  return calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
+}
+
 
 export async function obtenirToutesLesReservations() {
   return getAllReservations();
@@ -108,9 +120,10 @@ export async function addReservation(utilisateurId, { emplacementId, dateDebut, 
   const idEmplacement = validerId(emplacementId, MESSAGE_ID_EMPLACEMENT);
   validerPeriode(dateDebut, dateFin);
 
+  const prix = await calculerPrix(idEmplacement, dateDebut, dateFin);
   await verifierDisponibilite(idEmplacement, dateDebut, dateFin);
 
-  return createReservation(idEmplacement, utilisateurId, dateDebut, dateFin);
+  return createReservation(idEmplacement, utilisateurId, dateDebut, dateFin, prix);
 }
 
 export async function updateMyReservation(utilisateurId, id, { dateDebut, dateFin }) {
@@ -128,12 +141,14 @@ export async function updateMyReservation(utilisateurId, id, { dateDebut, dateFi
   }
 
   await verifierDisponibilite(reservation.emplacement_id, dateDebut, dateFin, idReservation);
+  const prix = await calculerPrix(reservation.emplacement_id, dateDebut, dateFin);
 
   const reservationModifiee = await updateMyPendingReservation(
     idReservation,
     utilisateurId,
     dateDebut,
     dateFin,
+    prix,
   );
 
   if (!reservationModifiee) {

@@ -58,6 +58,7 @@
                 <th scope="col">Emplacement</th>
                 <th scope="col">Début</th>
                 <th scope="col">Fin</th>
+                <th scope="col">Prix</th>
                 <th scope="col">Statut</th>
                 <th scope="col" class="cell-actions">Actions</th>
               </tr>
@@ -82,6 +83,7 @@
                 </td>
                 <td data-label="Début">{{ afficherDate(reservation.date_debut) }}</td>
                 <td data-label="Fin">{{ afficherDate(reservation.date_fin) }}</td>
+                <td data-label="Prix">{{ reservation.prix == null ? '—' : formatMontant.format(reservation.prix) }}</td>
                 <td data-label="Statut">
                   <span class="status" :class="`status--${reservation.statut}`">
                     {{ libelleStatut(reservation.statut) }}
@@ -154,6 +156,7 @@ import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useReservationStore } from '../stores/reservations.js'
+import { formatMontant } from '../composables/useCalculsEmplacement'
 import ConfirmReservationActionModal from '../components/ConfirmReservationActionModal.vue'
 
 const reservationStore = useReservationStore()
@@ -168,12 +171,14 @@ const FILTRES = [
   { value: 'pending', label: 'En attente' },
   { value: 'confirmed', label: 'Confirmées' },
   { value: 'cancelled', label: 'Annulées' },
+  { value: 'completed', label: 'Terminées' },
 ]
 
 const LIBELLES_STATUT = {
   pending: 'En attente',
   confirmed: 'Confirmée',
   cancelled: 'Annulée',
+  completed: 'Terminée',
 }
 
 const successMessage = ref('')
@@ -201,6 +206,7 @@ const messageVide = computed(() => {
   if (filtreActif.value === 'pending') return 'Aucune réservation en attente'
   if (filtreActif.value === 'confirmed') return 'Aucune réservation confirmée'
   if (filtreActif.value === 'cancelled') return 'Aucune réservation annulée'
+  if (filtreActif.value === 'completed') return 'Aucune réservation terminée'
   return 'Aucune réservation pour le moment'
 })
 

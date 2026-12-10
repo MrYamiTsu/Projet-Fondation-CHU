@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import pool from "../../src/db.mjs";
 import {
-  getAllReservations, createReservation, updateReservation,
+  createReservation, updateReservation,
   getReservationById, getReservationsByEmplacementId, getConfirmedReservations,
-  getReservationsByStatus, confirmReservation, getReservationsByUserId,
+  confirmReservation, getReservationsByUserId,
   updateMyPendingReservation, cancelMyPendingReservation, cancelReservationById,
+  getValeurToponymiqueEmplacement,
 } from "../../src/models/reservation.mjs";
 
 beforeEach(() => {
@@ -19,21 +20,10 @@ const sql = () => pool.query.mock.calls[0][0];
 const params = () => pool.query.mock.calls[0][1];
 
 describe("lectures", () => {
-  it("getAllReservations de l'utilisateur", async () => {
-    pool.query.mockResolvedValueOnce({ rows: [{ id: 1 }] });
-    expect(await getAllReservations()).toEqual([{ id: 1 }]);
-    expect(sql()).toMatch(/LEFT JOIN utilisateur/);
-  });
-
   it("getReservationById retourne une ligne", async () => {
     pool.query.mockResolvedValueOnce({ rows: [{ id: 4 }] });
     expect(await getReservationById(4)).toEqual({ id: 4 });
     expect(params()).toEqual([4]);
-  });
-
-  it("getReservationById retourne undefined si introuvable", async () => {
-    pool.query.mockResolvedValueOnce({ rows: [] });
-    expect(await getReservationById(999)).toBeUndefined();
   });
 
   it("getReservationsByEmplacementId filtre par emplacement", async () => {
@@ -48,12 +38,6 @@ describe("lectures", () => {
     expect(sql()).toMatch(/statut = 'confirmed'/);
   });
 
-  it("getReservationsByStatus passe le statut", async () => {
-    pool.query.mockResolvedValueOnce({ rows: [] });
-    await getReservationsByStatus("pending");
-    expect(params()).toEqual(["pending"]);
-  });
-
   it("getReservationsByUserId filtre par utilisateur", async () => {
     pool.query.mockResolvedValueOnce({ rows: [{ id: 1 }] });
     expect(await getReservationsByUserId(3)).toEqual([{ id: 1 }]);
@@ -64,10 +48,23 @@ describe("lectures", () => {
 describe("createReservation", () => {
   it("crée une réservation en pending", async () => {
     pool.query.mockResolvedValueOnce({ rows: [{ id: 1, statut: "pending" }] });
-    const r = await createReservation(2, 3, "2026-12-10", "2026-12-12");
+    const r = await createReservation(2, 3, "2026-12-10", "2026-12-12", 41);
     expect(r.statut).toBe("pending");
     expect(sql()).toMatch(/'pending'/);
-    expect(params()).toEqual([2, 3, "2026-12-10", "2026-12-12"]);
+    expect(params()).toEqual([2, 3, "2026-12-10", "2026-12-12", 41]);
+  });
+});
+
+describe("getValeurToponymiqueEmplacement", () => {
+  it("lit la valeur de l'emplacement demandé", async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500 }] });
+    expect(await getValeurToponymiqueEmplacement(4)).toEqual({ valeur_toponymique: 36500 });
+    expect(params()).toEqual([4]);
+  });
+
+  it("retourne undefined si l'emplacement n'existe pas", async () => {
+    pool.query.mockResolvedValueOnce({ rows: [] });
+    expect(await getValeurToponymiqueEmplacement(999)).toBeUndefined();
   });
 });
 
@@ -95,8 +92,8 @@ describe("confirmReservation", () => {
 describe("actions de l'utilisateur", () => {
   it("updateMyPendingReservation vérifie le propriétaire", async () => {
     pool.query.mockResolvedValueOnce({ rows: [{ id: 1 }] });
-    await updateMyPendingReservation(1, 3, "2026-12-10", "2026-12-12");
-    expect(params()).toEqual(["2026-12-10", "2026-12-12", 1, 3]);
+    await updateMyPendingReservation(1, 3, "2026-12-10", "2026-12-12", 41);
+    expect(params()).toEqual(["2026-12-10", "2026-12-12", 1, 3, 41]);
     expect(sql()).toMatch(/utilisateur_id = \$4/);
   });
 

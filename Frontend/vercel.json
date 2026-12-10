@@ -19,6 +19,14 @@
       "destination": "/api/pins?route=:route*"
     },
     {
+      "source": "/api/auth/users/:route*",
+      "destination": "/api/auth/users?route=:route*"
+    },
+    {
+      "source": "/api/emplacements/:id/image",
+      "destination": "/api/emplacements/image?id=:id"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

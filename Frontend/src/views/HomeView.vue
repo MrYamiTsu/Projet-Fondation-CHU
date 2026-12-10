@@ -33,7 +33,6 @@
       </div>
 
       <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
-        <!-- Section Carte Interactive & Cartes d'Hôpitaux + Valorisation -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
           <Map
             class="xl:col-span-8"
@@ -50,13 +49,10 @@
           <Valuation class="xl:col-span-4" :selected-hospital="selectedHospital" />
         </div>
 
-        <!-- Section des Filtres & Emplacements Recherchés -->
         <div id="recherche" class="space-y-8 scroll-mt-24">
-          <!-- Section des Filtres (Secteur, Disponibilité, Budget) -->
           <PlotFilters v-model="filters" :plots="plotsStore.plots" :result-count="filteredPlots.length"
             @reset="resetFilters" />
 
-          <!-- Liste des Emplacements -->
           <div id="emplacements" class="scroll-mt-24">
             <PlotList :plots="filteredPlots" @open-modal="openPlotDetail" />
           </div>

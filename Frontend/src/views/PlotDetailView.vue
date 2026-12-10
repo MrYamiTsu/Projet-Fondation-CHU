@@ -9,7 +9,6 @@
 
   <div v-else-if="plot" class="bg-slate-50 min-h-[calc(100vh-4rem)]">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-14">
-      <!-- Barre supérieure : Bouton Retour et Fil d'Ariane -->
       <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
         <button
           @click="goBack"
@@ -19,7 +18,6 @@
           <span>Retour aux emplacements</span>
         </button>
 
-        <!-- Fil d'Ariane -->
         <nav class="flex items-center gap-2 text-xs text-slate-400" aria-label="Fil d'Ariane">
           <router-link
             to="/#recherche"
@@ -53,7 +51,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
-        <!-- Colonne principale -->
         <div class="lg:col-span-2 space-y-6">
           <div class="relative rounded-xl overflow-hidden h-[220px] sm:h-[320px] lg:h-[380px] bg-slate-100">
             <img
@@ -161,7 +158,6 @@
               </p>
             </div>
 
-            <!-- Section Disponibilité & Calendrier -->
             <div class="border-t border-slate-100 pt-4 space-y-3">
               <div class="flex items-center justify-between">
                 <label
@@ -217,7 +213,6 @@
                 </div>
               </div>
 
-              <!-- Résumé des disponibilités -->
               <div
                 class="text-[11px] text-slate-500 space-y-1.5 bg-fchu-paisible-soft/70 p-3 rounded-xl border border-fchu-paisible/15"
               >

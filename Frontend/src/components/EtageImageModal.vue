@@ -7,7 +7,6 @@
     <div
       class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
     >
-      <!-- En-tête -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-lg bg-[#122D5A] text-white flex items-center justify-center text-xs font-bold">
@@ -32,9 +31,7 @@
         </button>
       </div>
 
-      <!-- Corps du formulaire -->
       <div class="p-6 overflow-y-auto space-y-5 flex-1">
-        <!-- Message d'erreur -->
         <div
           v-if="errorMessage"
           class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2"
@@ -43,7 +40,6 @@
           <span>{{ errorMessage }}</span>
         </div>
 
-        <!-- Aperçu de l'image actuelle -->
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
             Plan actuel
@@ -73,7 +69,6 @@
           </div>
         </div>
 
-        <!-- Zone de sélection / Drag and drop d'un nouveau fichier -->
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
             Nouvelle image de plan (JPEG, PNG ou WebP, max 4 Mo)
@@ -99,7 +94,6 @@
               @change="handleFileChange"
             />
 
-            <!-- Si un nouveau fichier est sélectionné -->
             <div v-if="selectedFile" class="space-y-3">
               <div v-if="previewUrl" class="max-h-40 flex justify-center">
                 <img
@@ -121,7 +115,6 @@
               </button>
             </div>
 
-            <!-- Si aucun fichier sélectionné -->
             <div v-else class="space-y-2 py-2">
               <div class="w-10 h-10 rounded-full bg-fchu-paisible-soft text-[#122D5A] flex items-center justify-center mx-auto text-base">
                 <i class="fa-solid fa-arrow-up-from-bracket"></i>
@@ -138,7 +131,6 @@
         </div>
       </div>
 
-      <!-- Actions du pied de page -->
       <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div>
           <button

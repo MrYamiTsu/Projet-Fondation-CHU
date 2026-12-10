@@ -59,7 +59,6 @@ onMounted(() => {
       </div>
 
       <div class="mt-6 space-y-6">
-        <!-- 1. Grille horizontale des hôpitaux -->
         <section aria-labelledby="titre-liste-hopitaux" class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="titre-liste-hopitaux" class="text-base sm:text-lg font-semibold text-fchu-paisible">

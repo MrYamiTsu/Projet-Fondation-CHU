@@ -17,7 +17,6 @@ const { default: etages } = await import('../api/etages.js')
 const { default: emplacements } = await import('../api/emplacements/index.js')
 const { default: emplacementParId } = await import('../api/emplacements/[id].js')
 const { default: facteurs } = await import('../api/emplacements/facteurs.js')
-const { default: changePassword } = await import('../api/auth/change-password.js')
 const { default: utilisateurs } = await import('../api/auth/users.js')
 
 const SECRET = 'secret-de-test'
@@ -560,10 +559,10 @@ describe('GET /api/emplacements/facteurs', () => {
 
 describe('POST /api/auth/change-password', () => {
   const HASH_ACTUEL = bcrypt.hashSync('ancienMdp1', 4)
-  const changer = (body, token = tokenUser) => appel(changePassword, { method: 'POST', token, body })
+  const changer = (body, token = tokenUser) => appel(utilisateurs, { method: 'POST', route: 'change-password', token, body })
 
   it('refuse sans jeton (401)', async () => {
-    const res = await appel(changePassword, { method: 'POST', body: { newPassword: 'nouveauMdp1' } })
+    const res = await appel(utilisateurs, { method: 'POST', route: 'change-password', body: { newPassword: 'nouveauMdp1' } })
     expect(res.statusCode).toBe(401)
     expect(query).not.toHaveBeenCalled()
   })

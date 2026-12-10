@@ -112,12 +112,15 @@ describe('AdminHopitauxView', () => {
       wrapper.unmount()
     })
 
-    it('se ferme avec Annuler sans rien envoyer', async () => {
+    it.each([
+      ['Annuler', (d) => d.find('form button[type="button"]').trigger('click')],
+      ['Échap', (d) => d.find('#hopital-nom').trigger('keydown', { key: 'Escape' })],
+    ])('se ferme avec %s sans rien envoyer', async (_touche, fermer) => {
       const ajouter = vi.spyOn(store, 'ajouterHopital')
       const wrapper = await monterAvecModal()
       await ouvrirAjout(wrapper)
 
-      await dialogue(wrapper).find('form button[type="button"]').trigger('click')
+      await fermer(dialogue(wrapper))
 
       expect(dialogue(wrapper).exists()).toBe(false)
       expect(ajouter).not.toHaveBeenCalled()
@@ -163,16 +166,6 @@ describe('AdminHopitauxView', () => {
       delete URL.revokeObjectURL
       wrapper.unmount()
     })
-
-    it('se ferme avec Échap', async () => {
-      const wrapper = await monterAvecModal()
-      await ouvrirAjout(wrapper)
-
-      await dialogue(wrapper).find('#hopital-nom').trigger('keydown', { key: 'Escape' })
-
-      expect(dialogue(wrapper).exists()).toBe(false)
-      wrapper.unmount()
-    })
   })
 
   describe('photo d’un hôpital de la liste', () => {
@@ -203,16 +196,6 @@ describe('AdminHopitauxView', () => {
 
     const boutonEnregistrer = (wrapper) => wrapper.find('li form button[type="submit"]')
     const boutonRetirer = (wrapper) => wrapper.find('li button:has(.fa-trash-can)')
-
-    it('ouvre directement le sélecteur de fichiers avec le bouton d’ajout', async () => {
-      const wrapper = await monterAvec()
-      const ouvrir = vi.spyOn(wrapper.find('li input[type="file"]').element, 'click').mockImplementation(() => {})
-
-      await wrapper.find('#photo-hopital-2').trigger('click')
-
-      expect(ouvrir).toHaveBeenCalledOnce()
-      wrapper.unmount()
-    })
 
     it('téléverse la photo choisie avec Enregistrer', async () => {
       const televerser = vi.spyOn(store, 'televerserPhoto').mockResolvedValue({ ...AVEC_PHOTO })

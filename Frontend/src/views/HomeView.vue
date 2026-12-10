@@ -33,7 +33,7 @@
       </div>
 
       <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <Map
             class="xl:col-span-8"
             :hospitals="hospitals"
@@ -46,7 +46,7 @@
             @select-hospital="handleHospitalSelect"
             @select-plot="openPlotDetail"
           />
-          <Valuation class="xl:col-span-4" :selected-hospital="selectedHospital" />
+          <Valuation class="xl:col-span-4 xl:sticky xl:top-20" :selected-hospital="selectedHospital" />
         </div>
 
         <div id="recherche" class="space-y-8 scroll-mt-24">

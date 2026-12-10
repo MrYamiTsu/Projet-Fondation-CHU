@@ -76,7 +76,16 @@ export async function createEtage(hopital_id, niveau, nom) {
     throw erreur;
   }
 
-  return await EtageRepository.createEtage(hopital_id, niveau, nom.trim());
+  try {
+    return await EtageRepository.createEtage(hopital_id, niveau, nom.trim());
+  } catch (error) {
+    if (error?.code === "23505") {
+      const erreur = new Error("Cet hôpital possède déjà un étage pour ce niveau");
+      erreur.status = 409;
+      throw erreur;
+    }
+    throw error;
+  }
 }
 
 export async function deleteEtage(id) {

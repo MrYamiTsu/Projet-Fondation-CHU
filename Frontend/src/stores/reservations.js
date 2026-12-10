@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { avecStatutTermine } from '../utils/statutReservation'
 
 const rawApi = import.meta.env.VITE_API_URL ?? import.meta.env.VITE_API_BASE
 const isDev = Boolean(import.meta.env.DEV)
@@ -27,6 +28,9 @@ export const useReservationStore = defineStore('reservations', () => {
   const allError = ref(null)
   const processingReservationId = ref(null) 
   const processingAction = ref(null) 
+  const marquerTerminees = (reservations) =>
+    reservations.map((reservation) => avecStatutTermine(reservation, formatDate(new Date())))
+
   function formatDate(d) {
     if (!d) return ''
     const date = new Date(d)
@@ -107,7 +111,7 @@ export const useReservationStore = defineStore('reservations', () => {
         throw new Error(result.message || result.erreur || 'Erreur de chargement')
       }
 
-      myReservations.value = result.data.reservations
+      myReservations.value = marquerTerminees(result.data.reservations)
       return myReservations.value
     } catch (err) {
       error.value = err.message
@@ -387,7 +391,7 @@ export const useReservationStore = defineStore('reservations', () => {
         throw new Error('Format des réservations invalide.')
       }
 
-      allReservations.value = data.reservations
+      allReservations.value = marquerTerminees(data.reservations)
       return allReservations.value
     } catch (err) {
       allError.value = err.message

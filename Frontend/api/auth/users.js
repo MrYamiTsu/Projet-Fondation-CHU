@@ -10,6 +10,7 @@ import {
   routeSegments,
 } from '../_http.js';
 import { hacherMotDePasse } from '../_motDePasse.js';
+import changePassword from './_changePassword.js';
 
 const ALPHABET_MDP_TEMP = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 const MESSAGE_EMAIL_UTILISE = 'Cette adresse email est déjà utilisée';
@@ -97,6 +98,10 @@ function methodeAttendue(id, action) {
 }
 
 export default async function handler(req, res) {
+  if (routeSegments(req).join('/') === 'change-password') {
+    return changePassword(req, res);
+  }
+
   setCors(res, 'GET, PUT, POST');
 
   if (req.method === 'OPTIONS') {

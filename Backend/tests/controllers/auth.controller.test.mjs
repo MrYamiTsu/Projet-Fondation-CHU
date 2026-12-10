@@ -133,7 +133,7 @@ describe('auth.controller', () => {
       await connecter();
 
       expect(bcrypt.compare).toHaveBeenCalledWith(identifiants.password, motDePasseHache);
-      expect(jwt.sign).toHaveBeenCalledWith({ id: 1, role: 'user' }, secretJwt, { expiresIn: '1h' });
+      expect(jwt.sign).toHaveBeenCalledWith({ id: 1, role: 'user', doit_changer_mdp: false }, secretJwt, { expiresIn: '1h' });
       expect(reponse.status).toHaveBeenCalledWith(200);
       expect(donneesReponse()).toStrictEqual({ utilisateur: profilPublic, token: jetonSigne });
     });
@@ -376,11 +376,14 @@ describe('auth.controller', () => {
       bcrypt.compare.mockResolvedValue(false);
       bcrypt.hash.mockResolvedValue('nouveau-hash');
       updatePasswordRepository.mockResolvedValue({ ...profilPublic, doit_changer_mdp: false });
+      jwt.sign.mockReturnValue(jetonSigne);
 
       await changer(nouveau);
 
       expect(updatePasswordRepository).toHaveBeenCalledWith(1, 'nouveau-hash');
       expect(donneesReponse()?.utilisateur?.doit_changer_mdp).toBe(false);
+      expect(jwt.sign.mock.lastCall?.[0]).toMatchObject({ id: 1, doit_changer_mdp: false });
+      expect(donneesReponse()?.token).toBe(jetonSigne);
     });
 
     it('refuse si le nouveau mot de passe est identique au mot de passe temporaire', async () => {

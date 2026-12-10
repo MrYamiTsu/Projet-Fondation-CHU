@@ -85,7 +85,7 @@
         </div>
 
         <div>
-          <p class="text-sm text-slate-500">Prix de l'emplacement</p>
+          <p class="text-sm text-slate-500">Valeur annuelle de l'emplacement</p>
           <p class="text-xl font-bold text-fchu-paisible">
             {{ plot?.formattedPrice || 'Prix indisponible' }}
           </p>
@@ -108,6 +108,9 @@
 
           <p v-if="nbJours" class="mt-2 text-xs text-gray-500">
             Durée : {{ nbJours }} jour{{ nbJours > 1 ? 's' : '' }}
+          </p>
+          <p v-if="nbJours && prixEstime !== null" class="mt-1 text-sm font-medium text-gray-900">
+            Prix estimé : {{ formatMontant.format(prixEstime) }}
           </p>
         </div>
 
@@ -140,6 +143,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
 import { usePlotsStore } from '../stores/plots.js'
 import { useReservationStore } from '../stores/reservations.js'
+import { formatMontant } from '../composables/useCalculsEmplacement'
+import { compterJours, calculerPrixReservation } from '../utils/prixReservation'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 
@@ -369,9 +374,9 @@ watch(
   { immediate: true }
 )
 
-const nbJours = computed(() => {
-  if (!form.start || !form.end) return 0
-  const diff = new Date(form.end) - new Date(form.start)
-  return Math.round(diff / 86_400_000) + 1
-})
+const nbJours = computed(() => (form.start && form.end ? compterJours(form.start, form.end) : 0))
+
+const prixEstime = computed(() =>
+  calculerPrixReservation(plot.value?.valeur_toponymique, form.start, form.end),
+)
 </script>

@@ -2,7 +2,7 @@
   <section class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6">
     <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-5">
       <div>
-        <h3 class="text-base sm:text-lg font-semibold text-fchu-paisible">Emplacements disponibles</h3>
+        <h3 class="text-base sm:text-lg font-semibold text-fchu-paisible">Catalogue des emplacements</h3>
         <p class="text-sm text-slate-500 mt-0.5">Sélectionnez un espace pour consulter ses détails et disponibilités.</p>
       </div>
       <span class="text-xs font-medium text-slate-500">

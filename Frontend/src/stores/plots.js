@@ -33,7 +33,6 @@ export const usePlotsStore = defineStore('plots', () => {
       image: p.image_url || p.image || 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&auto=format&fit=crop',
       description: p.description || p.commentaire || 'Aucune description disponible pour cet emplacement.',
       dimensions: p.dimensions || (p.superficie ? `${p.superficie} m²` : '25 m²'),
-      valeur15ans: p.valeur15ans || `${new Intl.NumberFormat('fr-CA').format(price * 1.5)} $ CAD`,
       achalandage: p.achalandage || (p.ff_id ? `Niveau d'achalandage ${p.ff_id}` : 'Élevé (~1 200 passages/jour)'),
     }
   }

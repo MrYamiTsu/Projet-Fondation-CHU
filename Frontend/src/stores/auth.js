@@ -135,38 +135,66 @@ export const useAuthStore = defineStore('auth', () => {
     return !token.value || isTokenExpired(token.value, now)
   }
 
-  function toggleUserAdmin(email) {
-    const user = users.value.find((u) => u.email === email)
-    if (!user) {
-      return { success: false, message: 'Utilisateur introuvable.' }
+  async function requeteAdmin(chemin, { method, body }, messageEchec) {
+    if (!token.value) {
+      return { success: false, message: 'Token manquant' }
     }
-    const isSelf =
-      currentUser.value?.email &&
-      user.email &&
-      currentUser.value.email.toLowerCase() === user.email.toLowerCase()
-    if (isSelf && user.admin) {
-      return {
-        success: false,
-        message: 'Vous ne pouvez pas rétrograder votre propre compte administrateur.',
+
+    isLoading.value = true
+    try {
+      const res = await fetch(`${API_URL}/users${chemin}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token.value}`,
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        return { success: false, message: data.erreur || data.message || messageEchec }
       }
+
+      return { success: true, data: data.data }
+    } catch (error) {
+      return { success: false, message: 'Impossible de contacter le serveur backend.' }
+    } finally {
+      isLoading.value = false
     }
-    user.admin = !user.admin
-    user.role = user.admin ? 'admin' : 'user'
-    localStorage.setItem('chu_users', JSON.stringify(users.value))
-    return { success: true }
   }
 
-  function deleteUser(email) {
-    users.value = users.value.filter((u) => u.email !== email)
-    localStorage.setItem('chu_users', JSON.stringify(users.value))
-    return { success: true }
+  async function modifierPuisRafraichir(chemin, options, messageEchec) {
+    const res = await requeteAdmin(chemin, options, messageEchec)
+    if (res.success) {
+      await fetchUsers()
+    }
+    return res
   }
 
-  function addUser({ name, email, password, admin = false }) {
-    const newUser = { name, email, password, admin, role: admin ? 'admin' : 'user' }
-    users.value.push(newUser)
-    localStorage.setItem('chu_users', JSON.stringify(users.value))
-    return { success: true, user: newUser }
+  function toggleUserAdmin(user) {
+    return modifierPuisRafraichir(
+      `/${user.id}/role`,
+      { method: 'PATCH', body: { role: user.admin ? 'user' : 'admin' } },
+      'Impossible de modifier le rôle.',
+    )
+  }
+
+  function deleteUser(userId) {
+    return modifierPuisRafraichir(`/${userId}`, { method: 'DELETE' }, 'Impossible de désactiver ce compte.')
+  }
+
+  async function addUser({ prenom, nom, email, admin = false }) {
+    const res = await modifierPuisRafraichir(
+      '',
+      {
+        method: 'POST',
+        body: { prenom: prenom?.trim(), nom: nom?.trim(), email: email?.trim(), role: admin ? 'admin' : 'user' },
+      },
+      "Impossible d'inviter cet utilisateur.",
+    )
+    return res.success ? { success: true, temporaryPassword: res.data?.motDePasseTemporaire || '' } : res
   }
 
   async function fetchUsers() {
@@ -202,6 +230,7 @@ export const useAuthStore = defineStore('auth', () => {
         email: u.email,
         role: u.role || 'user',
         admin: u.role === 'admin' || Boolean(u.admin),
+        actif: u.actif !== false,
       }))
 
       localStorage.setItem('chu_users', JSON.stringify(users.value))

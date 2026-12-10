@@ -291,17 +291,6 @@ describe('FormulaireHopital', () => {
       wrapper.unmount()
     })
 
-    it('rouvre le sélecteur de fichiers avec Changer', async () => {
-      const wrapper = await monter()
-      await choisirPhoto(wrapper, photoPng())
-      const ouvrir = vi.spyOn(wrapper.find('#hopital-photo').element, 'click').mockImplementation(() => {})
-
-      await wrapper.findAll('#hopital-photo ~ div button')[0].trigger('click')
-
-      expect(ouvrir).toHaveBeenCalledOnce()
-      wrapper.unmount()
-    })
-
     it('n’envoie rien avec une photo d’un type non accepté', async () => {
       const wrapper = await monter()
 

@@ -71,3 +71,17 @@ describe('gestion des utilisateurs (store auth)', () => {
     expect(res.success).toBe(false)
   })
 })
+
+describe('changement de mot de passe forcé (store auth)', () => {
+  it('remplace le jeton par celui renvoyé par le serveur', async () => {
+    fetch.mockResolvedValueOnce(reponse(true, { data: { utilisateur: { id: 5 }, token: 'nouveau-jeton' } }))
+    const store = useAuthStore()
+
+    const res = await store.completeForcedPasswordChange('nouveauMdp1', 'nouveauMdp1')
+
+    expect(res.success).toBe(true)
+    expect(requete().auth).toBe('Bearer test-token')
+    expect(store.token).toBe('nouveau-jeton')
+    expect(localStorage.getItem('token')).toBe('nouveau-jeton')
+  })
+})

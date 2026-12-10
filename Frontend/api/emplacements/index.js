@@ -24,8 +24,7 @@ export default async function handler(req, res) {
       const result = await pool.query(`${SELECT_EMPLACEMENT} ORDER BY emplacement.id ASC`);
       return res.status(200).json(result.rows);
     } catch (err) {
-      console.error('Error fetching emplacements:', err);
-      return res.status(500).json({ erreur: 'Erreur lors de la récupération des emplacements.', details: err.message });
+      return sendError(res, err);
     }
   }
 
@@ -41,13 +40,12 @@ export default async function handler(req, res) {
         RETURNING id
       `;
 
-      const result = await pool.query(requete, valeursEcrites(req.body));
+      const result = await pool.query(requete, valeursEcrites(req.body ?? {}));
       const emplacement = await emplacementParId(result.rows[0].id);
 
       return res.status(201).json({ ...emplacement, success: true, message: 'Emplacement ajouté avec succès', data: { emplacement } });
     } catch (err) {
-      console.error('Error creating emplacement:', err);
-      return res.status(500).json({ erreur: "Erreur lors de la création de l'emplacement.", details: err.message });
+      return sendError(res, err);
     }
   }
 

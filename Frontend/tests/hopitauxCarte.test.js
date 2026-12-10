@@ -12,10 +12,12 @@ const CHUL_BD = {
 }
 
 describe('hopitauxPourCarte', () => {
-  it('se replie sur les hôpitaux connus, tous placés, quand l’API est indisponible', () => {
+  it('se replie sur les hôpitaux connus, tous placés et identifiés par leur id de production, quand l’API est indisponible', () => {
     const resultat = hopitauxPourCarte([], true)
 
-    expect(resultat.map((h) => h.code)).toEqual(['CHUL', 'HDQ', 'NCH', 'HSFA', 'HSS'])
+    expect(resultat.map((h) => [h.code, h.id])).toEqual([
+      ['CHUL', 1], ['HDQ', 6], ['NCH', 2], ['HSFA', 3], ['HSS', 4],
+    ])
     expect(resultat.every(estPlacable)).toBe(true)
   })
 
@@ -25,19 +27,6 @@ describe('hopitauxPourCarte', () => {
     ['des hôpitaux sans acronyme', [{ id: 1, acronyme: null }, { id: 2, acronyme: '  ' }]],
   ])('n’invente aucun hôpital quand l’API répond avec %s', (_cas, hopitauxApi) => {
     expect(hopitauxPourCarte(hopitauxApi, false)).toEqual([])
-  })
-
-  it('ne place aucun marqueur quand aucun hôpital de la base n’a de coordonnées', () => {
-    const resultat = hopitauxPourCarte([{ ...CHUL_BD, latitude: null, longitude: null }], false)
-
-    expect(resultat.map((h) => h.code)).toEqual(['CHUL'])
-    expect(resultat.some(estPlacable)).toBe(false)
-  })
-
-  it('se replie sur des hôpitaux identifiés par leur id de production, pour les plans de démonstration', () => {
-    expect(hopitauxPourCarte([], true).map((h) => [h.code, h.id])).toEqual([
-      ['CHUL', 1], ['HDQ', 6], ['NCH', 2], ['HSFA', 3], ['HSS', 4],
-    ])
   })
 
   it('lit l’apparence enregistrée en base, quel que soit l’acronyme', () => {

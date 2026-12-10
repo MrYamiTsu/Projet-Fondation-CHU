@@ -61,9 +61,13 @@ export function requireAdmin(req, res, next) {
 }
 
 
-export function validateRegister(req, res, next) {
-  const { nom, prenom, email, password } = req.body ?? {};
+function erreurValidation(message) {
+  const erreur = new Error(message);
+  erreur.status = 400;
+  return erreur;
+}
 
+function erreurIdentite({ nom, prenom, email }) {
   if (
     typeof nom !== 'string' ||
     nom.trim() === '' ||
@@ -72,9 +76,7 @@ export function validateRegister(req, res, next) {
     prenom.trim() === '' ||
     prenom.trim().length > 100
   ) {
-    const erreur = new Error("Nom ou prénom invalide");
-    erreur.status = 400;
-    return next(erreur);
+    return erreurValidation("Nom ou prénom invalide");
   }
 
   if (
@@ -82,19 +84,27 @@ export function validateRegister(req, res, next) {
     email.trim().length > 255 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   ) {
-    const erreur = new Error("Adresse email invalide");
-    erreur.status = 400;
+    return erreurValidation("Adresse email invalide");
+  }
+
+  return null;
+}
+
+export function validateRegister(req, res, next) {
+  const body = req.body ?? {};
+  const erreur = erreurIdentite(body);
+  if (erreur) {
     return next(erreur);
   }
 
-  if ( typeof password !== 'string' || password.length < 8
-  ) {
-    const erreur = new Error(
-      "Le mot de passe doit contenir au moins 8 caractères."
-    );
-    erreur.status = 400;
-    return next(erreur);
+  if (typeof body.password !== 'string' || body.password.length < 8) {
+    return next(erreurValidation("Le mot de passe doit contenir au moins 8 caractères."));
   }
 
   next();
+}
+
+export function validateInvitation(req, res, next) {
+  const erreur = erreurIdentite(req.body ?? {});
+  return erreur ? next(erreur) : next();
 }

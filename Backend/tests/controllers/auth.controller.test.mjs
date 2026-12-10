@@ -9,7 +9,10 @@ import {
   updateProfile as updateProfileRepository,
   setTemporaryPassword as setTemporaryPasswordRepository,
   updatePassword as updatePasswordRepository,
-  getUsers as getUsersService
+  getUsers as getUsersService,
+  createInvitedUser,
+  updateRole,
+  deactivateUser as deactivateUserRepository
 } from '../../src/models/auth.mjs';
 
 import * as AuthController from '../../src/controllers/auth.controller.mjs';
@@ -23,7 +26,10 @@ vi.mock('../../src/models/auth.mjs', () => ({
   setTemporaryPassword: vi.fn(),
   updatePassword: vi.fn(),
   deleteUser: vi.fn(),
-  getUsers: vi.fn()
+  getUsers: vi.fn(),
+  createInvitedUser: vi.fn(),
+  updateRole: vi.fn(),
+  deactivateUser: vi.fn()
 }));
 
 vi.mock('bcrypt', () => ({
@@ -46,7 +52,8 @@ const erreurConnexion = new Error('Base de données indisponible');
 
 const profilPublic = { id: 1, email: identifiants.email, nom: 'Dupont', prenom: 'Jean', role: 'user', doit_changer_mdp: false };
 const utilisateurCree = { ...profilPublic, actif: true };
-const utilisateurEnBase = { ...profilPublic, password_hash: motDePasseHache };
+const utilisateurEnBase = { ...profilPublic, actif: true, password_hash: motDePasseHache };
+const FORMAT_MDP_TEMPORAIRE = /^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/;
 
 describe('auth.controller', () => {
   let reponse;
@@ -147,6 +154,17 @@ describe('auth.controller', () => {
       await connecter();
 
       expect(erreurTransmise()?.status).toBe(401);
+      expect(jwt.sign).not.toHaveBeenCalled();
+    });
+
+    it('renvoie 401 sans signer de jeton quand le compte est désactivé', async () => {
+      findUserByEmail.mockResolvedValue({ ...utilisateurEnBase, actif: false });
+      bcrypt.compare.mockResolvedValue(true);
+
+      await connecter();
+
+      expect(erreurTransmise()?.status).toBe(401);
+      expect(erreurTransmise()?.message).toBe('Identifiants invalides');
       expect(jwt.sign).not.toHaveBeenCalled();
     });
 
@@ -402,6 +420,120 @@ describe('auth.controller', () => {
 
       expect(reponse.status).toHaveBeenCalledWith(200);
       expect(updatePasswordRepository).toHaveBeenCalledWith(1, 'nouveau-hash-profil');
+    });
+  });
+
+  describe('inviteUser', () => {
+    const invitation = { nom: ' Dupont ', prenom: 'Jean ', email: ' Jean.Dupont@Example.com', role: 'admin' };
+    const inviter = (body = invitation) => appeler('inviteUser', { body: { ...body }, user: { id: 1, role: 'admin' } });
+
+    it('crée le compte avec le hachage du mot de passe temporaire renvoyé et renvoie 201', async () => {
+      const utilisateurInvite = { ...profilPublic, role: 'admin', actif: true, doit_changer_mdp: true };
+      findUserByEmail.mockResolvedValue(undefined);
+      bcrypt.hash.mockResolvedValue('hash-temporaire');
+      createInvitedUser.mockResolvedValue(utilisateurInvite);
+
+      await inviter();
+
+      expect(reponse.status).toHaveBeenCalledWith(201);
+      const { utilisateur, motDePasseTemporaire } = donneesReponse();
+      expect(utilisateur).toStrictEqual(utilisateurInvite);
+      expect(motDePasseTemporaire).toMatch(FORMAT_MDP_TEMPORAIRE);
+      expect(bcrypt.hash).toHaveBeenCalledWith(motDePasseTemporaire, 12);
+      expect(createInvitedUser).toHaveBeenCalledWith('Dupont', 'Jean', 'jean.dupont@example.com', 'hash-temporaire', 'admin');
+    });
+
+    it.each([
+      ['courriel déjà en base', () => findUserByEmail.mockResolvedValue(utilisateurEnBase)],
+      ['doublon signalé par PostgreSQL', () => {
+        findUserByEmail.mockResolvedValue(undefined);
+        createInvitedUser.mockRejectedValue(Object.assign(new Error('dup'), { code: '23505' }));
+      }],
+    ])('renvoie 409 : %s', async (_cas, preparer) => {
+      bcrypt.hash.mockResolvedValue('hash-temporaire');
+      preparer();
+
+      await inviter();
+
+      expect(erreurTransmise()?.status).toBe(409);
+    });
+
+    it.each([['absent', undefined], ['inconnu', 'superadmin']])('renvoie 400 sans écrire quand le rôle est %s', async (_cas, role) => {
+      await inviter({ ...invitation, role });
+
+      expect(erreurTransmise()?.status).toBe(400);
+      expect(createInvitedUser).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changeUserRole', () => {
+    const changerRole = (id, role) => appeler('changeUserRole', { params: { id }, body: { role }, user: { id: 1, role: 'admin' } });
+
+    it('enregistre le nouveau rôle', async () => {
+      updateRole.mockResolvedValue({ ...profilPublic, id: 5, role: 'admin' });
+
+      await changerRole('5', 'admin');
+
+      expect(updateRole).toHaveBeenCalledWith(5, 'admin');
+      expect(reponse.status).toHaveBeenCalledWith(200);
+      expect(donneesReponse().utilisateur.role).toBe('admin');
+    });
+
+    it.each([
+      ['un identifiant invalide', 'abc', 'user', 400],
+      ['un rôle inconnu', '5', 'root', 400],
+      ['son propre compte', '1', 'user', 403],
+    ])('refuse %s sans écrire', async (_cas, id, role, statut) => {
+      await changerRole(id, role);
+
+      expect(erreurTransmise()?.status).toBe(statut);
+      expect(updateRole).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['l’utilisateur est introuvable', undefined, 404],
+      ['il retirerait le dernier administrateur actif', { id: 5 }, 409],
+    ])('renvoie une erreur quand %s', async (_cas, existant, statut) => {
+      updateRole.mockResolvedValue(undefined);
+      findUserById.mockResolvedValue(existant);
+
+      await changerRole('5', 'user');
+
+      expect(erreurTransmise()?.status).toBe(statut);
+    });
+  });
+
+  describe('deactivateUser', () => {
+    const desactiver = (id) => appeler('deactivateUser', { params: { id }, user: { id: 1, role: 'admin' } });
+
+    it('désactive le compte sans le supprimer', async () => {
+      deactivateUserRepository.mockResolvedValue({ ...profilPublic, id: 5, actif: false });
+
+      await desactiver('5');
+
+      expect(deactivateUserRepository).toHaveBeenCalledWith(5);
+      expect(deleteUserRepository).not.toHaveBeenCalled();
+      expect(reponse.status).toHaveBeenCalledWith(200);
+      expect(donneesReponse().utilisateur.actif).toBe(false);
+    });
+
+    it('refuse de désactiver son propre compte (403)', async () => {
+      await desactiver('1');
+
+      expect(erreurTransmise()?.status).toBe(403);
+      expect(deactivateUserRepository).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['l’utilisateur est introuvable', undefined, 404],
+      ['il retirerait le dernier administrateur actif', { id: 5 }, 409],
+    ])('renvoie une erreur quand %s', async (_cas, existant, statut) => {
+      deactivateUserRepository.mockResolvedValue(undefined);
+      findUserById.mockResolvedValue(existant);
+
+      await desactiver('5');
+
+      expect(erreurTransmise()?.status).toBe(statut);
     });
   });
 });

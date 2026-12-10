@@ -18,6 +18,7 @@ const { default: emplacements } = await import('../api/emplacements/index.js')
 const { default: emplacementParId } = await import('../api/emplacements/[id].js')
 const { default: facteurs } = await import('../api/emplacements/facteurs.js')
 const { default: utilisateurs } = await import('../api/auth/users.js')
+const { default: connexion } = await import('../api/auth/login.js')
 
 const SECRET = 'secret-de-test'
 const tokenUser = jwt.sign({ id: 7, role: 'user' }, SECRET)
@@ -640,7 +641,10 @@ describe('POST /api/auth/change-password', () => {
 describe('/api/auth/users (admin)', () => {
   it.each([
     ['GET', undefined],
+    ['POST', undefined],
     ['PUT', '5'],
+    ['DELETE', '5'],
+    ['PATCH', '5/role'],
     ['POST', '5/reset-password'],
   ])('%s refuse sans jeton (401) et un non-admin (403)', async (method, route) => {
     expect((await appel(utilisateurs, { method, route })).statusCode).toBe(401)
@@ -717,11 +721,121 @@ describe('/api/auth/users (admin)', () => {
   })
 
   it.each([
-    ['DELETE', '5', 405],
-    ['POST', '5/role', 404],
-  ])('%s %s n’ouvre aucune route de rôle ni de suppression', async (method, route, statut) => {
+    ['POST', '5/role', 405],
+    ['DELETE', undefined, 405],
+    ['PATCH', '5', 405],
+    ['GET', '5/inconnu', 404],
+    ['GET', '5/role/plus', 404],
+  ])('%s %s refuse une route ou une méthode inconnue', async (method, route, statut) => {
     const res = await appel(utilisateurs, { method, route, token: tokenAdmin })
     expect(res.statusCode).toBe(statut)
     expect(query).not.toHaveBeenCalled()
+  })
+
+  it('autorise PATCH et DELETE dans les en-têtes CORS', async () => {
+    const res = await appel(utilisateurs, { method: 'OPTIONS' })
+    expect(res.headers['Access-Control-Allow-Methods']).toMatch(/PATCH.*DELETE/)
+  })
+})
+
+describe('POST /api/auth/users (invitation)', () => {
+  const INVITATION = { prenom: ' Ana ', nom: 'Roy', email: ' Ana@B.ca ', role: 'admin' }
+  const inviter = (body = INVITATION) => appel(utilisateurs, { method: 'POST', token: tokenAdmin, body })
+
+  it('crée le compte avec le hachage du mot de passe temporaire renvoyé', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 9, role: 'admin', actif: true, doit_changer_mdp: true }] })
+    const res = await inviter()
+
+    expect(res.statusCode).toBe(201)
+    const { motDePasseTemporaire, utilisateur } = res.body.data
+    expect(utilisateur.doit_changer_mdp).toBe(true)
+    expect(motDePasseTemporaire).toMatch(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/)
+    const [nom, prenom, email, hash, role] = query.mock.calls[1][1]
+    expect([nom, prenom, email, role]).toEqual(['Roy', 'Ana', 'ana@b.ca', 'admin'])
+    expect(hash).toMatch(/^\$2[aby]\$12\$/)
+    expect(await bcrypt.compare(motDePasseTemporaire, hash)).toBe(true)
+  })
+
+  it.each([
+    ['un prénom vide', { prenom: ' ' }],
+    ['un nom trop long', { nom: 'A'.repeat(101) }],
+    ['un courriel invalide', { email: 'invalide' }],
+    ['un rôle inconnu', { role: 'root' }],
+    ['un rôle absent', { role: undefined }],
+  ])('refuse %s (400) sans lire la BD', async (_cas, changement) => {
+    const res = await inviter({ ...INVITATION, ...changement })
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['courriel déjà en base', () => query.mockResolvedValueOnce({ rows: [{ id: 3 }] })],
+    ['doublon signalé par PostgreSQL', () => query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockRejectedValueOnce(Object.assign(new Error('dup'), { code: '23505' }))],
+  ])('renvoie 409 : %s', async (_cas, preparer) => {
+    preparer()
+    expect((await inviter()).statusCode).toBe(409)
+  })
+})
+
+describe.each([
+  ['PATCH', '5/role', { role: 'user' }],
+  ['DELETE', '5', undefined],
+])('%s /api/auth/users/%s', (method, route, body) => {
+  const agir = (r = route, b = body) => appel(utilisateurs, { method, route: r, token: tokenAdmin, body: b })
+
+  it('renvoie l’utilisateur modifié', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, role: 'user', actif: method !== 'DELETE' }] })
+    const res = await agir()
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data.utilisateur.id).toBe(5)
+    expect(query.mock.calls[0][1][0]).toBe(5)
+  })
+
+  it('refuse d’agir sur son propre compte (403)', async () => {
+    const res = await agir(route.replace('5', '1'))
+    expect(res.statusCode).toBe(403)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['l’utilisateur est introuvable', [], 404],
+    ['il retirerait le dernier administrateur actif', [{ '?column?': 1 }], 409],
+  ])('renvoie une erreur quand %s', async (_cas, existant, statut) => {
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: existant })
+    const res = await agir()
+    expect(res.statusCode).toBe(statut)
+    expect(query.mock.calls[1][1]).toEqual([5])
+  })
+})
+
+describe('PATCH /api/auth/users/:id/role', () => {
+  it.each([['inconnu', 'root'], ['absent', undefined]])('refuse un rôle %s (400) sans écrire', async (_cas, role) => {
+    const res = await appel(utilisateurs, { method: 'PATCH', route: '5/role', token: tokenAdmin, body: { role } })
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/auth/login', () => {
+  const HASH = bcrypt.hashSync('motDePasse1', 4)
+  const connecter = () => appel(connexion, { method: 'POST', body: { email: 'a@b.c', password: 'motDePasse1' } })
+
+  it('connecte un compte actif', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, role: 'user', actif: true, password_hash: HASH }] })
+    const res = await connecter()
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data.token).toBeTruthy()
+  })
+
+  it('refuse un compte désactivé avec le même message qu’un mauvais mot de passe (401)', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, role: 'user', actif: false, password_hash: HASH }] })
+    const res = await connecter()
+    expect(res.statusCode).toBe(401)
+    expect(res.body.erreur).toBe('Identifiants invalides')
+    expect(res.body.data).toBeUndefined()
   })
 })

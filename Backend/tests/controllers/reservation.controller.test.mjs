@@ -116,6 +116,29 @@ describe("Contrôleur des réservations", () => {
       expect(erreurTransmise()?.status).toBe(409);
       expect(createReservation).not.toHaveBeenCalled();
     });
+
+    it.each(["2026-02-31", "2026-13-01", "2026-4-1"])("refuse (400) la date %s sans consulter la base", async (date) => {
+      await reserver({ dateDebut: date, dateFin: "2026-11-15" });
+
+      expect(erreurTransmise()?.status).toBe(400);
+      expect(getValeurToponymiqueEmplacement).not.toHaveBeenCalled();
+    });
+
+    it("voit le conflit avec une réservation lue par pg en heure locale (hors UTC)", async () => {
+      const tzInitial = process.env.TZ;
+      process.env.TZ = "America/Toronto";
+      try {
+        getReservationsByEmplacementId.mockResolvedValue([
+          { ...reservationConfirmee, date_debut: new Date(2026, 4, 1), date_fin: new Date(2026, 4, 10) },
+        ]);
+
+        await reserver({ dateDebut: "2026-04-20", dateFin: "2026-05-01" });
+
+        expect(erreurTransmise()?.status).toBe(409);
+      } finally {
+        process.env.TZ = tzInitial;
+      }
+    });
   });
 
   it("obtenirReservationsParEmplacement retourne les réservations et leur nombre", async () => {

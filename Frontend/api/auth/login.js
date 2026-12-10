@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     }
 
     const passwordValid = await bcrypt.compare(password, utilisateur.password_hash);
-    if (!passwordValid) {
+    if (!passwordValid || !utilisateur.actif) {
       return res.status(401).json({ erreur: 'Identifiants invalides' });
     }
 

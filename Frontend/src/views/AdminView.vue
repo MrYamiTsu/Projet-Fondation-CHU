@@ -251,7 +251,7 @@
             <p class="text-xs text-slate-500">Supervisez les accès administratifs et les gestionnaires de la plateforme.
             </p>
           </div>
-          <button @click="isNewUserModalOpen = true"
+          <button @click="openNewUserModal"
             class="px-3.5 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs">
             <i class="fa-solid fa-user-plus text-xs text-fchu-espoir"></i>
             <span>Inviter un utilisateur</span>
@@ -282,6 +282,10 @@
                       <span v-if="authStore.currentUser?.email === user.email"
                         class="ml-2 text-[10px] bg-fchu-paisible-soft text-fchu-paisible border border-fchu-paisible/20 px-1.5 py-0.5 rounded font-semibold">
                         Votre session
+                      </span>
+                      <span v-if="!user.actif"
+                        class="ml-2 text-[10px] bg-slate-100 text-slate-600 border border-slate-300 px-1.5 py-0.5 rounded font-semibold">
+                        Désactivé
                       </span>
                     </div>
                   </div>
@@ -328,13 +332,13 @@
                       <i class="fa-solid fa-pen"></i>
                     </button>
 
-                    <button @click="deleteUserAccount(user)" :disabled="authStore.currentUser?.email === user.email"
+                    <button v-if="user.actif" @click="deleteUserAccount(user)" :disabled="authStore.currentUser?.email === user.email"
                       :class="[
                         'w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors',
                         authStore.currentUser?.email === user.email
                           ? 'opacity-25 cursor-not-allowed text-slate-400'
                           : 'bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600 border border-slate-200 hover:border-red-200 cursor-pointer',
-                      ]" title="Supprimer ce compte">
+                      ]" title="Désactiver ce compte" aria-label="Désactiver ce compte">
                       <i class="fa-solid fa-trash-can"></i>
                     </button>
                   </div>
@@ -845,31 +849,46 @@
             <h3 class="text-base font-bold text-slate-900">Inviter un utilisateur</h3>
             <p class="text-xs text-slate-500">Ajoutez un accès à l'équipe de la Fondation.</p>
           </div>
-          <button @click="isNewUserModalOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1">
+          <button @click="closeNewUserModal" aria-label="Fermer" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1">
             ✕
           </button>
         </div>
 
-        <form @submit.prevent="createNewUser" class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">
-              Nom complet
-            </label>
-            <input v-model="newUserForm.name" type="text" required placeholder="Dr. Sophie Martin"
-              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
+        <div v-if="invitationTempPassword" class="space-y-4">
+          <MotDePasseTemporaire
+            :mot-de-passe="invitationTempPassword"
+            @copie-impossible="signalerCopieImpossible"
+          />
+          <div class="flex items-center justify-end pt-3 border-t border-slate-100">
+            <button type="button" @click="closeNewUserModal"
+              class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer transition-colors">
+              Fermer
+            </button>
+          </div>
+        </div>
+
+        <form v-else @submit.prevent="createNewUser" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="newUserPrenom" class="block text-xs font-bold text-slate-700 mb-1">
+                Prénom
+              </label>
+              <input id="newUserPrenom" v-model="newUserForm.prenom" type="text" required maxlength="100" placeholder="Sophie"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
+            </div>
+            <div>
+              <label for="newUserNom" class="block text-xs font-bold text-slate-700 mb-1">
+                Nom
+              </label>
+              <input id="newUserNom" v-model="newUserForm.nom" type="text" required maxlength="100" placeholder="Martin"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
+            </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">
+            <label for="newUserEmail" class="block text-xs font-bold text-slate-700 mb-1">
               Courriel professionnel
             </label>
-            <input v-model="newUserForm.email" type="email" required placeholder="sophie.martin@chudequebec.ca"
-              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">
-              Mot de passe initial
-            </label>
-            <input v-model="newUserForm.password" type="password" required placeholder="••••••••"
+            <input id="newUserEmail" v-model="newUserForm.email" type="email" required maxlength="255" placeholder="sophie.martin@chudequebec.ca"
               class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
           </div>
           <div class="flex items-center gap-2 pt-2">
@@ -881,13 +900,13 @@
           </div>
 
           <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <button type="button" @click="isNewUserModalOpen = false"
+            <button type="button" @click="closeNewUserModal"
               class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer transition-colors">
               Annuler
             </button>
-            <button type="submit"
-              class="px-5 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white font-bold text-xs rounded-xl cursor-pointer transition-colors">
-              Créer le compte
+            <button type="submit" :disabled="isCreatingUser"
+              class="px-5 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white font-bold text-xs rounded-xl cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+              {{ isCreatingUser ? 'Création…' : 'Créer le compte' }}
             </button>
           </div>
         </form>
@@ -1057,40 +1076,11 @@
                     </div>
                   </div>
 
-                  <div
+                  <MotDePasseTemporaire
                     v-if="generatedTempPassword"
-                    class="rounded-xl border border-fchu-paisible/20 bg-white p-3.5 space-y-2.5 shadow-2xs"
-                  >
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                        <i class="fa-solid fa-circle-check text-emerald-600" aria-hidden="true"></i>
-                        <span>Mot de passe temporaire généré</span>
-                      </span>
-                      <button
-                        type="button"
-                        @click="copyTempPassword"
-                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                        :class="
-                          tempPasswordCopied
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                        "
-                      >
-                        <i :class="tempPasswordCopied ? 'fa-solid fa-check' : 'fa-regular fa-copy'" aria-hidden="true"></i>
-                        <span>{{ tempPasswordCopied ? 'Copié' : 'Copier' }}</span>
-                      </button>
-                    </div>
-
-                    <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-center">
-                      <span class="font-mono text-base font-bold tracking-[0.14em] text-fchu-paisible select-all">
-                        {{ generatedTempPassword }}
-                      </span>
-                    </div>
-
-                    <p class="text-[11px] text-slate-500 leading-relaxed">
-                      Transmettez ce code au propriétaire du compte. Par sécurité, il ne sera plus affiché après la fermeture de cette fenêtre.
-                    </p>
-                  </div>
+                    :mot-de-passe="generatedTempPassword"
+                    @copie-impossible="signalerCopieImpossible"
+                  />
                 </div>
               </div>
 
@@ -1129,6 +1119,7 @@ import { useHopitauxStore } from '../stores/hopitaux.js'
 import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
 import ConfirmUserActionModal from '../components/ConfirmUserActionModal.vue'
+import MotDePasseTemporaire from '../components/MotDePasseTemporaire.vue'
 import ValeurCalculee from '../components/ValeurCalculee.vue'
 import AfficherPlus from '../components/AfficherPlus.vue'
 import { useAffichageProgressif } from '../composables/useAffichageProgressif'
@@ -1432,12 +1423,29 @@ function resetPlotsData() {
 
 // GESTION UTILISATEURS
 const isNewUserModalOpen = ref(false)
+const isCreatingUser = ref(false)
+const invitationTempPassword = ref('')
 const newUserForm = reactive({
-  name: '',
+  prenom: '',
+  nom: '',
   email: '',
-  password: '',
   admin: false,
 })
+
+function openNewUserModal() {
+  Object.assign(newUserForm, { prenom: '', nom: '', email: '', admin: false })
+  invitationTempPassword.value = ''
+  isNewUserModalOpen.value = true
+}
+
+function closeNewUserModal() {
+  isNewUserModalOpen.value = false
+  invitationTempPassword.value = ''
+}
+
+function signalerCopieImpossible() {
+  showToast('Impossible de copier automatiquement. Sélectionnez le code manuellement.', 'error')
+}
 
 function isCurrentUser(user) {
   return Boolean(
@@ -1481,32 +1489,34 @@ async function executePendingUserAction() {
   if (!pending) return
 
   if (pending.action === 'delete') {
-    const res = authStore.deleteUser(pending.user.email)
+    const res = await authStore.deleteUser(pending.user.id)
     if (!res.success) {
-      throw new Error(res.message || 'Impossible de supprimer ce compte.')
+      throw new Error(res.message || 'Impossible de désactiver ce compte.')
     }
-    showToast(`Compte de ${pending.user.name} supprimé avec succès.`)
+    showToast(`Compte de ${pending.user.name} désactivé.`)
     return
   }
 
-  const res = authStore.toggleUserAdmin(pending.user.email)
+  const res = await authStore.toggleUserAdmin(pending.user)
   if (!res.success) {
     throw new Error(res.message || 'Impossible de modifier le rôle.')
   }
   showToast(`Rôle de ${pending.user.name} mis à jour.`)
 }
 
-function createNewUser() {
-  const res = authStore.addUser({ ...newUserForm })
-  if (res.success) {
-    showToast(`Utilisateur ${newUserForm.name} créé avec succès.`)
-    isNewUserModalOpen.value = false
-    newUserForm.name = ''
-    newUserForm.email = ''
-    newUserForm.password = ''
-    newUserForm.admin = false
-  } else {
-    showToast(res.message, 'error')
+async function createNewUser() {
+  if (isCreatingUser.value) return
+  isCreatingUser.value = true
+  try {
+    const res = await authStore.addUser({ ...newUserForm })
+    if (res.success) {
+      invitationTempPassword.value = res.temporaryPassword
+      showToast(`Compte de ${newUserForm.prenom} ${newUserForm.nom} créé.`)
+    } else {
+      showToast(res.message || "Impossible d'inviter cet utilisateur.", 'error')
+    }
+  } finally {
+    isCreatingUser.value = false
   }
 }
 
@@ -1516,7 +1526,6 @@ const editingUserId = ref(null)
 const confirmingPasswordReset = ref(false)
 const isResettingPassword = ref(false)
 const generatedTempPassword = ref('')
-const tempPasswordCopied = ref(false)
 const editUserForm = ref({
   nom: '',
   prenom: '',
@@ -1531,7 +1540,6 @@ function openEditUserModal(user) {
   editingUserId.value = user.id
   confirmingPasswordReset.value = false
   generatedTempPassword.value = ''
-  tempPasswordCopied.value = false
   editUserForm.value = {
     nom: user.nom || '',
     prenom: user.prenom || '',
@@ -1545,7 +1553,6 @@ function closeEditUserModal() {
   editingUserId.value = null
   confirmingPasswordReset.value = false
   generatedTempPassword.value = ''
-  tempPasswordCopied.value = false
   editUserForm.value = {
     nom: '',
     prenom: '',
@@ -1556,7 +1563,6 @@ function closeEditUserModal() {
 async function handleResetUserPassword() {
   if (!editingUserId.value || isResettingPassword.value) return
   isResettingPassword.value = true
-  tempPasswordCopied.value = false
   try {
     const res = await authStore.resetUserPassword(editingUserId.value)
     if (res.success) {
@@ -1568,19 +1574,6 @@ async function handleResetUserPassword() {
     }
   } finally {
     isResettingPassword.value = false
-  }
-}
-
-async function copyTempPassword() {
-  if (!generatedTempPassword.value) return
-  try {
-    await navigator.clipboard.writeText(generatedTempPassword.value)
-    tempPasswordCopied.value = true
-    setTimeout(() => {
-      tempPasswordCopied.value = false
-    }, 2000)
-  } catch {
-    showToast('Impossible de copier automatiquement. Sélectionnez le code manuellement.', 'error')
   }
 }
 

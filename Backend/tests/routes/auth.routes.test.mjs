@@ -1,0 +1,53 @@
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import request from 'supertest';
+import jwt from 'jsonwebtoken';
+
+import * as modele from '../../src/models/auth.mjs';
+
+vi.mock('../../src/models/auth.mjs', () => ({
+  findUserByEmail: vi.fn(),
+  findUserById: vi.fn(),
+  createInvitedUser: vi.fn(),
+  updateRole: vi.fn(),
+  deactivateUser: vi.fn(),
+}));
+
+const SECRET = 'secret-de-test';
+let app;
+let tokenAdmin;
+let tokenUser;
+
+beforeAll(async () => {
+  process.env.JWT_SECRET = SECRET;
+  tokenAdmin = jwt.sign({ id: 1, role: 'admin' }, SECRET);
+  tokenUser = jwt.sign({ id: 2, role: 'user' }, SECRET);
+  ({ default: app } = await import('../../src/app.mjs'));
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('gestion des utilisateurs réservée aux administrateurs', () => {
+  it.each([
+    ['post', '/auth/users'],
+    ['patch', '/auth/users/5/role'],
+    ['delete', '/auth/users/5'],
+  ])('%s %s refuse sans jeton (401) et un non-admin (403)', async (methode, chemin) => {
+    expect((await request(app)[methode](chemin).send({ role: 'user' })).status).toBe(401);
+    expect((await request(app)[methode](chemin).set('Authorization', `Bearer ${tokenUser}`).send({ role: 'user' })).status).toBe(403);
+    expect(modele.createInvitedUser).not.toHaveBeenCalled();
+    expect(modele.updateRole).not.toHaveBeenCalled();
+    expect(modele.deactivateUser).not.toHaveBeenCalled();
+  });
+
+  it('POST /auth/users valide le corps avant d’écrire (400)', async () => {
+    const res = await request(app)
+      .post('/auth/users')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ prenom: 'Jean', nom: 'Dupont', email: 'invalide', role: 'user' });
+
+    expect(res.status).toBe(400);
+    expect(modele.createInvitedUser).not.toHaveBeenCalled();
+  });
+});

@@ -1,7 +1,6 @@
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import pool from '../_db.js';
-import { lireSecretJwt } from '../_http.js';
+import { sendError, signerJeton } from '../_http.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -39,11 +38,7 @@ export default async function handler(req, res) {
       return res.status(401).json({ erreur: 'Identifiants invalides' });
     }
 
-    const token = jwt.sign(
-      { id: utilisateur.id, role: utilisateur.role },
-      lireSecretJwt(),
-      { expiresIn: '24h' }
-    );
+    const token = signerJeton(utilisateur);
 
     return res.status(200).json({
       success: true,
@@ -60,7 +55,6 @@ export default async function handler(req, res) {
       }
     });
   } catch (err) {
-    console.error('Login error:', err);
-    return res.status(500).json({ erreur: 'Erreur lors de la connexion', details: err.message });
+    return sendError(res, err);
   }
 }

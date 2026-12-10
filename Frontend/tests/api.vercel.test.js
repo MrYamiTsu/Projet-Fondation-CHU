@@ -92,10 +92,10 @@ describe('api/reservations', () => {
     expect(res.statusCode).toBe(201)
     expect(res.body.data.reservation.id).toBe(9)
     expect(query.mock.calls[0][1]).toEqual([4])
-    expect(query.mock.calls[2][1]).toEqual([4, 7, '2027-01-01', '2027-01-10', 1000])
+    expect(query.mock.calls[2][1]).toEqual([4, 7, '2027-01-01', '2027-01-10', 36500])
   })
 
-  it('POST / accepte une réservation d’un seul jour, comme Express, au prix d’un jour', async () => {
+  it('POST / accepte une réservation d’un seul jour, comme Express, et la facture une année entière', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500 }] })
       .mockResolvedValueOnce({ rows: [] })
@@ -106,7 +106,7 @@ describe('api/reservations', () => {
       body: { emplacementId: 4, dateDebut: '2027-01-01', dateFin: '2027-01-01' },
     })
     expect(res.statusCode).toBe(201)
-    expect(query.mock.calls[2][1][4]).toBe(100)
+    expect(query.mock.calls[2][1][4]).toBe(36500)
   })
 
   it('POST / refuse une date de fin avant la date de début (400)', async () => {
@@ -173,7 +173,7 @@ describe('api/reservations', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.body.data.reservation.id).toBe(5)
-    expect(query.mock.calls[3][1]).toEqual(['2027-03-01', '2027-03-10', 5, 7, 1000])
+    expect(query.mock.calls[3][1]).toEqual(['2027-03-01', '2027-03-10', 5, 7, 36500])
   })
 
   it('PATCH /me/:id/cancel', async () => {

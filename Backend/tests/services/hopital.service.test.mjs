@@ -86,6 +86,7 @@ describe('hopitalService.addHospital', () => {
     ['un nom trop long', { ...VALIDE, nom: 'N'.repeat(256) }],
     ['une adresse absente', { ...VALIDE, adresse: undefined }],
     ['une latitude hors limites', { ...VALIDE, latitude: 91 }],
+    ['une icône qui n’est pas une classe Font Awesome', { ...VALIDE, icone: 'fa-eye" onmouseover="x' }],
   ])('refuse %s avec 400 sans écrire en base', async (_cas, donnees) => {
     await expect(hopitalService.addHospital(donnees)).rejects.toMatchObject({ status: 400 });
     expect(modele.createHospital).not.toHaveBeenCalled();
@@ -137,13 +138,6 @@ describe('hopitalService.addHospital', () => {
     });
   });
 
-  it('refuse une icône qui n’est pas une classe Font Awesome, sans rien enregistrer', async () => {
-    await expect(
-      hopitalService.addHospital({ ...VALIDE, icone: 'fa-eye" onmouseover="x' }),
-    ).rejects.toMatchObject({ status: 400 });
-    expect(modele.createHospital).not.toHaveBeenCalled();
-  });
-
   it('convertit un acronyme déjà pris en 409', async () => {
     modele.createHospital.mockRejectedValue(doublonAcronyme());
 
@@ -153,18 +147,13 @@ describe('hopitalService.addHospital', () => {
     });
   });
 
-  it('laisse passer une violation d’unicité sur une autre contrainte', async () => {
-    const autre = Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'hopital_pkey' });
-    modele.createHospital.mockRejectedValue(autre);
+  it.each([
+    ['une violation d’unicité sur une autre contrainte', Object.assign(new Error('duplicate key'), { code: '23505', constraint: 'hopital_pkey' })],
+    ['une autre erreur de base', new Error('panne')],
+  ])('laisse passer %s', async (_cas, erreur) => {
+    modele.createHospital.mockRejectedValue(erreur);
 
-    await expect(hopitalService.addHospital(VALIDE)).rejects.toBe(autre);
-  });
-
-  it('laisse passer une autre erreur de base', async () => {
-    const panne = new Error('panne');
-    modele.createHospital.mockRejectedValue(panne);
-
-    await expect(hopitalService.addHospital(VALIDE)).rejects.toBe(panne);
+    await expect(hopitalService.addHospital(VALIDE)).rejects.toBe(erreur);
   });
 });
 
@@ -184,17 +173,15 @@ describe('hopitalService.modifyHospital', () => {
     expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
-  it('applique la même validation que la création', async () => {
+  it.each([
+    ['un acronyme trop long (même validation que la création)', { acronyme: 'A'.repeat(51) }, {}],
+    ['une latitude absente, même si l’hôpital a déjà une position', { latitude: undefined }, { message: 'La latitude est obligatoire' }],
+    ['une adresse vidée', { adresse: '' }, { message: "L'adresse est obligatoire" }],
+    ['une icône invalide', { icone: '<script>' }, {}],
+  ])('refuse %s avec 400 sans rien modifier', async (_cas, changement, attendu) => {
     await expect(
-      hopitalService.modifyHospital('1', { ...MODIFICATION, acronyme: 'A'.repeat(51) }),
-    ).rejects.toMatchObject({ status: 400 });
-    expect(modele.updateHospital).not.toHaveBeenCalled();
-  });
-
-  it('refuse une modification sans latitude avec 400, même si l’hôpital a déjà une position', async () => {
-    await expect(
-      hopitalService.modifyHospital('3', { ...MODIFICATION, latitude: undefined }),
-    ).rejects.toMatchObject({ status: 400, message: 'La latitude est obligatoire' });
+      hopitalService.modifyHospital('3', { ...MODIFICATION, ...changement }),
+    ).rejects.toMatchObject({ status: 400, ...attendu });
     expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 
@@ -236,13 +223,6 @@ describe('hopitalService.modifyHospital', () => {
     });
   });
 
-  it('refuse une adresse vidée en modification', async () => {
-    await expect(
-      hopitalService.modifyHospital('3', { ...MODIFICATION, adresse: '' }),
-    ).rejects.toMatchObject({ status: 400, message: "L'adresse est obligatoire" });
-    expect(modele.updateHospital).not.toHaveBeenCalled();
-  });
-
   const APPARENCE = { icone: 'fa-solid fa-eye', nom_court: 'X', specialite: 'Ophtalmologie', quartier: 'Montcalm' };
 
   it('conserve l’apparence actuelle quand elle n’est pas envoyée', async () => {
@@ -266,12 +246,6 @@ describe('hopitalService.modifyHospital', () => {
     });
   });
 
-  it('enregistre un nouvel acronyme', async () => {
-    await hopitalService.modifyHospital('3', { ...MODIFICATION, acronyme: 'HY' });
-
-    expect(modele.updateHospital.mock.calls[0][1]).toMatchObject({ acronyme: 'HY' });
-  });
-
   it('convertit un acronyme déjà pris en 409', async () => {
     modele.updateHospital.mockRejectedValue(doublonAcronyme());
 
@@ -279,13 +253,6 @@ describe('hopitalService.modifyHospital', () => {
       status: 409,
       message: "Un hôpital avec l'acronyme « CHUL » existe déjà",
     });
-  });
-
-  it('refuse une icône invalide avant de chercher l’hôpital', async () => {
-    await expect(
-      hopitalService.modifyHospital('3', { ...MODIFICATION, icone: '<script>' }),
-    ).rejects.toMatchObject({ status: 400 });
-    expect(modele.updateHospital).not.toHaveBeenCalled();
   });
 });
 

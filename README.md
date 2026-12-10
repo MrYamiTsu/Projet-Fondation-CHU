@@ -196,7 +196,8 @@ Les scripts de `Backend/bd/` ne s'exécutent qu'à la création initiale d'un vo
 | `004_hopital_image.sql` | Ajoute `image_url` et `image_public_id` (Cloudinary) sur `hopital`. | **Avant déploiement du code** |
 | `005_hopital_hdq.sql` | Insère L'Hôtel-Dieu de Québec (`HDQ`) si absent. | Avant ou après déploiement |
 | `006_hopital_apparence.sql` | Ajoute `icone`, `nom_court`, `specialite`, `quartier` sur `hopital` et initialise les 5 sites. | **Avant déploiement du code** |
-| `009_reservation_prix.sql` | Ajoute `prix` sur `reservation` (valeur annuelle × jours réservés ÷ 365) et remplit les réservations existantes avec la valeur actuelle. | **Avant déploiement du code** |
+| `009_reservation_prix.sql` | Ajoute `prix` sur `reservation` et remplit les réservations existantes avec la valeur actuelle. | **Avant déploiement du code** |
+| `010_reservation_prix_annuel.sql` | Recalcule `prix` en années : valeur annuelle × nombre d'années, une année entamée comptant comme une année entière. | **Avant déploiement du code** |
 
 #### Exécution d'une migration
 
@@ -313,7 +314,7 @@ Les deux suites utilisent **Vitest** et couvrent l'authentification, les permiss
 
 Le projet est prévu pour être déployé sur **Vercel** avec une base **PostgreSQL Neon** et **Cloudinary** pour les médias :
 
-1. Appliquer les migrations SQL requises (`003`, `004`, `006`, `009` en particulier) sur la base cible **avant** de déployer le nouveau code.
+1. Appliquer les migrations SQL requises (`003`, `004`, `006`, `009`, `010` en particulier) sur la base cible **avant** de déployer le nouveau code.
 2. Configurer les variables d'environnement dans Vercel (Production et Preview) :
    - `DATABASE_URL`
    - `JWT_SECRET`

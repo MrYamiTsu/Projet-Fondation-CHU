@@ -28,6 +28,23 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe('mot de passe temporaire imposé côté serveur', () => {
+  const tokenTemporaire = () => jwt.sign({ id: 1, role: 'admin', doit_changer_mdp: true }, SECRET);
+
+  it('refuse les autres routes protégées (403)', async () => {
+    const res = await request(app).get('/auth/users').set('Authorization', `Bearer ${tokenTemporaire()}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('laisse passer le changement de mot de passe', async () => {
+    const res = await request(app)
+      .post('/auth/change-password')
+      .set('Authorization', `Bearer ${tokenTemporaire()}`)
+      .send({ newPassword: 'court' });
+    expect(res.status).toBe(400);
+  });
+});
+
 describe('gestion des utilisateurs réservée aux administrateurs', () => {
   it.each([
     ['post', '/auth/users'],

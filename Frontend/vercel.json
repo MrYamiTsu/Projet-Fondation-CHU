@@ -19,6 +19,10 @@
       "destination": "/api/pins?route=:route*"
     },
     {
+      "source": "/api/auth/change-password",
+      "destination": "/api/auth/users?route=change-password"
+    },
+    {
       "source": "/api/auth/users/:route*",
       "destination": "/api/auth/users?route=:route*"
     },

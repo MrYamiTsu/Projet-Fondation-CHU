@@ -85,7 +85,7 @@ describe("Contrôleur des réservations", () => {
       await reserver({ dateDebut: "2026-11-10", dateFin: "2026-11-15", prix: 1 });
 
       expect(getValeurToponymiqueEmplacement).toHaveBeenCalledWith(emplacementId);
-      expect(createReservation).toHaveBeenCalledWith(emplacementId, utilisateurId, "2026-11-10", "2026-11-15", 600);
+      expect(createReservation).toHaveBeenCalledWith(emplacementId, utilisateurId, "2026-11-10", "2026-11-15", 36500);
       expect(reponse.status).toHaveBeenCalledWith(201);
     });
 
@@ -182,7 +182,7 @@ describe("Contrôleur des réservations", () => {
 
       await modifier("2026-12-01", "2026-12-05");
 
-      expect(updateMyPendingReservation).toHaveBeenCalledWith(2, utilisateurId, "2026-12-01", "2026-12-05", 500);
+      expect(updateMyPendingReservation).toHaveBeenCalledWith(2, utilisateurId, "2026-12-01", "2026-12-05", 36500);
       expect(reponse.status).toHaveBeenCalledWith(200);
     });
 

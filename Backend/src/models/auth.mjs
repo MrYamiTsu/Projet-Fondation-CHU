@@ -1,5 +1,12 @@
 import pool from '../db.mjs';
 
+const CONSERVE_UN_ADMIN_ACTIF = `(
+  role <> 'admin' OR NOT actif OR EXISTS (
+    SELECT 1 FROM utilisateur WHERE role = 'admin' AND actif AND id <> $1
+  )
+)`;
+const COLONNES_PUBLIQUES = 'id, nom, prenom, email, role, actif, doit_changer_mdp, updated_at';
+
 export async function findUserByEmail(email) {
   const requete = `
     SELECT id, nom, prenom, email, password_hash, role, actif, doit_changer_mdp
@@ -41,6 +48,38 @@ export async function createUser(nom, prenom, email, passwordHash) {
   return result.rows[0];
 }
 
+export async function createInvitedUser(nom, prenom, email, passwordHash, role) {
+  const requete = `
+    INSERT INTO utilisateur (nom, prenom, email, password_hash, role, doit_changer_mdp)
+    VALUES ($1, $2, $3, $4, $5, TRUE)
+    RETURNING id, nom, prenom, email, role, actif, doit_changer_mdp, created_at, updated_at
+  `;
+  const result = await pool.query(requete, [nom, prenom, email, passwordHash, role]);
+  return result.rows[0];
+}
+
+export async function updateRole(userId, role) {
+  const requete = `
+    UPDATE utilisateur
+    SET role = $2::varchar, updated_at = NOW()
+    WHERE id = $1 AND ($2::varchar = 'admin' OR ${CONSERVE_UN_ADMIN_ACTIF})
+    RETURNING ${COLONNES_PUBLIQUES}
+  `;
+  const result = await pool.query(requete, [userId, role]);
+  return result.rows[0];
+}
+
+export async function deactivateUser(userId) {
+  const requete = `
+    UPDATE utilisateur
+    SET actif = FALSE, updated_at = NOW()
+    WHERE id = $1 AND ${CONSERVE_UN_ADMIN_ACTIF}
+    RETURNING ${COLONNES_PUBLIQUES}
+  `;
+  const result = await pool.query(requete, [userId]);
+  return result.rows[0];
+}
+
 export async function updateProfile(userId, nom, prenom, email, passwordHash) {
   const requete = `
     UPDATE utilisateur
@@ -65,7 +104,7 @@ export async function deleteUser(userId) {
 
 export async function getUsers() {
   const result = await pool.query(
-    `SELECT id, prenom, nom, email, role, doit_changer_mdp
+    `SELECT id, prenom, nom, email, role, actif, doit_changer_mdp
      FROM utilisateur
      ORDER BY id ASC`
   );

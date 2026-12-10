@@ -12,6 +12,18 @@ export async function createUser(nom, prenom, email, passwordHash) {
     return await Auth.createUser(nom, prenom, email, passwordHash);
 }
 
+export async function createInvitedUser(nom, prenom, email, passwordHash, role) {
+    return await Auth.createInvitedUser(nom, prenom, email, passwordHash, role);
+}
+
+export async function updateRole(userId, role) {
+    return await Auth.updateRole(userId, role);
+}
+
+export async function deactivateUser(userId) {
+    return await Auth.deactivateUser(userId);
+}
+
 export async function updateProfile(userId, nom, prenom, email, passwordHash) {
     return await Auth.updateProfile(userId, nom, prenom, email, passwordHash);
 }

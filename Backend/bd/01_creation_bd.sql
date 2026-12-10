@@ -77,6 +77,8 @@ create table emplacement (
    valeur_toponymique_ancien integer,
    commentaire               varchar(255),
    statut                    varchar(50),
+   image_url                 varchar(255),
+   image_public_id           varchar(255),
    constraint fk_emplacement_hopital foreign key ( composante_id )
       references hopital ( id ),
    constraint fk_emplacement_fl foreign key ( fl_id )

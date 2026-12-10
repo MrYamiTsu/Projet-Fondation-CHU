@@ -208,6 +208,32 @@ export async function findFacteurs() {
     totalSuperficieAjustee: Number(total.rows[0].total),
   };
 }
+export async function addImageToPlot(id, imageUrl, imagePublicId) {
+  const requete = `
+    UPDATE emplacement
+    SET image_url = $1, image_public_id = $2
+    WHERE id = $3
+    RETURNING id
+  `;
+
+  const result = await pool.query(requete, [imageUrl, imagePublicId, id]);
+
+  return result.rows[0] ? findPlotById(result.rows[0].id) : undefined;
+}
+
+export async function deleteImageFromPlot(id) {
+  const requete = `
+    UPDATE emplacement
+    SET image_url = NULL, image_public_id = NULL
+    WHERE id = $1
+    RETURNING id
+  `;
+
+  const result = await pool.query(requete, [id]);
+
+  return result.rows[0] ? findPlotById(result.rows[0].id) : undefined;
+}
+
 export async function deletePlot(id) {
   const client = await pool.connect();
 

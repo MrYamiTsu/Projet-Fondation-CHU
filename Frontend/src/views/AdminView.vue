@@ -637,12 +637,23 @@
                 </select>
               </div>
 
+              <!-- Image -->
               <div class="sm:col-span-2">
-                <label class="block text-xs font-bold text-slate-700 mb-1">
-                  URL de l'image
+                <label for="image_emplacement" class="block text-xs font-bold text-slate-700 mb-1">
+                  Image
                 </label>
-                <input v-model="plotForm.image" type="url" placeholder="https://images.unsplash.com/..."
-                  class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible" />
+                <div class="flex items-center gap-3">
+                  <img v-if="apercuNouvelleImage || plotEnEdition?.image_url"
+                    :src="apercuNouvelleImage || plotEnEdition.image_url" :alt="plotForm.name"
+                    class="w-16 h-12 object-cover rounded-lg border border-slate-200" />
+                  <input id="image_emplacement" type="file" accept="image/jpeg,image/png,image/webp" @change="choisirImage"
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-fchu-paisible cursor-pointer file:mr-3 file:border-0 file:bg-transparent file:text-xs file:font-bold file:text-fchu-paisible" />
+                </div>
+                <p v-if="erreurNouvelleImage" class="mt-1 text-xs text-red-700">{{ erreurNouvelleImage }}</p>
+                <button v-else-if="plotEnEdition?.image_url && !nouvelleImage" type="button" @click="supprimerImagePlot"
+                  class="mt-1 text-xs font-bold text-red-600 hover:underline cursor-pointer">
+                  Supprimer l'image actuelle
+                </button>
               </div>
 
               <div class="sm:col-span-2">
@@ -971,6 +982,7 @@ import {
   FORMULES,
   formatMontant,
 } from '../composables/useCalculsEmplacement'
+import { validerPhoto } from '../utils/validationHopital'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -1112,6 +1124,25 @@ const defaultPlotForm = {
 
 const plotForm = reactive({ ...defaultPlotForm, superficie: '', fl_id: '', ff_id: '', valorisation_totale: '' })
 const plotEnEdition = ref(null)
+const nouvelleImage = ref(null)
+const apercuNouvelleImage = ref('')
+const erreurNouvelleImage = computed(() => validerPhoto(nouvelleImage.value) || '')
+
+function choisirImage(event) {
+  if (apercuNouvelleImage.value) URL.revokeObjectURL(apercuNouvelleImage.value)
+  nouvelleImage.value = event.target.files?.[0] ?? null
+  apercuNouvelleImage.value = nouvelleImage.value ? URL.createObjectURL(nouvelleImage.value) : ''
+}
+
+async function supprimerImagePlot() {
+  if (!window.confirm("Supprimer l'image de cet emplacement ? Elle sera aussi supprimée de Cloudinary.")) return
+  try {
+    plotEnEdition.value = await plotsStore.deletePlotImage(editingPlotId.value)
+    showToast("L'image de l'emplacement a été supprimée.")
+  } catch (error) {
+    showToast(error.message || "Erreur lors de la suppression de l'image.")
+  }
+}
 const { affichage: valeursCalculees, valeurToponymique } = useCalculsEmplacement(
   plotForm,
   () => emplacementsStore.facteurs,
@@ -1130,6 +1161,9 @@ function saveTemplatePlot() {
 }
 
 function openEditModal(plot) {
+  if (apercuNouvelleImage.value) URL.revokeObjectURL(apercuNouvelleImage.value)
+  nouvelleImage.value = null
+  apercuNouvelleImage.value = ''
   editingPlotId.value = plot.id
   plotEnEdition.value = plot
   Object.assign(plotForm, {
@@ -1165,10 +1199,13 @@ async function savePlot() {
         valeur_toponymique: valeurToponymique.value ?? originalPlot.valeur_toponymique,
         statut: plotForm.available ? 'Disponible' : 'Réservé',
         description: plotForm.description,
-        image: plotForm.image,
       }
 
+      if (erreurNouvelleImage.value) return
       await plotsStore.updatePlot(editingPlotId.value, payload)
+      if (nouvelleImage.value) {
+        await plotsStore.uploadPlotImage(editingPlotId.value, nouvelleImage.value)
+      }
       showToast(`L'emplacement "${plotForm.name}" a été modifié.`)
     } else {
       await plotsStore.addPlot({ ...plotForm })

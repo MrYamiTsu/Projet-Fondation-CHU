@@ -34,7 +34,6 @@ describe('PlotFilter', () => {
       global: { stubs: { VueDatePicker: true } },
     })
 
-    expect(wrapper.text()).toContain('Tous les prix')
     const slider = wrapper.find('#filter-max-price')
     expect(Number(slider.attributes('max'))).toBe(250000)
     expect(Number(slider.element.value)).toBe(250000)

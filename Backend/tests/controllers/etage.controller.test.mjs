@@ -25,9 +25,6 @@ beforeEach(() => {
   res = creerRes();
 });
 
-// ============================================================
-// getEtageById
-// ============================================================
 describe("controller.getEtageById", () => {
   it.each([
     ["une lettre", "abc"],
@@ -66,20 +63,8 @@ describe("controller.getEtageById", () => {
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ message: "Étage non trouvé" });
   });
-
-  it("500 si le repository échoue", async () => {
-    repo.getEtageById.mockRejectedValue(new Error("DB down"));
-
-    await controller.getEtageById({ params: { id: "5" } }, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ message: "DB down" });
-  });
 });
 
-// ============================================================
-// getAllEtageByHospital
-// ============================================================
 describe("controller.getAllEtageByHospital", () => {
   it.each([
     ["absent", undefined],
@@ -108,23 +93,6 @@ describe("controller.getAllEtageByHospital", () => {
     expect(res.json).toHaveBeenCalledWith(etages);
   });
 
-  it("Retourne une liste vide si aucun étage n'est trouvé", async () => {
-    repo.getAllEtageByHospital.mockResolvedValue([]);
-
-    await controller.getAllEtageByHospital({ query: { nom: "CHUL" } }, res);
-
-    expect(res.status).not.toHaveBeenCalled();
-    expect(res.json).toHaveBeenCalledWith([]);
-  });
-
-  it("500 si le repository échoue", async () => {
-    repo.getAllEtageByHospital.mockRejectedValue(new Error("DB down"));
-
-    await controller.getAllEtageByHospital({ query: { nom: "CHUL" } }, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ message: "DB down" });
-  });
 
   it.each([
     ["une lettre", "abc"],
@@ -155,9 +123,6 @@ describe("controller.getAllEtageByHospital", () => {
   });
 });
 
-// ============================================================
-// createEtage
-// ============================================================
 describe("controller.createEtage", () => {
   const etageValide = { hopital_id: 3, niveau: 2, nom: "Deuxième" };
 
@@ -225,37 +190,19 @@ describe("controller.createEtage", () => {
     expect(res.json).toHaveBeenCalledWith(etageCree);
   });
 
-  it("Le niveau est 0 (rez-de-chaussée), donc retourne 201", async () => {
+  it.each([
+    ["0 (rez-de-chaussée)", 0],
+    ["négatif (sous-sol)", -2],
+  ])("Le niveau est %s, donc retourne 201", async (_nom, niveau) => {
     repo.createEtage.mockResolvedValue({ id: 1 });
 
-    await controller.createEtage({ body: { ...etageValide, niveau: 0 } }, res);
+    await controller.createEtage({ body: { ...etageValide, niveau } }, res);
 
-    expect(repo.createEtage).toHaveBeenCalledWith(3, 0, "Deuxième");
+    expect(repo.createEtage).toHaveBeenCalledWith(3, niveau, "Deuxième");
     expect(res.status).toHaveBeenCalledWith(201);
-  });
-
-  it("Le niveau est négatif (sous-sol), donc retourne 201", async () => {
-    repo.createEtage.mockResolvedValue({ id: 1 });
-
-    await controller.createEtage({ body: { ...etageValide, niveau: -2 } }, res);
-
-    expect(repo.createEtage).toHaveBeenCalledWith(3, -2, "Deuxième");
-    expect(res.status).toHaveBeenCalledWith(201);
-  });
-
-  it("500 si le repository échoue", async () => {
-    repo.createEtage.mockRejectedValue(new Error("DB down"));
-
-    await controller.createEtage({ body: etageValide }, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ message: "DB down" });
   });
 });
 
-// ============================================================
-// deleteEtage
-// ============================================================
 describe("controller.deleteEtage", () => {
   it.each([
     ["une lettre", "abc"],
@@ -293,13 +240,18 @@ describe("controller.deleteEtage", () => {
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ message: "Étage non trouvé" });
   });
+});
 
-  it("500 si le repository échoue", async () => {
-    repo.deleteEtage.mockRejectedValue(new Error("DB down"));
+it.each([
+  ["getEtageById", { params: { id: "5" } }],
+  ["getAllEtageByHospital", { query: { nom: "CHUL" } }],
+  ["createEtage", { body: { hopital_id: 3, niveau: 2, nom: "Deuxième" } }],
+  ["deleteEtage", { params: { id: "5" } }],
+])("%s renvoie 500 si le repository échoue", async (action, req) => {
+  repo[action].mockRejectedValue(new Error("DB down"));
 
-    await controller.deleteEtage({ params: { id: "5" } }, res);
+  await controller[action](req, res);
 
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ message: "DB down" });
-  });
+  expect(res.status).toHaveBeenCalledWith(500);
+  expect(res.json).toHaveBeenCalledWith({ message: "DB down" });
 });

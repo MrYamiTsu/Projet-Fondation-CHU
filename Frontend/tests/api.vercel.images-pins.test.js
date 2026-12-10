@@ -9,8 +9,9 @@ const { default: etages } = await import('../api/etages.js')
 const { default: pins } = await import('../api/pins.js')
 const { default: hopitaux } = await import('../api/hopitaux.js')
 const { signer } = await import('../api/_cloudinary.js')
+const { default: imageEmplacement } = await import('../api/emplacements/image.js')
 
-const SECRET = 'fondation_chu_secret_jwt_key_2026_super_secure'
+const SECRET = 'secret-de-test'
 const tokenUser = jwt.sign({ id: 7, role: 'user' }, SECRET)
 const tokenAdmin = jwt.sign({ id: 1, role: 'admin' }, SECRET)
 
@@ -54,7 +55,7 @@ const fetchOriginal = globalThis.fetch
 
 beforeEach(() => {
   query.mockReset()
-  delete process.env.JWT_SECRET
+  process.env.JWT_SECRET = SECRET
   process.env.CLOUDINARY_CLOUD_NAME = 'demo'
   process.env.CLOUDINARY_API_KEY = 'cle'
   process.env.CLOUDINARY_API_SECRET = 'secret'
@@ -350,5 +351,105 @@ describe('signature Cloudinary', () => {
     expect(
       signer({ eager: 'w_400,h_300,c_pad|w_260,h_200,c_crop', public_id: 'sample_image', timestamp: 1315060510 }, 'abcd'),
     ).toBe('bfd09f95f331f558cbd1320e67aa8d488770583e')
+  })
+})
+
+describe('/api/emplacements/:id/image', () => {
+  const PNG = () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' })
+
+  async function appelImage({ method = 'PUT', token = tokenAdmin, fichier = PNG(), id = '3' } = {}) {
+    const req = await requeteMultipart({ method, token, fichier })
+    req.query = { id }
+    const res = reponse()
+    await imageEmplacement(req, res)
+    return res
+  }
+
+  it.each([
+    ['PUT', null, 401],
+    ['PUT', tokenUser, 403],
+    ['DELETE', null, 401],
+    ['DELETE', tokenUser, 403],
+  ])('%s refuse un accès non admin (%#)', async (method, token, statut) => {
+    const res = await appelImage({ method, token })
+    expect(res.statusCode).toBe(statut)
+    expect(query).not.toHaveBeenCalled()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it('PUT remplace l’image et supprime l’ancienne de Cloudinary', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_public_id: 'emplacements/ancienne' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 3 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_url: 'https://img/n.png' }] })
+    globalThis.fetch
+      .mockResolvedValueOnce(new Response(JSON.stringify({ secure_url: 'https://img/n.png', public_id: 'emplacements/n' })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ result: 'ok' })))
+
+    const res = await appelImage()
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data.emplacement.image_url).toBe('https://img/n.png')
+    expect(query.mock.calls[1][1]).toEqual(['https://img/n.png', 'emplacements/n', 3])
+    expect(globalThis.fetch.mock.calls[0][1].body.get('folder')).toBe('emplacements')
+    expect(globalThis.fetch.mock.calls[1][1].body.get('public_id')).toBe('emplacements/ancienne')
+  })
+
+  it.each([
+    ['un type non image', { fichier: new Blob([new Uint8Array([1])], { type: 'text/plain' }) }, 400],
+    ['un formulaire sans image', { fichier: null }, 400],
+    ['un id invalide', { id: 'abc' }, 400],
+  ])('PUT refuse %s sans rien envoyer', async (_cas, options, statut) => {
+    const res = await appelImage(options)
+    expect(res.statusCode).toBe(statut)
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it('PUT renvoie 404 pour un emplacement introuvable, sans envoi à Cloudinary', async () => {
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await appelImage()
+    expect(res.statusCode).toBe(404)
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['la BD échoue', () => query.mockRejectedValueOnce(new Error('BD indisponible')), 500],
+    ['l’emplacement disparaît', () => query.mockResolvedValueOnce({ rows: [] }), 404],
+  ])('PUT supprime l’image envoyée si %s', async (_cas, preparerMaj, statut) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 3, image_public_id: null }] })
+    preparerMaj()
+    globalThis.fetch
+      .mockResolvedValueOnce(new Response(JSON.stringify({ secure_url: 'u', public_id: 'emplacements/orpheline' })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ result: 'ok' })))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const res = await appelImage()
+
+    expect(res.statusCode).toBe(statut)
+    expect(globalThis.fetch.mock.calls[1][1].body.get('public_id')).toBe('emplacements/orpheline')
+  })
+
+  it('DELETE vide l’image en BD puis la supprime de Cloudinary', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_public_id: 'emplacements/a' }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 3, image_url: null }] })
+    globalThis.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ result: 'ok' })))
+
+    const res = await appelImage({ method: 'DELETE' })
+
+    expect(res.statusCode).toBe(200)
+    expect(query.mock.calls[1][1]).toEqual([3])
+    expect(globalThis.fetch.mock.calls[0][1].body.get('public_id')).toBe('emplacements/a')
+  })
+
+  it.each([
+    ['emplacement introuvable', []],
+    ['emplacement sans image', [{ id: 3, image_public_id: null }]],
+  ])('DELETE renvoie 404 : %s', async (_cas, rows) => {
+    query.mockResolvedValueOnce({ rows })
+    const res = await appelImage({ method: 'DELETE' })
+    expect(res.statusCode).toBe(404)
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 })

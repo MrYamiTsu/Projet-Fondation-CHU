@@ -197,4 +197,43 @@ describe('Store des étages (useEtagesStore)', () => {
     expect(store.currentEtage.pins[0].id).toBe(100)
     expect(store.selectedPin).toBeNull()
   })
+
+  it('crée un étage et le trie par niveau dans la liste', async () => {
+    const store = useEtagesStore()
+    store.etages = [{ id: 1, hopital_id: 4, niveau: 2, nom: '2e étage', pins: [] }]
+
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ id: 2, hopital_id: 4, niveau: 0, nom: 'Rez-de-chaussée' }),
+    })
+
+    const created = await store.createEtage({ hopital_id: 4, niveau: 0, nom: 'Rez-de-chaussée' })
+
+    expect(created.id).toBe(2)
+    expect(fetch.mock.calls[0][1].method).toBe('POST')
+    expect(store.etages.map((e) => e.niveau)).toEqual([0, 2])
+  })
+
+  it('supprime un étage de la liste', async () => {
+    const store = useEtagesStore()
+    store.etages = [
+      { id: 1, hopital_id: 4, niveau: 0, nom: 'RDC', pins: [] },
+      { id: 2, hopital_id: 4, niveau: 1, nom: '1er étage', pins: [] },
+    ]
+    store.currentEtage = store.etages[0]
+
+    fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 1 }),
+    })
+
+    await store.deleteEtage(1)
+
+    expect(fetch.mock.calls[0][1].method).toBe('DELETE')
+    expect(store.etages).toHaveLength(1)
+    expect(store.etages[0].id).toBe(2)
+    expect(store.currentEtage.id).toBe(2)
+  })
 })

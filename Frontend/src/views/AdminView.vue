@@ -381,6 +381,29 @@
           </div>
         </div>
 
+        <div
+          v-if="selectedAdminHospital"
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">
+              Étages — {{ selectedAdminHospital.acronyme }}
+            </h3>
+            <p class="text-xs text-slate-500">
+              {{ adminEtages.length }} étage{{ adminEtages.length > 1 ? 's' : '' }} configuré{{ adminEtages.length > 1 ? 's' : '' }} pour {{ selectedAdminHospital.nom }}
+            </p>
+          </div>
+          <button
+            type="button"
+            data-test="bouton-ajouter-etage"
+            @click="openCreateEtageModal"
+            class="px-3.5 py-2 bg-fchu-paisible hover:bg-fchu-paisible-dark text-white font-semibold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+          >
+            <i class="fa-solid fa-plus text-[11px] text-fchu-espoir" aria-hidden="true"></i>
+            <span>Ajouter un étage</span>
+          </button>
+        </div>
+
         <div v-if="adminEtages.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           <div v-for="etage in adminEtages" :key="etage.id"
             class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
@@ -426,6 +449,15 @@
                   <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
                   <span>{{ etage.image_url ? 'Changer le plan' : 'Téléverser un plan' }}</span>
                 </button>
+                <button
+                  type="button"
+                  @click="etageToDelete = etage"
+                  aria-label="Supprimer cet étage"
+                  title="Supprimer cet étage"
+                  class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-200 text-slate-400 hover:text-red-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                >
+                  <i class="fa-solid fa-trash-can text-xs" aria-hidden="true"></i>
+                </button>
               </div>
             </div>
           </div>
@@ -436,10 +468,20 @@
           <p class="text-xs text-slate-500 font-medium">Chargement des étages...</p>
         </div>
 
-        <div v-else-if="selectedAdminHospital" data-test="aucun-etage" class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+        <div v-else-if="selectedAdminHospital" data-test="aucun-etage" class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
           <i class="fa-solid fa-layer-group text-slate-300 text-2xl" aria-hidden="true"></i>
-          <p class="text-sm font-semibold text-slate-700">Aucun étage pour {{ selectedAdminHospital.acronyme }}</p>
-          <p class="text-xs text-slate-500">Les étages de cet hôpital n’ont pas encore été créés.</p>
+          <div class="space-y-1">
+            <p class="text-sm font-semibold text-slate-700">Aucun étage pour {{ selectedAdminHospital.acronyme }}</p>
+            <p class="text-xs text-slate-500">Les étages de cet hôpital n’ont pas encore été créés.</p>
+          </div>
+          <button
+            type="button"
+            @click="openCreateEtageModal"
+            class="px-4 py-2 bg-fchu-paisible hover:bg-fchu-paisible-dark text-white font-semibold text-xs rounded-xl transition-colors inline-flex items-center gap-2 cursor-pointer"
+          >
+            <i class="fa-solid fa-plus text-[11px] text-fchu-espoir" aria-hidden="true"></i>
+            <span>Créer le premier étage</span>
+          </button>
         </div>
 
         <div
@@ -466,6 +508,120 @@
         'Son repère sur le plan d’étage sera retiré.',
         'Ses réservations annulées seront effacées de l’historique.',
       ]" :on-confirm="deleteSelectedPlot" @deleted="onPlotDeleted" @close="plotToDelete = null" />
+
+    <ConfirmDeleteModal
+      :is-open="etageToDelete !== null"
+      title="Supprimer cet étage ?"
+      :item-name="etageToDelete?.nom || ''"
+      :item-details="etageToDelete ? `${selectedAdminHospital?.acronyme || ''} — Niveau ${etageToDelete.niveau}` : ''"
+      :consequences="[
+        'Le plan architectural associé sera supprimé.',
+        'Tous les repères d’emplacements placés sur cet étage seront retirés.',
+      ]"
+      :on-confirm="deleteSelectedEtage"
+      @close="etageToDelete = null"
+    />
+
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0"
+        leave-active-class="transition duration-150 ease-in"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="isCreateEtageModalOpen"
+          class="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4"
+          @keydown.esc.prevent="closeCreateEtageModal"
+          @click.self="closeCreateEtageModal"
+        >
+          <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl shadow-slate-950/20 border border-slate-200 overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fchu-paisible text-fchu-espoir text-sm">
+                  <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900 truncate">Ajouter un étage</h3>
+                  <p v-if="selectedAdminHospital" class="text-xs text-slate-500 truncate">
+                    {{ selectedAdminHospital.acronyme }} — {{ selectedAdminHospital.nom }}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Fermer"
+                @click="closeCreateEtageModal"
+                class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-lg transition-colors cursor-pointer"
+              >
+                <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <form @submit.prevent="submitCreateEtage" class="p-6 space-y-4">
+              <div>
+                <label for="etage-niveau" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Niveau
+                </label>
+                <input
+                  id="etage-niveau"
+                  v-model.number="createEtageForm.niveau"
+                  type="number"
+                  step="1"
+                  required
+                  placeholder="Ex. 0 pour Rez-de-chaussée, -1 pour Sous-sol"
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-fchu-paisible/15 focus:border-fchu-paisible outline-none transition-all"
+                />
+                <p class="mt-1 text-[11px] text-slate-500">
+                  Nombre entier : <code class="font-mono">-1</code> (sous-sol), <code class="font-mono">0</code> (rez-de-chaussée), <code class="font-mono">1</code>, <code class="font-mono">2</code>…
+                </p>
+              </div>
+
+              <div>
+                <label for="etage-nom" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Nom de l’étage
+                </label>
+                <input
+                  id="etage-nom"
+                  v-model="createEtageForm.nom"
+                  type="text"
+                  required
+                  placeholder="Ex. Rez-de-chaussée, 2e étage — Chirurgie"
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-fchu-paisible/15 focus:border-fchu-paisible outline-none transition-all"
+                />
+              </div>
+
+              <p
+                v-if="createEtageError"
+                role="alert"
+                class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
+              >
+                {{ createEtageError }}
+              </p>
+
+              <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  :disabled="isCreatingEtage"
+                  @click="closeCreateEtageModal"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  :disabled="isCreatingEtage"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-fchu-paisible hover:bg-fchu-paisible-dark transition-colors cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
+                >
+                  <i v-if="isCreatingEtage" class="fa-solid fa-circle-notch fa-spin text-[11px]" aria-hidden="true"></i>
+                  <span>{{ isCreatingEtage ? 'Création…' : 'Créer l’étage' }}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <div v-if="isPlotModalOpen"
       class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1003,12 +1159,62 @@ const premierAcronyme = () => hopitauxStore.hopitaux[0]?.acronyme ?? ''
 const selectedAdminHospital = ref(null)
 const selectedEtageForModal = ref(null)
 const isEtageModalOpen = ref(false)
+const isCreateEtageModalOpen = ref(false)
+const isCreatingEtage = ref(false)
+const createEtageError = ref('')
+const etageToDelete = ref(null)
+const createEtageForm = reactive({
+  niveau: 0,
+  nom: '',
+})
 
 const adminEtages = computed(() => etagesStore.etages)
 
 async function selectAdminHospital(hopital) {
   selectedAdminHospital.value = hopital ?? null
   await etagesStore.fetchEtagesByHospital(hopital?.id)
+}
+
+function openCreateEtageModal() {
+  if (!selectedAdminHospital.value) return
+  const niveaux = adminEtages.value.map((e) => Number(e.niveau)).filter(Number.isInteger)
+  const prochainNiveau = niveaux.length > 0 ? Math.max(...niveaux) + 1 : 0
+  createEtageForm.niveau = prochainNiveau
+  createEtageForm.nom = ''
+  createEtageError.value = ''
+  isCreateEtageModalOpen.value = true
+}
+
+function closeCreateEtageModal() {
+  if (isCreatingEtage.value) return
+  isCreateEtageModalOpen.value = false
+  createEtageError.value = ''
+}
+
+async function submitCreateEtage() {
+  if (!selectedAdminHospital.value || isCreatingEtage.value) return
+  createEtageError.value = ''
+  isCreatingEtage.value = true
+  try {
+    await etagesStore.createEtage({
+      hopital_id: selectedAdminHospital.value.id,
+      niveau: Number(createEtageForm.niveau),
+      nom: createEtageForm.nom.trim(),
+    })
+    isCreateEtageModalOpen.value = false
+    showToast(`L’étage « ${createEtageForm.nom.trim()} » a été créé.`)
+  } catch (err) {
+    createEtageError.value = err?.message || "Impossible de créer l'étage."
+  } finally {
+    isCreatingEtage.value = false
+  }
+}
+
+async function deleteSelectedEtage() {
+  if (!etageToDelete.value) return
+  const nom = etageToDelete.value.nom
+  await etagesStore.deleteEtage(etageToDelete.value.id)
+  showToast(`L’étage « ${nom} » a été supprimé.`)
 }
 
 function openEtageModal(etage) {

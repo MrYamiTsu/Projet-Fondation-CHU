@@ -26,7 +26,7 @@ export function validateReservation(req, res, next) {
   if (
     !Number.isFinite(Date.parse(dateDebut)) ||
     !Number.isFinite(Date.parse(dateFin)) ||
-    new Date(dateDebut) >= new Date(dateFin)
+    new Date(dateDebut) > new Date(dateFin)
   ) {
     return res.status(400).json({
       message: "Les dates de réservation sont invalides"

@@ -128,8 +128,8 @@ export async function deactivateUser(req, res, next) {
 export async function changePassword(req, res, next) {
   try {
     const userId = req.user.id;
-    const { utilisateur } = await authService.changeOwnPassword(userId, req.body ?? {});
-    return envoyerSucces(req, res, 200, 'Mot de passe mis à jour avec succès', { utilisateur });
+    const { utilisateur, token } = await authService.changeOwnPassword(userId, req.body ?? {});
+    return envoyerSucces(req, res, 200, 'Mot de passe mis à jour avec succès', { utilisateur, token });
   } catch (erreur) {
     return next(erreur);
   }

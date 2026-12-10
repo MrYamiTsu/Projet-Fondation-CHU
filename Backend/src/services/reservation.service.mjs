@@ -40,11 +40,17 @@ function validerId(id, message) {
 }
 
 function estDateValide(valeur) {
-  return (
-    typeof valeur === "string" &&
-    FORMAT_DATE.test(valeur) &&
-    !Number.isNaN(Date.parse(valeur))
-  );
+  if (typeof valeur !== "string" || !FORMAT_DATE.test(valeur)) return false;
+  const date = new Date(valeur);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === valeur;
+}
+
+// pg lit les colonnes timestamp à minuit heure locale : on compare des jours AAAA-MM-JJ.
+function versJour(valeur) {
+  if (!(valeur instanceof Date)) return String(valeur).slice(0, 10);
+  const mois = String(valeur.getMonth() + 1).padStart(2, "0");
+  const jour = String(valeur.getDate()).padStart(2, "0");
+  return `${valeur.getFullYear()}-${mois}-${jour}`;
 }
 
 function validerPeriode(dateDebut, dateFin) {
@@ -61,8 +67,8 @@ async function verifierDisponibilite(emplacementId, dateDebut, dateFin, idAIgnor
     (reservation) =>
       Number(reservation.id) !== idAIgnorer &&
       STATUTS_BLOQUANTS.includes(reservation.statut) &&
-      new Date(reservation.date_debut) <= new Date(dateFin) &&
-      new Date(reservation.date_fin) >= new Date(dateDebut),
+      versJour(reservation.date_debut) <= versJour(dateFin) &&
+      versJour(reservation.date_fin) >= versJour(dateDebut),
   );
 
   if (conflit) {

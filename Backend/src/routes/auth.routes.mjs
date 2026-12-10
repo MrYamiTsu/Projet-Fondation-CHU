@@ -17,6 +17,7 @@ import {
   validateRegister,
   validateInvitation,
   verifyToken,
+  verifyTokenForPasswordChange,
   requireAdmin,
 } from '../middlewares/auth.middleware.mjs';
 
@@ -26,7 +27,7 @@ router.post('/register', validateRegister, register);
 
 router.post('/login', validateLogin, login);
 
-router.post('/change-password', verifyToken, changePassword);
+router.post('/change-password', verifyTokenForPasswordChange, changePassword);
 
 router.get('/users', verifyToken, requireAdmin, getUsers);
 

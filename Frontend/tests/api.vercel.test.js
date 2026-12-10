@@ -82,6 +82,39 @@ describe('droits sur les fonctions serverless', () => {
 })
 
 describe('api/reservations', () => {
+  it.each(['2026-02-31', '2026-13-01', '2026-4-1', '2026-04-01T00:00'])(
+    'POST / refuse la date %s (400) sans requête',
+    async (date) => {
+      const res = await appel(reservations, {
+        method: 'POST',
+        token: tokenUser,
+        body: { emplacementId: 4, dateDebut: date, dateFin: '2027-01-10' },
+      })
+      expect(res.statusCode).toBe(400)
+      expect(query).not.toHaveBeenCalled()
+    },
+  )
+
+  it('POST / voit le conflit avec une réservation lue en heure locale par pg (hors UTC)', async () => {
+    const tzInitial = process.env.TZ
+    process.env.TZ = 'America/Toronto'
+    try {
+      query
+        .mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500 }] })
+        .mockResolvedValueOnce({
+          rows: [{ id: 2, statut: 'confirmed', date_debut: new Date(2026, 4, 1), date_fin: new Date(2026, 4, 10) }],
+        })
+      const res = await appel(reservations, {
+        method: 'POST',
+        token: tokenUser,
+        body: { emplacementId: 4, dateDebut: '2026-04-20', dateFin: '2026-05-01' },
+      })
+      expect(res.statusCode).toBe(409)
+    } finally {
+      process.env.TZ = tzInitial
+    }
+  })
+
   it('GET /me renvoie les réservations de l’utilisateur connecté au format JSON attendu', async () => {
     query.mockResolvedValueOnce({ rows: [{ id: 3, statut: 'pending' }] })
     const res = await appel(reservations, { route: 'me', token: tokenUser })
@@ -476,6 +509,34 @@ describe('api/etages', () => {
 })
 
 describe('api/emplacements (écritures protégées)', () => {
+  const VALIDE = { composante_id: 1, fl_id: 6, ff_id: 8 }
+
+  it.each([
+    ['sans composante_id (PUT partiel)', { superficie: 10 }],
+    ['fl_id non entier', { ...VALIDE, fl_id: 'abc' }],
+    ['superficie négative', { ...VALIDE, superficie: -1 }],
+    ['valeur_toponymique décimale', { ...VALIDE, valeur_toponymique: 1.5 }],
+    ['texte trop long', { ...VALIDE, statut: 'x'.repeat(51) }],
+  ])('POST et PUT refusent %s (400) sans requête', async (_cas, body) => {
+    const creation = await appel(emplacements, { method: 'POST', token: tokenAdmin, body })
+    const modification = await appel(emplacementParId, { method: 'PUT', query: { id: '5' }, token: tokenAdmin, body })
+    expect([creation.statusCode, modification.statusCode]).toEqual([400, 400])
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each(['GET', 'PUT', 'DELETE'])('%s /emplacements/abc → 400 sans requête', async (method) => {
+    const res = await appel(emplacementParId, { method, query: { id: 'abc' }, token: tokenAdmin, body: VALIDE })
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('une erreur de BD renvoie 500 sans détail interne', async () => {
+    query.mockRejectedValueOnce(new Error('secret interne'))
+    const res = await appel(emplacementParId, { method: 'PUT', query: { id: '5' }, token: tokenAdmin, body: VALIDE })
+    expect(res.statusCode).toBe(500)
+    expect(JSON.stringify(res.body)).not.toContain('secret interne')
+  })
+
   it('POST par un admin → 201 avec les valeurs calculées, sans écrire les champs calculés', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: 42 }] })
@@ -483,7 +544,7 @@ describe('api/emplacements (écritures protégées)', () => {
     const res = await appel(emplacements, {
       method: 'POST',
       token: tokenAdmin,
-      body: { superficie: 250, fl_id: 6, ff_id: 8, superficie_ajuste: 1, poid_relatif: 99 },
+      body: { composante_id: 1, superficie: 250, fl_id: 6, ff_id: 8, superficie_ajuste: 1, poid_relatif: 99 },
     })
 
     expect(res.statusCode).toBe(201)
@@ -574,6 +635,23 @@ describe('GET /api/emplacements/facteurs', () => {
 })
 
 describe('POST /api/auth/change-password', () => {
+  const tokenMdpTemporaire = jwt.sign({ id: 7, role: 'user', doit_changer_mdp: true }, SECRET)
+
+  it('un jeton à mot de passe temporaire est refusé ailleurs (403)', async () => {
+    const res = await appel(reservations, { route: 'me', token: tokenMdpTemporaire })
+    expect(res.statusCode).toBe(403)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('accepte le jeton temporaire et renvoie un jeton sans le drapeau', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 7, password_hash: 'x', doit_changer_mdp: true }] })
+      .mockResolvedValueOnce({ rows: [{ id: 7, role: 'user', doit_changer_mdp: false }] })
+    const res = await changer({ newPassword: 'nouveauMdp1' }, tokenMdpTemporaire)
+    expect(res.statusCode).toBe(200)
+    expect(jwt.verify(res.body.data.token, SECRET)).toMatchObject({ id: 7, doit_changer_mdp: false })
+  })
+
   const HASH_ACTUEL = bcrypt.hashSync('ancienMdp1', 4)
   const changer = (body, token = tokenUser) => appel(utilisateurs, { method: 'POST', route: 'change-password', token, body })
 
@@ -829,6 +907,12 @@ describe('POST /api/auth/login', () => {
     const res = await connecter()
     expect(res.statusCode).toBe(200)
     expect(res.body.data.token).toBeTruthy()
+  })
+
+  it('met doit_changer_mdp dans le jeton', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, role: 'user', actif: true, password_hash: HASH, doit_changer_mdp: true }] })
+    const res = await connecter()
+    expect(jwt.verify(res.body.data.token, SECRET).doit_changer_mdp).toBe(true)
   })
 
   it('refuse un compte désactivé avec le même message qu’un mauvais mot de passe (401)', async () => {

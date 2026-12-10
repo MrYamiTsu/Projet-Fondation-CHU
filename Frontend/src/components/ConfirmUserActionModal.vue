@@ -141,22 +141,22 @@ const descriptionId = `${uid}-description`
 const isDestructive = computed(() => props.action === 'delete' || props.action === 'demote')
 
 const modalTitle = computed(() => {
-  if (props.action === 'delete') return 'Supprimer ce compte ?'
+  if (props.action === 'delete') return 'Désactiver ce compte ?'
   if (props.action === 'demote') return 'Rétrograder en utilisateur ?'
   return 'Promouvoir en administrateur ?'
 })
 
 const modalSubtitle = computed(() => {
-  if (props.action === 'delete') return 'Cet utilisateur perdra définitivement accès à la plateforme.'
+  if (props.action === 'delete') return 'Cet utilisateur ne pourra plus se connecter. Ses réservations sont conservées.'
   if (props.action === 'demote') return 'Ce compte perdra ses droits d’administration.'
   return 'Ce compte aura accès à la gestion complète de la plateforme.'
 })
 
 const submitLabel = computed(() => {
   if (isSubmitting.value) {
-    return props.action === 'delete' ? 'Suppression…' : 'Mise à jour…'
+    return props.action === 'delete' ? 'Désactivation…' : 'Mise à jour…'
   }
-  if (props.action === 'delete') return 'Oui, supprimer'
+  if (props.action === 'delete') return 'Oui, désactiver'
   if (props.action === 'demote') return 'Oui, rétrograder'
   return 'Oui, promouvoir'
 })

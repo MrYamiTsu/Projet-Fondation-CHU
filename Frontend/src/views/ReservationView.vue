@@ -84,34 +84,69 @@
             class="mt-3 max-h-40 rounded-lg border border-gray-200 object-contain" />
         </div>
 
-        <div>
-          <p class="text-sm text-slate-500">Prix de l'emplacement</p>
-          <p class="text-xl font-bold text-fchu-paisible">
-            {{ plot?.formattedPrice || 'Prix indisponible' }}
-          </p>
-        </div>
 
+        <section aria-labelledby="aide-dates" class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <h3 id="aide-dates" class="text-sm font-semibold text-gray-900">Comment choisir votre période</h3>
+          <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-gray-700">
+            <li>Choisissez le jour où commence votre réservation.</li>
+            <li>Indiquez combien d’années vous voulez réserver.</li>
+            <li>La date de fin et le prix sont calculés automatiquement.</li>
+          </ol>
+          <p class="mt-2 text-xs text-gray-500">
+            Les dates grisées sont déjà réservées. Le prix est la valeur annuelle multipliée par le nombre d’années.
+          </p>
+        </section>
 
         <div>
           <label class="block mb-2 text-sm font-medium text-gray-900">
-            Période de réservation <span class="text-red-500">*</span>
+            1. Date de début <span class="text-red-500">*</span>
           </label>
 
-          <VueDatePicker v-model="selectedRange" :range="{ noDisabledRange: true, partialRange: false }"
-            :disabled-dates="disabledDates" :min-date="firstAvailableDate" :start-date="firstAvailableDate"
-            :time-config="{ enableTimePicker: false }" :enable-time-picker="false" :format="formatRange"
-            :disabled="formDisabled" placeholder="Choisir une période" auto-apply />
+          <VueDatePicker v-model="selectedStart" :disabled-dates="disabledDates" :min-date="firstAvailableDate"
+            :start-date="firstAvailableDate" :time-config="{ enableTimePicker: false }" :enable-time-picker="false"
+            :format="formatDate" :disabled="formDisabled" placeholder="Choisir la date de début" auto-apply />
 
           <p v-if="periodsLoaded" class="mt-2 text-sm text-gray-600">
             Première date disponible : {{ firstAvailableDate.toLocaleDateString('fr-CA', { dateStyle: 'long' }) }}
           </p>
+        </div>
 
-          <p v-if="nbJours" class="mt-2 text-xs text-gray-500">
-            Durée : {{ nbJours }} jour{{ nbJours > 1 ? 's' : '' }}
+        <div>
+          <label for="annees" class="block mb-2 text-sm font-medium text-gray-900">
+            2. Durée en années <span class="text-red-500">*</span>
+          </label>
+          <input id="annees" v-model.number="annees" type="number" min="1" step="1" required :disabled="formDisabled"
+            aria-describedby="aide-annees" class="w-32 rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <p id="aide-annees" class="mt-1.5 text-xs text-gray-500">
+            Une année va jusqu’à la veille du même jour l’année suivante.
           </p>
         </div>
 
-        <button type="submit" :disabled="formDisabled || !form.start || !form.end"
+        <div v-if="form.start" aria-live="polite"
+          class="rounded-lg border border-fchu-paisible/30 bg-white p-4 text-sm text-gray-700">
+          <p class="font-semibold text-gray-900">Résumé de votre réservation</p>
+          <p class="mt-1">
+            Du <strong>{{ dateLongue(form.start) }}</strong> au <strong>{{ dateLongue(form.end) }}</strong>
+            ({{ annees }} {{ annees > 1 ? 'ans' : 'an' }})
+          </p>
+          <p v-if="periodeOccupee" role="alert" class="mt-2 text-red-600">
+            Cette période chevauche une réservation existante. Choisissez une autre date ou moins d’années.
+          </p>
+        </div>
+
+        <div class="rounded-lg bg-fchu-paisible/10 p-4" aria-live="polite">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <p class="text-sm font-semibold text-gray-900">Prix à payer</p>
+            <p class="text-2xl font-bold text-fchu-paisible">
+              {{ prixAPayer !== null ? formatMontant.format(prixAPayer) : 'Prix indisponible' }}
+            </p>
+          </div>
+          <p v-if="prixAPayer !== null" class="mt-1 text-right text-xs text-gray-600">
+            {{ plot?.formattedPrice }} par année × {{ annees }} {{ annees > 1 ? 'ans' : 'an' }}
+          </p>
+        </div>
+
+        <button type="submit" :disabled="formDisabled || !form.start || periodeOccupee"
           class="w-full text-white bg-fchu-paisible hover:bg-fchu-paisible-dark disabled:opacity-50 font-medium rounded-lg text-sm px-5 py-2.5 transition-colors cursor-pointer">
           {{ reservationStore.loading ? 'Enregistrement...' : 'Confirmer réservation' }}
         </button>
@@ -140,6 +175,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
 import { usePlotsStore } from '../stores/plots.js'
 import { useReservationStore } from '../stores/reservations.js'
+import { formatMontant } from '../composables/useCalculsEmplacement'
+import { calculerPrixReservation, dateFinPourAnnees } from '../utils/prixReservation'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 
@@ -163,7 +200,8 @@ const previewUrl = ref('')
 const reservationError = ref('')
 const confirmedRoute = shallowRef(null)
 const showConfirmation = computed(() => confirmedRoute.value === router.currentRoute.value)
-const selectedRange = ref(null)
+const selectedStart = ref(null)
+const annees = ref(1)
 const periodsLoaded = ref(false)
 const formDisabled = computed(() => reservationStore.loading || showConfirmation.value || !periodsLoaded.value)
 
@@ -230,6 +268,11 @@ const disabledDates = computed(() => {
 })
 
 
+// Une date ISO seule est lue en UTC : sans timeZone, elle s'afficherait la veille au Québec.
+function dateLongue(iso) {
+  return new Date(iso).toLocaleDateString('fr-CA', { dateStyle: 'long', timeZone: 'UTC' })
+}
+
 function formatDate(date) {
   if (!date) return ''
 
@@ -240,18 +283,16 @@ function formatDate(date) {
   return `${year}-${month}-${day}`
 }
 
-function formatRange(dates) {
-  if (!dates || !Array.isArray(dates) || !dates[0]) return ''
-  const start = formatDate(dates[0])
-  if (!dates[1]) return start
-  const end = formatDate(dates[1])
-  return `${start} au ${end}`
-}
-
-watch(selectedRange, (range) => {
-  form.start = range?.[0] ? formatDate(range[0]) : ''
-  form.end = range?.[1] ? formatDate(range[1]) : ''
+watch([selectedStart, annees], ([debut, nombre]) => {
+  const valide = debut && Number.isInteger(nombre) && nombre >= 1
+  form.start = valide ? formatDate(debut) : ''
+  form.end = valide ? dateFinPourAnnees(form.start, nombre) : ''
 })
+
+const periodeOccupee = computed(() =>
+  Boolean(form.start) &&
+  reservationStore.reservedPeriods.some((period) => period.start <= form.end && period.end >= form.start),
+)
 
 async function onSubmit() {
   if (formDisabled.value) return
@@ -285,7 +326,7 @@ async function onSubmit() {
 
   if (router.currentRoute.value !== submittedRoute) return
   confirmedRoute.value = submittedRoute
-  selectedRange.value = null
+  selectedStart.value = null
 
   try {
     await reservationStore.getReservedPeriods(emplacementId)
@@ -353,7 +394,7 @@ watch(
 watch(
   () => plot.value?.id,
   async (emplacementId) => {
-    selectedRange.value = null
+    selectedStart.value = null
     periodsLoaded.value = false
 
     if (!emplacementId) return
@@ -369,9 +410,9 @@ watch(
   { immediate: true }
 )
 
-const nbJours = computed(() => {
-  if (!form.start || !form.end) return 0
-  const diff = new Date(form.end) - new Date(form.start)
-  return Math.round(diff / 86_400_000) + 1
+const prixAPayer = computed(() => {
+  if (!Number.isInteger(annees.value) || annees.value < 1) return null
+  const debut = form.start || formatDate(firstAvailableDate.value)
+  return calculerPrixReservation(plot.value?.valeur_toponymique, debut, dateFinPourAnnees(debut, annees.value))
 })
 </script>

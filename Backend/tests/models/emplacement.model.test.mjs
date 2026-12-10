@@ -7,7 +7,6 @@ import {
   updatePlot,
   findPlotById,
 } from '../../src/models/emplacement.mjs';
-import { deletePlot } from '../../src/models/emplacement.mjs';
 
 const client = { query: vi.fn(), release: vi.fn() };
 

@@ -19,28 +19,14 @@ beforeEach(() => {
 });
 
 describe("pinService.createPin", () => {
-  it("rejette si etage_id n'est pas un entier valide", async () => {
-    await expect(pinService.createPin("abc", 1, 0.5, 0.5)).rejects.toThrow(
-      "Veuillez fournir un id d'étage entier positif valide",
-    );
-  });
-
-  it("rejette si emplacement_id n'est pas un entier positif valide", async () => {
-    await expect(pinService.createPin(1, -5, 0.5, 0.5)).rejects.toThrow(
-      "Veuillez fournir un id d'emplacement entier positif valide",
-    );
-  });
-
-  it("rejette si x n'est pas entre 0 et 1", async () => {
-    await expect(pinService.createPin(1, 1, 1.5, 0.5)).rejects.toThrow(
-      "Veuillez fournir une coordonnée x entre 0 et 1",
-    );
-  });
-
-  it("rejette si y n'est pas entre 0 et 1", async () => {
-    await expect(pinService.createPin(1, 1, 0.5, -0.1)).rejects.toThrow(
-      "Veuillez fournir une coordonnée y entre 0 et 1",
-    );
+  it.each([
+    ["etage_id n'est pas un entier valide", ["abc", 1, 0.5, 0.5], "Veuillez fournir un id d'étage entier positif valide"],
+    ["emplacement_id n'est pas un entier positif", [1, -5, 0.5, 0.5], "Veuillez fournir un id d'emplacement entier positif valide"],
+    ["x n'est pas entre 0 et 1", [1, 1, 1.5, 0.5], "Veuillez fournir une coordonnée x entre 0 et 1"],
+    ["y n'est pas entre 0 et 1", [1, 1, 0.5, -0.1], "Veuillez fournir une coordonnée y entre 0 et 1"],
+  ])("rejette si %s", async (_cas, args, message) => {
+    await expect(pinService.createPin(...args)).rejects.toThrow(message);
+    expect(etageRepo.getEtageById).not.toHaveBeenCalled();
   });
 
   it("rejette 404 si l'étage n'existe pas", async () => {

@@ -32,19 +32,14 @@ describe('DELETE /emplacements/:id', () => {
     vi.clearAllMocks();
   });
 
-  it('retourne 401 sans jeton', async () => {
-    const res = await request(app).delete('/emplacements/5');
+  it.each([
+    ['sans jeton', () => null, 401],
+    ['pour un utilisateur non administrateur', () => tokenUser, 403],
+  ])('refuse la suppression %s', async (_cas, jeton, status) => {
+    const requete = request(app).delete('/emplacements/5');
+    const res = await (jeton() ? requete.set('Authorization', `Bearer ${jeton()}`) : requete);
 
-    expect(res.status).toBe(401);
-    expect(modele.deletePlot).not.toHaveBeenCalled();
-  });
-
-  it('retourne 403 pour un utilisateur non administrateur', async () => {
-    const res = await request(app)
-      .delete('/emplacements/5')
-      .set('Authorization', `Bearer ${tokenUser}`);
-
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(status);
     expect(modele.deletePlot).not.toHaveBeenCalled();
   });
 

@@ -150,6 +150,7 @@ create table reservation (
    statut         varchar(50),
    date_debut     timestamp,
    date_fin       timestamp,
+   prix           integer,
    constraint fk_reservation_emplacement foreign key ( emplacement_id )
       references emplacement ( id ),
    constraint fk_reservation_utilisateur foreign key ( utilisateur_id )

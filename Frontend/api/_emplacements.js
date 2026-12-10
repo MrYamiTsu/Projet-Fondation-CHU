@@ -1,4 +1,5 @@
 import pool from './_db.js';
+import { HttpError } from './_http.js';
 
 const CALCULS = `
   WITH ajuste AS (
@@ -33,7 +34,46 @@ export async function emplacementParId(id) {
   return rows[0] ?? null;
 }
 
+const CHAMPS_ID = ['composante_id', 'fl_id', 'ff_id'];
+const CHAMPS_ENTIERS = ['valeur_toponymique', 'valeur_toponymique_ancien'];
+const LONGUEURS_MAX = {
+  no_local_pavillon: 100,
+  categorie: 100,
+  type_lieu: 100,
+  lieu_specifique: 255,
+  description: 255,
+  commentaire: 255,
+  statut: 50,
+};
+
+const estNombre = (valeur) =>
+  (typeof valeur === 'number' || typeof valeur === 'string') &&
+  String(valeur).trim() !== '' &&
+  Number.isFinite(Number(valeur));
+const estEntier = (valeur) => estNombre(valeur) && Number.isSafeInteger(Number(valeur));
+const estFacultatif = (valeur, estValide) => valeur == null || estValide(valeur);
+
+// Mêmes règles que validatePlot d'Express (Backend/src/middlewares/emplacement.middleware.mjs).
+function verifierEmplacement(body) {
+  if (!CHAMPS_ID.every((champ) => estEntier(body[champ]) && Number(body[champ]) > 0)) {
+    throw new HttpError(400, 'composante_id, fl_id et ff_id doivent être des entiers positifs valides');
+  }
+  if (!estFacultatif(body.superficie, (valeur) => estNombre(valeur) && Number(valeur) >= 0)) {
+    throw new HttpError(400, 'Les superficies doivent être des nombres positifs ou nuls');
+  }
+  if (!CHAMPS_ENTIERS.every((champ) => estFacultatif(body[champ], estEntier))) {
+    throw new HttpError(400, 'Les champs numériques entiers doivent contenir des entiers valides');
+  }
+  for (const [champ, longueurMax] of Object.entries(LONGUEURS_MAX)) {
+    const valeur = body[champ];
+    if (valeur != null && (typeof valeur !== 'string' || valeur.length > longueurMax)) {
+      throw new HttpError(400, `${champ} doit être un texte de ${longueurMax} caractères maximum`);
+    }
+  }
+}
+
 export function valeursEcrites(body = {}) {
+  verifierEmplacement(body);
   return [
     body.composante_id,
     body.no_local_pavillon,

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import jwt from 'jsonwebtoken'
+import bcrypt from 'bcrypt'
 
 const query = vi.fn()
 const release = vi.fn()
@@ -16,8 +17,10 @@ const { default: etages } = await import('../api/etages.js')
 const { default: emplacements } = await import('../api/emplacements/index.js')
 const { default: emplacementParId } = await import('../api/emplacements/[id].js')
 const { default: facteurs } = await import('../api/emplacements/facteurs.js')
+const { default: changePassword } = await import('../api/auth/change-password.js')
+const { default: utilisateurs } = await import('../api/auth/users.js')
 
-const SECRET = 'fondation_chu_secret_jwt_key_2026_super_secure'
+const SECRET = 'secret-de-test'
 const tokenUser = jwt.sign({ id: 7, role: 'user' }, SECRET)
 const tokenAdmin = jwt.sign({ id: 1, role: 'admin' }, SECRET)
 
@@ -48,7 +51,16 @@ const SANS_APPARENCE = [null, null, null, null]
 
 beforeEach(() => {
   query.mockReset()
-  delete process.env.JWT_SECRET
+  process.env.JWT_SECRET = SECRET
+})
+
+describe('clé JWT absente', () => {
+  it('refuse tout jeton (500) au lieu de le vérifier avec une clé par défaut', async () => {
+    delete process.env.JWT_SECRET
+    const res = await appel(reservations, { route: 'me', token: tokenUser })
+    expect(res.statusCode).toBe(500)
+    expect(query).not.toHaveBeenCalled()
+  })
 })
 
 describe('api/reservations', () => {
@@ -542,6 +554,160 @@ describe('GET /api/emplacements/facteurs', () => {
   it('refuse un non-admin (403)', async () => {
     const res = await appel(facteurs, { token: tokenUser })
     expect(res.statusCode).toBe(403)
+    expect(query).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/auth/change-password', () => {
+  const HASH_ACTUEL = bcrypt.hashSync('ancienMdp1', 4)
+  const changer = (body, token = tokenUser) => appel(changePassword, { method: 'POST', token, body })
+
+  it('refuse sans jeton (401)', async () => {
+    const res = await appel(changePassword, { method: 'POST', body: { newPassword: 'nouveauMdp1' } })
+    expect(res.statusCode).toBe(401)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['nouveau mot de passe trop court', { currentPassword: 'ancienMdp1', newPassword: 'court' }],
+    ['confirmation différente', { currentPassword: 'ancienMdp1', newPassword: 'nouveauMdp1', confirmPassword: 'autreMdp1' }],
+  ])('refuse %s (400) sans lire la BD', async (_cas, body) => {
+    const res = await changer(body)
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('renvoie 404 si l’utilisateur du jeton n’existe plus', async () => {
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await changer({ currentPassword: 'ancienMdp1', newPassword: 'nouveauMdp1' })
+    expect(res.statusCode).toBe(404)
+  })
+
+  it.each([
+    ['mot de passe actuel absent', undefined, 400],
+    ['mot de passe actuel incorrect', 'mauvaisMdp1', 401],
+  ])('refuse un %s sans rien écrire', async (_cas, currentPassword, statut) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 7, password_hash: HASH_ACTUEL, doit_changer_mdp: false }] })
+    const res = await changer({ currentPassword, newPassword: 'nouveauMdp1' })
+    expect(res.statusCode).toBe(statut)
+    expect(query).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuse un nouveau mot de passe identique à l’actuel (400)', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 7, password_hash: HASH_ACTUEL, doit_changer_mdp: false }] })
+    const res = await changer({ currentPassword: 'ancienMdp1', newPassword: 'ancienMdp1' })
+    expect(res.statusCode).toBe(400)
+    expect(query).toHaveBeenCalledTimes(1)
+  })
+
+  it('enregistre un hachage bcrypt de coût 12 pour l’utilisateur du jeton', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 7, password_hash: HASH_ACTUEL, doit_changer_mdp: false }] })
+      .mockResolvedValueOnce({ rows: [{ id: 7, email: 'a@b.c', role: 'user', doit_changer_mdp: false }] })
+    const res = await changer({ currentPassword: 'ancienMdp1', newPassword: 'nouveauMdp1', confirmPassword: 'nouveauMdp1' })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data.utilisateur.doit_changer_mdp).toBe(false)
+    const [hash, id] = query.mock.calls[1][1]
+    expect(id).toBe(7)
+    expect(hash).toMatch(/^\$2[aby]\$12\$/)
+    expect(await bcrypt.compare('nouveauMdp1', hash)).toBe(true)
+  })
+
+  it('n’exige pas le mot de passe actuel après une réinitialisation', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 7, password_hash: HASH_ACTUEL, doit_changer_mdp: true }] })
+      .mockResolvedValueOnce({ rows: [{ id: 7, doit_changer_mdp: false }] })
+    const res = await changer({ newPassword: 'nouveauMdp1' })
+    expect(res.statusCode).toBe(200)
+  })
+})
+
+describe('/api/auth/users (admin)', () => {
+  it.each([
+    ['GET', undefined],
+    ['PUT', '5'],
+    ['POST', '5/reset-password'],
+  ])('%s refuse sans jeton (401) et un non-admin (403)', async (method, route) => {
+    expect((await appel(utilisateurs, { method, route })).statusCode).toBe(401)
+    expect((await appel(utilisateurs, { method, route, token: tokenUser })).statusCode).toBe(403)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('GET liste les utilisateurs', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 1, email: 'a@b.c', role: 'admin' }] })
+    const res = await appel(utilisateurs, { token: tokenAdmin })
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data.users).toEqual([{ id: 1, email: 'a@b.c', role: 'admin' }])
+  })
+
+  it('PUT /:id enregistre les champs nettoyés', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, prenom: 'Ana', nom: 'Roy', email: 'ana@b.c' }] })
+    const res = await appel(utilisateurs, {
+      method: 'PUT',
+      route: '5',
+      token: tokenAdmin,
+      body: { prenom: ' Ana ', nom: 'Roy ', email: ' ana@b.c' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.body.data.utilisateur.id).toBe(5)
+    expect(query.mock.calls[0][1]).toEqual(['Roy', 'Ana', 'ana@b.c', 5])
+  })
+
+  it.each([
+    ['un id invalide', 'abc', { prenom: 'A', nom: 'B', email: 'c@d.e' }, 400],
+    ['un champ vide', '5', { prenom: ' ', nom: 'B', email: 'c@d.e' }, 400],
+    ['un corps absent', '5', undefined, 400],
+    ['son propre compte', '1', { prenom: 'A', nom: 'B', email: 'c@d.e' }, 403],
+  ])('PUT refuse %s sans écrire', async (_cas, route, body, statut) => {
+    const res = await appel(utilisateurs, { method: 'PUT', route, token: tokenAdmin, body })
+    expect(res.statusCode).toBe(statut)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['utilisateur introuvable', () => query.mockResolvedValueOnce({ rows: [] }), 404],
+    ['courriel déjà utilisé', () => query.mockRejectedValueOnce(Object.assign(new Error('dup'), { code: '23505' })), 409],
+  ])('PUT renvoie l’erreur métier : %s', async (_cas, preparer, statut) => {
+    preparer()
+    const res = await appel(utilisateurs, {
+      method: 'PUT',
+      route: '5',
+      token: tokenAdmin,
+      body: { prenom: 'A', nom: 'B', email: 'c@d.e' },
+    })
+    expect(res.statusCode).toBe(statut)
+  })
+
+  it('POST /:id/reset-password enregistre le hachage du mot de passe temporaire renvoyé', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, doit_changer_mdp: true }] })
+    const res = await appel(utilisateurs, { method: 'POST', route: '5/reset-password', token: tokenAdmin })
+
+    expect(res.statusCode).toBe(200)
+    const { motDePasseTemporaire, utilisateur } = res.body.data
+    expect(utilisateur.doit_changer_mdp).toBe(true)
+    expect(motDePasseTemporaire).toMatch(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/)
+    const [hash, id] = query.mock.calls[0][1]
+    expect(id).toBe(5)
+    expect(hash).toMatch(/^\$2[aby]\$12\$/)
+    expect(await bcrypt.compare(motDePasseTemporaire, hash)).toBe(true)
+  })
+
+  it.each([
+    ['utilisateur introuvable', '5', 404],
+    ['son propre compte', '1', 403],
+  ])('POST reset-password refuse : %s', async (_cas, id, statut) => {
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await appel(utilisateurs, { method: 'POST', route: `${id}/reset-password`, token: tokenAdmin })
+    expect(res.statusCode).toBe(statut)
+  })
+
+  it.each([
+    ['DELETE', '5', 405],
+    ['POST', '5/role', 404],
+  ])('%s %s n’ouvre aucune route de rôle ni de suppression', async (method, route, statut) => {
+    const res = await appel(utilisateurs, { method, route, token: tokenAdmin })
+    expect(res.statusCode).toBe(statut)
     expect(query).not.toHaveBeenCalled()
   })
 })

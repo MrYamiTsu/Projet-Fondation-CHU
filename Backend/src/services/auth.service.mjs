@@ -6,7 +6,9 @@ import * as AuthRepository from '../repository/auth.repository.mjs';
 const BCRYPT_ROUNDS = 12;
 const TOKEN_EXPIRATION = '1h';
 const MESSAGE_EMAIL_UTILISE = 'Cette adresse email est déjà utilisée';
+const MESSAGE_DERNIER_ADMIN = 'Au moins un administrateur actif doit être conservé';
 const ALPHABET_MDP_TEMP = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const ROLES = ['user', 'admin'];
 
 function genererMotDePasseTemporaire() {
   const bytes = crypto.randomBytes(12);
@@ -15,6 +17,12 @@ function genererMotDePasseTemporaire() {
     raw += ALPHABET_MDP_TEMP[bytes[i] % ALPHABET_MDP_TEMP.length];
   }
   return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+}
+
+async function nouveauMotDePasseTemporaire() {
+  const motDePasseTemporaire = genererMotDePasseTemporaire();
+  const passwordHash = await bcrypt.hash(motDePasseTemporaire, BCRYPT_ROUNDS);
+  return { motDePasseTemporaire, passwordHash };
 }
 
 function creerErreur(message, status) {
@@ -44,7 +52,7 @@ export async function login(email, password) {
 
   const motDePasseValide = await bcrypt.compare(password, utilisateur.password_hash);
 
-  if (!motDePasseValide) {
+  if (!motDePasseValide || !utilisateur.actif) {
     throw creerErreur('Identifiants invalides', 401);
   }
 
@@ -61,7 +69,7 @@ export async function login(email, password) {
   };
 }
 
-export async function register({ nom, prenom, email, password }) {
+async function enregistrerCompte({ nom, prenom, email }, creer) {
   const emailNettoye = email.trim();
 
   const utilisateurExistant = await AuthRepository.findUserByEmail(emailNettoye);
@@ -70,21 +78,54 @@ export async function register({ nom, prenom, email, password }) {
     throw creerErreur(MESSAGE_EMAIL_UTILISE, 409);
   }
 
-  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-
   try {
-    return await AuthRepository.createUser(
-      nom.trim(),
-      prenom.trim(),
-      emailNettoye.toLowerCase(),
-      passwordHash
-    );
+    return await creer(nom.trim(), prenom.trim(), emailNettoye.toLowerCase());
   } catch (erreur) {
     if (erreur.code === '23505') {
       throw creerErreur(MESSAGE_EMAIL_UTILISE, 409);
     }
     throw erreur;
   }
+}
+
+export async function register({ nom, prenom, email, password }) {
+  return enregistrerCompte({ nom, prenom, email }, async (nomPropre, prenomPropre, emailPropre) =>
+    AuthRepository.createUser(nomPropre, prenomPropre, emailPropre, await bcrypt.hash(password, BCRYPT_ROUNDS))
+  );
+}
+
+function exigerRole(role) {
+  if (!ROLES.includes(role)) {
+    throw creerErreur('Rôle invalide', 400);
+  }
+}
+
+export async function inviteUser({ nom, prenom, email, role }) {
+  exigerRole(role);
+  const { motDePasseTemporaire, passwordHash } = await nouveauMotDePasseTemporaire();
+  const utilisateur = await enregistrerCompte({ nom, prenom, email }, (nomPropre, prenomPropre, emailPropre) =>
+    AuthRepository.createInvitedUser(nomPropre, prenomPropre, emailPropre, passwordHash, role)
+  );
+  return { utilisateur, motDePasseTemporaire };
+}
+
+async function exigerModification(utilisateur, userId) {
+  if (utilisateur) {
+    return utilisateur;
+  }
+  if (!(await AuthRepository.findUserById(userId))) {
+    throw creerErreur('Utilisateur introuvable', 404);
+  }
+  throw creerErreur(MESSAGE_DERNIER_ADMIN, 409);
+}
+
+export async function changeUserRole(userId, role) {
+  exigerRole(role);
+  return exigerModification(await AuthRepository.updateRole(userId, role), userId);
+}
+
+export async function deactivateUser(userId) {
+  return exigerModification(await AuthRepository.deactivateUser(userId), userId);
 }
 
 export async function updateProfile(userId, { nom, prenom, email, password }) {
@@ -141,8 +182,7 @@ export async function updateUserByAdmin(userId, { prenom, nom, email }) {
 }
 
 export async function resetUserPasswordByAdmin(userId) {
-  const motDePasseTemporaire = genererMotDePasseTemporaire();
-  const passwordHash = await bcrypt.hash(motDePasseTemporaire, BCRYPT_ROUNDS);
+  const { motDePasseTemporaire, passwordHash } = await nouveauMotDePasseTemporaire();
   const utilisateur = await AuthRepository.setTemporaryPassword(userId, passwordHash);
 
   if (!utilisateur) {

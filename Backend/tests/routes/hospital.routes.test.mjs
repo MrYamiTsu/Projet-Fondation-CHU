@@ -43,33 +43,24 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe('écritures réservées aux administrateurs', () => {
+  it.each([
+    ['post', 'sans jeton', () => null, 401],
+    ['post', 'avec un jeton invalide', () => 'faux-jeton', 401],
+    ['post', 'pour un utilisateur non administrateur', () => tokenUser, 403],
+    ['put', 'sans jeton', () => null, 401],
+    ['put', 'pour un utilisateur non administrateur', () => tokenUser, 403],
+  ])('%s /hopitaux retourne une erreur %s', async (methode, _cas, jeton, status) => {
+    const requete = request(app)[methode](methode === 'post' ? '/hopitaux' : '/hopitaux/1');
+    const res = await (jeton() ? requete.set('Authorization', `Bearer ${jeton()}`) : requete).send(HOPITAL);
+
+    expect(res.status).toBe(status);
+    expect(modele.createHospital).not.toHaveBeenCalled();
+    expect(modele.updateHospital).not.toHaveBeenCalled();
+  });
+});
+
 describe('POST /hopitaux', () => {
-  it('retourne 401 sans jeton', async () => {
-    const res = await request(app).post('/hopitaux').send(HOPITAL);
-
-    expect(res.status).toBe(401);
-    expect(modele.createHospital).not.toHaveBeenCalled();
-  });
-
-  it('retourne 401 avec un jeton invalide', async () => {
-    const res = await request(app)
-      .post('/hopitaux')
-      .set('Authorization', 'Bearer faux-jeton')
-      .send(HOPITAL);
-
-    expect(res.status).toBe(401);
-    expect(modele.createHospital).not.toHaveBeenCalled();
-  });
-
-  it('retourne 403 pour un utilisateur non administrateur', async () => {
-    const res = await request(app)
-      .post('/hopitaux')
-      .set('Authorization', `Bearer ${tokenUser}`)
-      .send(HOPITAL);
-
-    expect(res.status).toBe(403);
-    expect(modele.createHospital).not.toHaveBeenCalled();
-  });
 
   it('retourne 201 quand un admin crée un hôpital sous /api/hopitaux', async () => {
     modele.createHospital.mockResolvedValue({ id: 7, ...HOPITAL });
@@ -110,23 +101,6 @@ describe('POST /hopitaux', () => {
 });
 
 describe('PUT /hopitaux/:id', () => {
-  it('retourne 401 sans jeton', async () => {
-    const res = await request(app).put('/hopitaux/1').send(HOPITAL);
-
-    expect(res.status).toBe(401);
-    expect(modele.updateHospital).not.toHaveBeenCalled();
-  });
-
-  it('retourne 403 pour un utilisateur non administrateur', async () => {
-    const res = await request(app)
-      .put('/hopitaux/1')
-      .set('Authorization', `Bearer ${tokenUser}`)
-      .send(HOPITAL);
-
-    expect(res.status).toBe(403);
-    expect(modele.updateHospital).not.toHaveBeenCalled();
-  });
-
   it('retourne 200 et enregistre les nouvelles coordonnées quand un admin modifie un hôpital', async () => {
     const nouvellePosition = { latitude: 46.81, longitude: -71.21 };
     modele.findHospitalById.mockResolvedValue({ id: 1, ...HOPITAL });

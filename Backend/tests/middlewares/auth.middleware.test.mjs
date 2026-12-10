@@ -1,123 +1,48 @@
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 import {
   validateRegister
 } from '../../src/middlewares/auth.middleware.mjs';
 
+const VALIDE = {
+  nom: 'Dupont',
+  prenom: 'Jean',
+  email: 'jean@example.com',
+  password: 'MotDePasse123!'
+};
+
+const valider = (body) => {
+  const next = vi.fn();
+  validateRegister({ body }, {}, next);
+  return next;
+};
+
 describe('validateRegister', () => {
-
-  let req;
-  let res;
-  let next;
-
-  beforeEach(() => {
-    req = {
-      body: {
-        nom: 'Dupont',
-        prenom: 'Jean',
-        email: 'jean@example.com',
-        password: 'MotDePasse123!'
-      }
-    };
-
-    res = {};
-    next = vi.fn();
-  });
-
   it('accepte les informations valides', () => {
-    validateRegister(req, res, next);
+    const next = valider({ ...VALIDE });
 
+    expect(next).toHaveBeenCalledOnce();
     expect(next).toHaveBeenCalledWith();
-    expect(next).toHaveBeenCalledTimes(1);
   });
 
-  it('retourne 400 si le nom est absent', () => {
-    delete req.body.nom;
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si le prénom est vide', () => {
-    req.body.prenom = '';
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si le nom contient uniquement des espaces', () => {
-    req.body.nom = '   ';
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si le nom dépasse 100 caractères', () => {
-    req.body.nom = 'A'.repeat(101);
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si le prénom dépasse 100 caractères', () => {
-    req.body.prenom = 'B'.repeat(101);
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si email est invalide', () => {
-    req.body.email = 'email-invalide';
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si email est absent', () => {
-    delete req.body.email;
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si email dépasse 255 caractères', () => {
-    req.body.email = 'a'.repeat(250) + '@test.com';
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si le mot de passe est trop court', () => {
-    req.body.password = '12345';
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
-  });
-
-  it('retourne 400 si le mot de passe est absent', () => {
-    delete req.body.password;
-
-    validateRegister(req, res, next);
+  it.each([
+    ['le nom est absent', { nom: undefined }],
+    ['le prénom est vide', { prenom: '' }],
+    ['le nom contient uniquement des espaces', { nom: '   ' }],
+    ['le nom dépasse 100 caractères', { nom: 'A'.repeat(101) }],
+    ['le prénom dépasse 100 caractères', { prenom: 'B'.repeat(101) }],
+    ['le courriel est invalide', { email: 'email-invalide' }],
+    ['le courriel est absent', { email: undefined }],
+    ['le courriel dépasse 255 caractères', { email: 'a'.repeat(250) + '@test.com' }],
+    ['le mot de passe est trop court', { password: '12345' }],
+    ['le mot de passe est absent', { password: undefined }],
+  ])('retourne 400 si %s', (_cas, changement) => {
+    const next = valider({ ...VALIDE, ...changement });
 
     expect(next.mock.calls[0][0].status).toBe(400);
   });
 
   it('retourne 400 si le body est absent', () => {
-    req.body = undefined;
-
-    validateRegister(req, res, next);
-
-    expect(next.mock.calls[0][0].status).toBe(400);
+    expect(valider(undefined).mock.calls[0][0].status).toBe(400);
   });
-
 });

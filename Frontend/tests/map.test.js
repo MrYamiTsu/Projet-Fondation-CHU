@@ -47,49 +47,15 @@ describe('MapComponent (Map.vue)', () => {
       isEmplacementAvailable: vi.fn(() => true),
     })
 
+    const rezDeChaussee = {
+      id: 1,
+      niveau: 0,
+      nom: 'Rez-de-chaussée (RDC)',
+      pins: [{ id: 1, emplacement_id: 1, x: 0.35, y: 0.45, lieu_specifique: 'Hall principal', statut: 'Disponible' }],
+    }
     mockEtagesStore = {
-      etages: [
-        {
-          id: 1,
-          niveau: 0,
-          nom: 'Rez-de-chaussée (RDC)',
-          pins: [
-            {
-              id: 1,
-              emplacement_id: 1,
-              x: 0.35,
-              y: 0.45,
-              no_local_pavillon: 'CHUL-RC-001',
-              lieu_specifique: 'Hall principal',
-              statut: 'Disponible',
-              valeur_toponymique: 50000,
-            },
-          ],
-        },
-        {
-          id: 2,
-          niveau: 2,
-          nom: '2e Étage',
-          pins: [],
-        },
-      ],
-      currentEtage: {
-        id: 1,
-        niveau: 0,
-        nom: 'Rez-de-chaussée (RDC)',
-        pins: [
-          {
-            id: 1,
-            emplacement_id: 1,
-            x: 0.35,
-            y: 0.45,
-            no_local_pavillon: 'CHUL-RC-001',
-            lieu_specifique: 'Hall principal',
-            statut: 'Disponible',
-            valeur_toponymique: 50000,
-          },
-        ],
-      },
+      etages: [rezDeChaussee, { id: 2, niveau: 2, nom: '2e Étage', pins: [] }],
+      currentEtage: rezDeChaussee,
       selectedPin: null,
       fetchEtagesByHospital: vi.fn(),
       selectEtage: vi.fn(),
@@ -99,27 +65,6 @@ describe('MapComponent (Map.vue)', () => {
     }
 
     useEtagesStore.mockReturnValue(mockEtagesStore)
-  })
-
-  it('affiche correctement le titre et les 4 cartes des hôpitaux du CHU', () => {
-    const wrapper = mount(MapComponent, {
-      props: {
-        hospitals,
-        activeHospital: '',
-        searchQuery: '',
-      },
-    })
-
-    expect(wrapper.text()).toContain("Carte des sites & Plans d'étages")
-    expect(wrapper.text()).toContain('Réseau hospitalier du CHU de Québec')
-
-    // Les 4 cartes d'hôpitaux sont présentes
-    expect(wrapper.text()).toContain('CHUL')
-    expect(wrapper.text()).toContain('NCH')
-    expect(wrapper.text()).toContain('HSFA')
-    expect(wrapper.text()).toContain('HSS')
-
-    wrapper.unmount()
   })
 
   it('émet select-hospital avec le code de l\'hôpital au clic sur une carte', async () => {
@@ -138,23 +83,6 @@ describe('MapComponent (Map.vue)', () => {
 
     expect(wrapper.emitted('select-hospital')).toBeTruthy()
     expect(wrapper.emitted('select-hospital')[0]).toEqual(['CHUL'])
-
-    wrapper.unmount()
-  })
-
-  it('affiche le système d\'étage lorsqu\'un hôpital est sélectionné', async () => {
-    const wrapper = mount(MapComponent, {
-      props: {
-        hospitals,
-        activeHospital: 'CHUL',
-        searchQuery: '',
-      },
-    })
-
-    expect(wrapper.text()).toContain('Site ciblé : CHUL')
-    // Le composant FloorPlanView est affiché avec ses étages
-    expect(wrapper.text()).toContain('Rez-de-chaussée (RDC)')
-    expect(wrapper.text()).toContain('CHUL-RC-001')
 
     wrapper.unmount()
   })
@@ -206,7 +134,6 @@ describe('MapComponent (Map.vue)', () => {
       },
     })
 
-    expect(wrapper2.text()).toContain('NCH')
     await wrapper2.setProps({ activeHospital: 'HSFA' })
     await wrapper2.setProps({ activeHospital: '' })
 

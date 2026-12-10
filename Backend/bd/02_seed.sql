@@ -98,3 +98,11 @@ INSERT INTO Reservation (emplacement_id, utilisateur_id, statut, date_debut, dat
 (1, 2, 'cancelled', '2026-02-01 08:00', '2026-07-31 17:00'),
 (7, 3, 'confirmed', '2025-06-01 08:00', '2026-05-31 17:00');
 
+UPDATE Reservation r
+   SET prix = e.valeur_toponymique * greatest(1,
+       extract(year from r.date_fin)::int - extract(year from r.date_debut)::int
+       + case when (extract(month from r.date_fin), extract(day from r.date_fin))
+                >= (extract(month from r.date_debut), extract(day from r.date_debut)) then 1 else 0 end)
+  FROM Emplacement e
+ WHERE e.id = r.emplacement_id;
+

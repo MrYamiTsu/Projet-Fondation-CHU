@@ -74,7 +74,6 @@ describe('Store des étages (useEtagesStore)', () => {
     const file = new File(['fake-content'], 'plan.png', { type: 'image/png' })
     const result = await store.uploadEtageImage(1, file)
 
-    expect(fetch).toHaveBeenCalled()
     const callArgs = fetch.mock.calls[0]
     expect(callArgs[0]).toContain('/etages/1/image')
     expect(callArgs[1].method).toBe('PUT')
@@ -114,7 +113,6 @@ describe('Store des étages (useEtagesStore)', () => {
 
     await store.deleteEtageImage(1)
 
-    expect(fetch).toHaveBeenCalled()
     const callArgs = fetch.mock.calls[0]
     expect(callArgs[0]).toContain('/etages/1/image')
     expect(callArgs[1].method).toBe('DELETE')
@@ -148,7 +146,6 @@ describe('Store des étages (useEtagesStore)', () => {
 
     const result = await store.createPin(1, 10, 0.35, 0.45)
 
-    expect(fetch).toHaveBeenCalled()
     const callArgs = fetch.mock.calls[0]
     expect(callArgs[0]).toContain('/pins')
     expect(callArgs[1].method).toBe('POST')
@@ -160,8 +157,7 @@ describe('Store des étages (useEtagesStore)', () => {
     })
 
     expect(result.id).toBe(99)
-    expect(store.currentEtage.pins).toHaveLength(1)
-    expect(store.currentEtage.pins[0].id).toBe(99)
+    expect(store.currentEtage.pins.map((pin) => pin.id)).toEqual([99])
     expect(store.etages[0].pins[0].id).toBe(99)
   })
 
@@ -188,13 +184,11 @@ describe('Store des étages (useEtagesStore)', () => {
 
     await store.deletePin(99)
 
-    expect(fetch).toHaveBeenCalled()
     const callArgs = fetch.mock.calls[0]
     expect(callArgs[0]).toContain('/pins/99')
     expect(callArgs[1].method).toBe('DELETE')
 
-    expect(store.currentEtage.pins).toHaveLength(1)
-    expect(store.currentEtage.pins[0].id).toBe(100)
+    expect(store.currentEtage.pins.map((pin) => pin.id)).toEqual([100])
     expect(store.selectedPin).toBeNull()
   })
 

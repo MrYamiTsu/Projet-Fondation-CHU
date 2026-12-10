@@ -330,6 +330,10 @@ td a {
   color: var(--muted);
 }
 
+.status--completed {
+  --dot: var(--muted);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

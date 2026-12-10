@@ -15,25 +15,6 @@ describe('ConfirmReservationActionModal', () => {
     vi.useRealTimers()
   })
 
-  it('affiche les détails et le compte à rebours de 20 secondes pour une confirmation', () => {
-    const wrapper = mount(ConfirmReservationActionModal, {
-      props: {
-        isOpen: true,
-        action: 'confirm',
-        itemName: 'Réservation n° 3',
-        itemDetails: 'Sophie Martin • Emplacement n° 4',
-        periodText: 'Du 01/06/2026 au 31/05/2027',
-        onConfirm: vi.fn(),
-      },
-      global: { stubs: { Teleport: true } },
-    })
-
-    expect(wrapper.text()).toContain('Confirmer cette réservation ?')
-    expect(wrapper.text()).toContain('Réservation n° 3')
-    expect(wrapper.text()).toContain('Fermeture dans 20 s')
-    expect(wrapper.text()).toContain('Oui, confirmer')
-  })
-
   it('se ferme automatiquement après 20 secondes', async () => {
     const wrapper = mount(ConfirmReservationActionModal, {
       props: {

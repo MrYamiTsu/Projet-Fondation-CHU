@@ -58,16 +58,6 @@ describe('auth.model', () => {
 
       expect(resultat).toBeUndefined();
     });
-
-    it("transmet une erreur si PostgreSQL échoue", async () => {
-      const erreur = new Error('Erreur PostgreSQL');
-
-      pool.query.mockRejectedValue(erreur);
-
-      await expect(
-        findUserByEmail('test@example.com')
-      ).rejects.toThrow('Erreur PostgreSQL');
-    });
   });
 
   describe('createUser', () => {
@@ -106,17 +96,6 @@ describe('auth.model', () => {
       expect(resultat).toEqual(utilisateur);
       expect(resultat).not.toHaveProperty('password_hash');
     });
-
-    it('transmet une erreur si PostgreSQL refuse la création', async () => {
-      const erreur = new Error('Email déjà utilisé');
-
-      pool.query.mockRejectedValue(erreur);
-
-      await expect(
-        createUser('Dupont', 'Jean', 'jean@example.com', 'hash')
-      ).rejects.toThrow('Email déjà utilisé');
-    });
-
   });
 });
 
@@ -169,16 +148,6 @@ describe('updateUserByAdmin', () => {
 
       expect(resultat).toBeUndefined();
     });
-
-    it('transmet une erreur si PostgreSQL échoue', async () => {
-      const erreur = new Error('Erreur PostgreSQL');
-
-      pool.query.mockRejectedValue(erreur);
-
-      await expect(
-        updateUserByAdmin(2, 'Tremblay', 'Marie', 'marie@example.com')
-      ).rejects.toThrow('Erreur PostgreSQL');
-    });
   });
 
 describe('mot de passe temporaire (auth.model)', () => {
@@ -217,4 +186,14 @@ describe('mot de passe temporaire (auth.model)', () => {
     expect(pool.query).toHaveBeenCalledWith(expect.stringContaining('WHERE id = $1'), [2]);
     expect(resultat).toEqual(utilisateur);
   });
+});
+
+it.each([
+  ['findUserByEmail', () => findUserByEmail('test@example.com')],
+  ['createUser', () => createUser('Dupont', 'Jean', 'jean@example.com', 'hash')],
+  ['updateUserByAdmin', () => updateUserByAdmin(2, 'Tremblay', 'Marie', 'marie@example.com')],
+])('%s transmet l’erreur de PostgreSQL', async (_fonction, appeler) => {
+  pool.query.mockRejectedValue(new Error('Erreur PostgreSQL'));
+
+  await expect(appeler()).rejects.toThrow('Erreur PostgreSQL');
 });

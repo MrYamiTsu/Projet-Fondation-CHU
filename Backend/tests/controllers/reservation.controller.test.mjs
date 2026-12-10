@@ -6,7 +6,8 @@ import {
   approveReservation,
   getMyReservations,
   updateMyReservation,
-  cancelMyReservation,cancelReservationAsAdmin,
+  cancelMyReservation,
+  cancelReservationAsAdmin,
 } from "../../src/controllers/reservation.controller.mjs";
 import {
   createReservation,
@@ -16,7 +17,9 @@ import {
   confirmReservation,
   updateMyPendingReservation,
   cancelMyPendingReservation,
-  getConfirmedReservations,cancelReservationById,
+  getConfirmedReservations,
+  cancelReservationById,
+  getValeurToponymiqueEmplacement,
 } from "../../src/models/reservation.mjs";
 
 vi.mock("../../src/models/reservation.mjs", () => ({
@@ -32,10 +35,10 @@ vi.mock("../../src/models/reservation.mjs", () => ({
   cancelMyPendingReservation: vi.fn(),
   getConfirmedReservations: vi.fn(),
   cancelReservationById: vi.fn(),
+  getValeurToponymiqueEmplacement: vi.fn(),
 }));
 
 describe("Contrôleur des réservations", () => {
-  let requete;
   let reponse;
   let next;
 
@@ -50,7 +53,6 @@ describe("Contrôleur des réservations", () => {
     date_fin: "2026-11-15",
   };
 
-  // Réservation en attente appartenant à l'utilisateur connecté
   const maReservationEnAttente = {
     id: 2,
     emplacement_id: emplacementId,
@@ -60,6 +62,9 @@ describe("Contrôleur des réservations", () => {
     date_fin: "2026-11-25",
   };
 
+  const erreurTransmise = () => next.mock.lastCall?.[0];
+  const donneesReponse = () => reponse.json.mock.lastCall?.[0]?.data;
+
   beforeEach(() => {
     vi.resetAllMocks();
     reponse = {
@@ -67,110 +72,65 @@ describe("Contrôleur des réservations", () => {
       json: vi.fn(),
     };
     next = vi.fn();
+    getValeurToponymiqueEmplacement.mockResolvedValue({ valeur_toponymique: 36500 });
   });
 
-  describe("addReservation – période disponible", () => {
-    beforeEach(() => {
-      requete = {
-        user: { id: utilisateurId },
-        body: {
-          emplacementId,
-          dateDebut: "2026-11-10",
-          dateFin: "2026-11-15",
-        },
-      };
+  describe("addReservation", () => {
+    const reserver = (body) =>
+      addReservation({ user: { id: utilisateurId }, body: { emplacementId, ...body } }, reponse, next);
 
+    it("crée la réservation avec le prix calculé par le serveur, sans tenir compte du prix envoyé", async () => {
       getReservationsByEmplacementId.mockResolvedValue([]);
-      createReservation.mockResolvedValue({
-        id: 1,
-        emplacement_id: emplacementId,
-        utilisateur_id: utilisateurId,
-        statut: "pending",
-      });
-    });
 
-    it("crée la réservation pour l’emplacement, l’utilisateur et les dates demandés", async () => {
-      await addReservation(requete, reponse, next);
+      await reserver({ dateDebut: "2026-11-10", dateFin: "2026-11-15", prix: 1 });
 
-      expect(createReservation).toHaveBeenCalledWith(
-        emplacementId,
-        utilisateurId,
-        "2026-11-10",
-        "2026-11-15",
-      );
-    });
-
-    it("renvoie le statut HTTP 201", async () => {
-      await addReservation(requete, reponse, next);
-
+      expect(getValeurToponymiqueEmplacement).toHaveBeenCalledWith(emplacementId);
+      expect(createReservation).toHaveBeenCalledWith(emplacementId, utilisateurId, "2026-11-10", "2026-11-15", 36500);
       expect(reponse.status).toHaveBeenCalledWith(201);
     });
-  });
 
-  describe("addReservation – la période commence le dernier jour d’une réservation confirmée", () => {
-    beforeEach(() => {
-      requete = {
-        user: { id: utilisateurId },
-        body: {
-          emplacementId,
-          dateDebut: "2026-11-15",
-          dateFin: "2026-11-20",
-        },
-      };
+    it("enregistre un prix null si l’emplacement n’a pas de valeur toponymique", async () => {
+      getReservationsByEmplacementId.mockResolvedValue([]);
+      getValeurToponymiqueEmplacement.mockResolvedValue({ valeur_toponymique: null });
 
+      await reserver({ dateDebut: "2026-11-10", dateFin: "2026-11-15" });
+
+      expect(createReservation.mock.lastCall?.[4]).toBeNull();
+      expect(reponse.status).toHaveBeenCalledWith(201);
+    });
+
+    it("transmet une erreur 404 sans créer de réservation si l’emplacement n’existe pas", async () => {
+      getValeurToponymiqueEmplacement.mockResolvedValue(undefined);
+
+      await reserver({ emplacementId: 999, dateDebut: "2026-11-10", dateFin: "2026-11-15" });
+
+      expect(erreurTransmise()).toMatchObject({ status: 404, message: "Emplacement introuvable" });
+      expect(createReservation).not.toHaveBeenCalled();
+    });
+
+    it("refuse (409) une période qui commence le dernier jour d’une réservation confirmée", async () => {
       getReservationsByEmplacementId.mockResolvedValue([reservationConfirmee]);
-    });
 
-    it("transmet une erreur 409 à next", async () => {
-      await addReservation(requete, reponse, next);
+      await reserver({ dateDebut: "2026-11-15", dateFin: "2026-11-20" });
 
-      const erreur = next.mock.lastCall?.[0];
-      expect(erreur?.status).toBe(409);
-    });
-
-    it("ne crée aucune réservation", async () => {
-      await addReservation(requete, reponse, next);
-
+      expect(erreurTransmise()?.status).toBe(409);
       expect(createReservation).not.toHaveBeenCalled();
     });
   });
 
-  describe("obtenirReservationsParEmplacement – une réservation existe", () => {
-    beforeEach(() => {
-      requete = { params: { emplacementId: String(emplacementId) } };
-      getReservationsByEmplacementId.mockResolvedValue([reservationConfirmee]);
-    });
+  it("obtenirReservationsParEmplacement retourne les réservations et leur nombre", async () => {
+    getReservationsByEmplacementId.mockResolvedValue([reservationConfirmee]);
 
-    it("renvoie le statut HTTP 200", async () => {
-      await obtenirReservationsParEmplacement(requete, reponse, next);
+    await obtenirReservationsParEmplacement({ params: { emplacementId: String(emplacementId) } }, reponse, next);
 
-      expect(reponse.status).toHaveBeenCalledWith(200);
-    });
-
-    it("retourne les réservations de l’emplacement", async () => {
-      await obtenirReservationsParEmplacement(requete, reponse, next);
-
-      const corpsReponse = reponse.json.mock.lastCall?.[0];
-      expect(corpsReponse?.data?.reservations).toEqual([reservationConfirmee]);
-    });
-
-    it("indique le nombre de réservations retournées", async () => {
-      await obtenirReservationsParEmplacement(requete, reponse, next);
-
-      const corpsReponse = reponse.json.mock.lastCall?.[0];
-      expect(corpsReponse?.data?.count).toBe(1);
-    });
-
-    it("termine la requête sans appeler next", async () => {
-      await obtenirReservationsParEmplacement(requete, reponse, next);
-
-      expect(next).not.toHaveBeenCalled();
-    });
+    expect(reponse.status).toHaveBeenCalledWith(200);
+    expect(donneesReponse()).toEqual({ reservations: [reservationConfirmee], count: 1 });
   });
 
-  describe("approveReservation – la période chevauche une réservation confirmée", () => {
-    beforeEach(() => {
-      requete = { params: { id: "2" } };
+  describe("approveReservation", () => {
+    const approuver = () => approveReservation({ params: { id: "2" } }, reponse, next);
+
+    it("refuse (409) une période qui chevauche une réservation confirmée", async () => {
       getReservationById.mockResolvedValue({
         id: 2,
         emplacement_id: emplacementId,
@@ -179,397 +139,149 @@ describe("Contrôleur des réservations", () => {
         date_fin: "2026-11-18",
       });
       getReservationsByEmplacementId.mockResolvedValue([reservationConfirmee]);
-    });
 
-    it("transmet une erreur 409 à next", async () => {
-      await approveReservation(requete, reponse, next);
+      await approuver();
 
-      const erreur = next.mock.lastCall?.[0];
-      expect(erreur?.status).toBe(409);
-    });
-
-    it("ne confirme aucune réservation", async () => {
-      await approveReservation(requete, reponse, next);
-
+      expect(erreurTransmise()?.status).toBe(409);
       expect(confirmReservation).not.toHaveBeenCalled();
     });
-  });
 
-  describe("approveReservation – seule la réservation à confirmer occupe la période", () => {
-    beforeEach(() => {
-      const reservationEnAttente = {
-        id: 2,
-        emplacement_id: emplacementId,
-        statut: "pending",
-        date_debut: "2026-11-20",
-        date_fin: "2026-11-25",
-      };
+    it("confirme la réservation quand elle est seule sur la période", async () => {
+      getReservationById.mockResolvedValue(maReservationEnAttente);
+      getReservationsByEmplacementId.mockResolvedValue([maReservationEnAttente]);
+      confirmReservation.mockResolvedValue({ ...maReservationEnAttente, statut: "confirmed" });
 
-      requete = { params: { id: "2" } };
-      getReservationById.mockResolvedValue(reservationEnAttente);
-      getReservationsByEmplacementId.mockResolvedValue([reservationEnAttente]);
-      confirmReservation.mockResolvedValue({
-        ...reservationEnAttente,
-        statut: "confirmed",
-      });
-    });
-
-    it("confirme la réservation demandée", async () => {
-      await approveReservation(requete, reponse, next);
+      await approuver();
 
       expect(confirmReservation).toHaveBeenCalledWith(2);
-    });
-
-    it("renvoie le statut HTTP 200", async () => {
-      await approveReservation(requete, reponse, next);
-
       expect(reponse.status).toHaveBeenCalledWith(200);
     });
   });
 
-  describe("getMyReservations – l’utilisateur a une réservation", () => {
-    beforeEach(() => {
-      requete = { user: { id: utilisateurId } };
-      getReservationsByUserId.mockResolvedValue([maReservationEnAttente]);
-    });
+  it("getMyReservations retourne les réservations de l’utilisateur connecté", async () => {
+    getReservationsByUserId.mockResolvedValue([maReservationEnAttente]);
 
-    it("cherche les réservations de l’utilisateur connecté", async () => {
-      await getMyReservations(requete, reponse, next);
+    await getMyReservations({ user: { id: utilisateurId } }, reponse, next);
 
-      expect(getReservationsByUserId).toHaveBeenCalledWith(utilisateurId);
-    });
-
-    it("renvoie le statut HTTP 200", async () => {
-      await getMyReservations(requete, reponse, next);
-
-      expect(reponse.status).toHaveBeenCalledWith(200);
-    });
-
-    it("retourne ses réservations et leur nombre", async () => {
-      await getMyReservations(requete, reponse, next);
-
-      const corpsReponse = reponse.json.mock.lastCall?.[0];
-      expect(corpsReponse?.data).toEqual({
-        reservations: [maReservationEnAttente],
-        count: 1,
-      });
-    });
+    expect(getReservationsByUserId).toHaveBeenCalledWith(utilisateurId);
+    expect(donneesReponse()).toEqual({ reservations: [maReservationEnAttente], count: 1 });
   });
 
-  describe("updateMyReservation – la réservation en attente est modifiable", () => {
-    beforeEach(() => {
-      requete = {
-        user: { id: utilisateurId },
-        params: { id: "2" },
-        body: { dateDebut: "2026-12-01", dateFin: "2026-12-05" },
-      };
-
-      getReservationById.mockResolvedValue(maReservationEnAttente);
-      // Elle est seule sur l’emplacement : elle ne doit pas entrer en conflit avec elle-même
-      getReservationsByEmplacementId.mockResolvedValue([maReservationEnAttente]);
-      updateMyPendingReservation.mockResolvedValue({
-        ...maReservationEnAttente,
-        date_debut: "2026-12-01",
-        date_fin: "2026-12-05",
-      });
-    });
-
-    it("enregistre les nouvelles dates pour l’utilisateur connecté", async () => {
-      await updateMyReservation(requete, reponse, next);
-
-      expect(updateMyPendingReservation).toHaveBeenCalledWith(
-        2,
-        utilisateurId,
-        "2026-12-01",
-        "2026-12-05",
+  describe("updateMyReservation", () => {
+    const modifier = (dateDebut, dateFin) =>
+      updateMyReservation(
+        { user: { id: utilisateurId }, params: { id: "2" }, body: { dateDebut, dateFin } },
+        reponse,
+        next,
       );
-    });
 
-    it("renvoie le statut HTTP 200", async () => {
-      await updateMyReservation(requete, reponse, next);
+    it("enregistre les nouvelles dates et le prix recalculé, sans conflit avec elle-même", async () => {
+      getReservationById.mockResolvedValue(maReservationEnAttente);
+      getReservationsByEmplacementId.mockResolvedValue([maReservationEnAttente]);
+      updateMyPendingReservation.mockResolvedValue(maReservationEnAttente);
 
+      await modifier("2026-12-01", "2026-12-05");
+
+      expect(updateMyPendingReservation).toHaveBeenCalledWith(2, utilisateurId, "2026-12-01", "2026-12-05", 36500);
       expect(reponse.status).toHaveBeenCalledWith(200);
     });
-  });
 
-  describe("updateMyReservation – les nouvelles dates chevauchent une réservation confirmée", () => {
-    beforeEach(() => {
-      requete = {
-        user: { id: utilisateurId },
-        params: { id: "2" },
-        body: { dateDebut: "2026-11-12", dateFin: "2026-11-18" },
-      };
+    it.each([
+      ["les dates chevauchent une réservation confirmée", maReservationEnAttente, ["2026-11-12", "2026-11-18"], 409],
+      ["la réservation n’est plus en attente", { ...maReservationEnAttente, statut: "confirmed" }, ["2026-12-01", "2026-12-05"], 409],
+      ["la réservation appartient à un autre utilisateur", { ...maReservationEnAttente, utilisateur_id: 99 }, ["2026-12-01", "2026-12-05"], 404],
+    ])("ne modifie rien quand %s", async (_cas, reservation, [debut, fin], statut) => {
+      getReservationById.mockResolvedValue(reservation);
+      getReservationsByEmplacementId.mockResolvedValue([reservationConfirmee, reservation]);
 
-      getReservationById.mockResolvedValue(maReservationEnAttente);
-      getReservationsByEmplacementId.mockResolvedValue([
-        reservationConfirmee,
-        maReservationEnAttente,
-      ]);
-    });
+      await modifier(debut, fin);
 
-    it("transmet une erreur 409 à next", async () => {
-      await updateMyReservation(requete, reponse, next);
-
-      const erreur = next.mock.lastCall?.[0];
-      expect(erreur?.status).toBe(409);
-    });
-
-    it("ne modifie aucune réservation", async () => {
-      await updateMyReservation(requete, reponse, next);
-
+      expect(erreurTransmise()?.status).toBe(statut);
       expect(updateMyPendingReservation).not.toHaveBeenCalled();
     });
-  });
 
-  describe("updateMyReservation – la réservation n’est plus en attente", () => {
-    beforeEach(() => {
-      requete = {
-        user: { id: utilisateurId },
-        params: { id: "2" },
-        body: { dateDebut: "2026-12-01", dateFin: "2026-12-05" },
-      };
+    it("renvoie 400 sans consulter la base quand la date de fin précède la date de début", async () => {
+      await modifier("2026-12-05", "2026-12-01");
 
-      getReservationById.mockResolvedValue({
-        ...maReservationEnAttente,
-        statut: "confirmed",
-      });
-    });
-
-    it("transmet une erreur 409 à next", async () => {
-      await updateMyReservation(requete, reponse, next);
-
-      const erreur = next.mock.lastCall?.[0];
-      expect(erreur?.status).toBe(409);
-    });
-
-    it("ne modifie aucune réservation", async () => {
-      await updateMyReservation(requete, reponse, next);
-
-      expect(updateMyPendingReservation).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("updateMyReservation – la réservation appartient à un autre utilisateur", () => {
-    beforeEach(() => {
-      requete = {
-        user: { id: utilisateurId },
-        params: { id: "2" },
-        body: { dateDebut: "2026-12-01", dateFin: "2026-12-05" },
-      };
-
-      getReservationById.mockResolvedValue({
-        ...maReservationEnAttente,
-        utilisateur_id: 99,
-      });
-    });
-
-    it("transmet une erreur 404 à next", async () => {
-      await updateMyReservation(requete, reponse, next);
-
-      const erreur = next.mock.lastCall?.[0];
-      expect(erreur?.status).toBe(404);
-    });
-
-    it("ne modifie aucune réservation", async () => {
-      await updateMyReservation(requete, reponse, next);
-
-      expect(updateMyPendingReservation).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("updateMyReservation – la date de fin précède la date de début", () => {
-    beforeEach(() => {
-      requete = {
-        user: { id: utilisateurId },
-        params: { id: "2" },
-        body: { dateDebut: "2026-12-05", dateFin: "2026-12-01" },
-      };
-    });
-
-    it("transmet une erreur 400 à next", async () => {
-      await updateMyReservation(requete, reponse, next);
-
-      const erreur = next.mock.lastCall?.[0];
-      expect(erreur?.status).toBe(400);
-    });
-
-    it("ne consulte pas la base de données", async () => {
-      await updateMyReservation(requete, reponse, next);
-
+      expect(erreurTransmise()?.status).toBe(400);
       expect(getReservationById).not.toHaveBeenCalled();
     });
   });
 
-  describe("cancelMyReservation – la réservation est annulable", () => {
-    beforeEach(() => {
-      requete = { user: { id: utilisateurId }, params: { id: "2" } };
-      cancelMyPendingReservation.mockResolvedValue({
-        ...maReservationEnAttente,
-        statut: "cancelled",
-      });
-    });
+  describe("cancelMyReservation", () => {
+    const annuler = (id) => cancelMyReservation({ user: { id: utilisateurId }, params: { id } }, reponse, next);
 
     it("annule la réservation de l’utilisateur connecté", async () => {
-      await cancelMyReservation(requete, reponse, next);
+      cancelMyPendingReservation.mockResolvedValue({ ...maReservationEnAttente, statut: "cancelled" });
+
+      await annuler("2");
 
       expect(cancelMyPendingReservation).toHaveBeenCalledWith(2, utilisateurId);
-    });
-
-    it("renvoie le statut HTTP 200", async () => {
-      await cancelMyReservation(requete, reponse, next);
-
       expect(reponse.status).toHaveBeenCalledWith(200);
     });
-  });
 
-  describe("cancelMyReservation – la réservation n’est pas annulable", () => {
-    beforeEach(() => {
-      requete = { user: { id: utilisateurId }, params: { id: "2" } };
+    it("renvoie 409 quand la réservation n’est pas annulable", async () => {
       cancelMyPendingReservation.mockResolvedValue(null);
+
+      await annuler("2");
+
+      expect(erreurTransmise()?.status).toBe(409);
     });
 
-    it("transmet une erreur 409 à next", async () => {
-      await cancelMyReservation(requete, reponse, next);
+    it("renvoie 400 sans tenter d’annulation quand l’identifiant est invalide", async () => {
+      await annuler("abc");
 
-      const erreur = next.mock.lastCall?.[0];
-      expect(erreur?.status).toBe(409);
-    });
-  });
-
-  describe("cancelMyReservation – l’identifiant est invalide", () => {
-    beforeEach(() => {
-      requete = { user: { id: utilisateurId }, params: { id: "abc" } };
-    });
-
-    it("transmet une erreur 400 à next", async () => {
-      await cancelMyReservation(requete, reponse, next);
-
-      const erreur = next.mock.lastCall?.[0];
-      expect(erreur?.status).toBe(400);
-    });
-
-    it("ne tente aucune annulation", async () => {
-      await cancelMyReservation(requete, reponse, next);
-
+      expect(erreurTransmise()?.status).toBe(400);
       expect(cancelMyPendingReservation).not.toHaveBeenCalled();
     });
   });
 
-  describe("obtenirReservationsConfirmees", () => {
-    it("retourne la liste des réservations confirmées avec un code 200", async () => {
-      const mockConfirmees = [reservationConfirmee];
-      getConfirmedReservations.mockResolvedValue(mockConfirmees);
+  it("obtenirReservationsConfirmees retourne les réservations confirmées", async () => {
+    getConfirmedReservations.mockResolvedValue([reservationConfirmee]);
 
-      await obtenirReservationsConfirmees(requete, reponse, next);
+    await obtenirReservationsConfirmees({}, reponse, next);
 
-      expect(reponse.status).toHaveBeenCalledWith(200);
-      expect(reponse.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: true,
-          data: {
-            reservations: mockConfirmees,
-            count: 1,
-          },
-        }),
-      );
-    });
+    expect(reponse.status).toHaveBeenCalledWith(200);
+    expect(donneesReponse()).toEqual({ reservations: [reservationConfirmee], count: 1 });
   });
 
-  // ========================================
-  // TESTS DE L'ANNULATION PAR L'ADMIN
-  // ========================================
+  describe("cancelReservationAsAdmin", () => {
+    const annuler = (id) => cancelReservationAsAdmin({ params: { id } }, reponse, next);
 
-  describe("cancelReservationAsAdmin – la réservation est annulable", () => {
-    beforeEach(() => {
-      requete = { params: { id: "2" } };
+    it("annule la réservation demandée et la retourne", async () => {
+      const annulee = { ...maReservationEnAttente, statut: "cancelled" };
+      cancelReservationById.mockResolvedValue(annulee);
 
-      cancelReservationById.mockResolvedValue({
-        ...maReservationEnAttente,
-        statut: "cancelled",
-      });
-    });
-
-    it("annule la réservation demandée", async () => {
-      await cancelReservationAsAdmin(requete, reponse, next);
+      await annuler("2");
 
       expect(cancelReservationById).toHaveBeenCalledWith(2);
-    });
-
-    it("renvoie le statut HTTP 200", async () => {
-      await cancelReservationAsAdmin(requete, reponse, next);
-
       expect(reponse.status).toHaveBeenCalledWith(200);
+      expect(donneesReponse()).toEqual({ reservation: annulee });
     });
 
-    it("retourne la réservation annulée", async () => {
-      await cancelReservationAsAdmin(requete, reponse, next);
-
-      expect(reponse.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: true,
-          data: {
-            reservation: {
-              ...maReservationEnAttente,
-              statut: "cancelled",
-            },
-          },
-        }),
-      );
-    });
-  });
-
-  describe("cancelReservationAsAdmin – la réservation n'est pas annulable", () => {
-    beforeEach(() => {
-      requete = { params: { id: "2" } };
-
+    it("renvoie 409 quand la réservation n’est pas annulable", async () => {
       cancelReservationById.mockResolvedValue(null);
+
+      await annuler("2");
+
+      expect(erreurTransmise()?.status).toBe(409);
     });
 
-    it("transmet une erreur 409 à next", async () => {
-      await cancelReservationAsAdmin(requete, reponse, next);
+    it("renvoie 400 sans tenter d’annulation quand l’identifiant est invalide", async () => {
+      await annuler("abc");
 
-      expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          status: 409,
-        }),
-      );
-    });
-  });
-
-  describe("cancelReservationAsAdmin – l'identifiant est invalide", () => {
-    beforeEach(() => {
-      requete = { params: { id: "abc" } };
-    });
-
-    it("transmet une erreur 400 à next", async () => {
-      await cancelReservationAsAdmin(requete, reponse, next);
-
-      expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          status: 400,
-        }),
-      );
-    });
-
-    it("ne tente aucune annulation", async () => {
-      await cancelReservationAsAdmin(requete, reponse, next);
-
+      expect(erreurTransmise()?.status).toBe(400);
       expect(cancelReservationById).not.toHaveBeenCalled();
     });
-  });
 
-  describe("cancelReservationAsAdmin – erreur du modèle", () => {
     it("transmet une erreur PostgreSQL à next", async () => {
-      requete = { params: { id: "2" } };
-
       const erreur = new Error("Erreur de connexion DB");
       cancelReservationById.mockRejectedValue(erreur);
 
-      await cancelReservationAsAdmin(requete, reponse, next);
+      await annuler("2");
 
       expect(next).toHaveBeenCalledWith(erreur);
       expect(reponse.json).not.toHaveBeenCalled();
     });
   });
-
 });

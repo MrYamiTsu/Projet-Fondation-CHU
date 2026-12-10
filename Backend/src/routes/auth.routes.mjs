@@ -7,11 +7,15 @@ import {
   updateUserByAdmin,
   resetUserPassword,
   changePassword,
+  inviteUser,
+  changeUserRole,
+  deactivateUser,
 } from '../controllers/auth.controller.mjs';
 
 import {
   validateLogin,
   validateRegister,
+  validateInvitation,
   verifyToken,
   requireAdmin,
 } from '../middlewares/auth.middleware.mjs';
@@ -26,7 +30,13 @@ router.post('/change-password', verifyToken, changePassword);
 
 router.get('/users', verifyToken, requireAdmin, getUsers);
 
+router.post('/users', verifyToken, requireAdmin, validateInvitation, inviteUser);
+
 router.put('/users/:id', verifyToken, requireAdmin, updateUserByAdmin);
+
+router.patch('/users/:id/role', verifyToken, requireAdmin, changeUserRole);
+
+router.delete('/users/:id', verifyToken, requireAdmin, deactivateUser);
 
 router.post('/users/:id/reset-password', verifyToken, requireAdmin, resetUserPassword);
 

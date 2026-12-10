@@ -50,8 +50,17 @@
         </div>
 
         <div id="recherche" class="space-y-8 scroll-mt-24">
-          <PlotFilters v-model="filters" :plots="plotsStore.plots" :result-count="filteredPlots.length"
-            @reset="resetFilters" />
+          <PlotFilters
+            v-model="filters"
+            :plots="plotsStore.plots"
+            :hospitals="hospitals"
+            :selected-hospital="selectedHospital"
+            :search-query="searchQuery"
+            :result-count="filteredPlots.length"
+            @update:selected-hospital="selectedHospital = $event"
+            @update:search-query="searchQuery = $event"
+            @reset="resetFilters"
+          />
 
           <div id="emplacements" class="scroll-mt-24">
             <PlotList :plots="filteredPlots" @open-modal="openPlotDetail" />
@@ -113,8 +122,9 @@ const accessAlert = ref(null)
 const defaultFilters = {
   sector: '',
   availability: '',
-  maxPrice: 100000,
+  maxPrice: null,
   dateRange: null,
+  sortBy: '',
 }
 
 function parseDateRangeFromQuery(query) {
@@ -134,8 +144,9 @@ const searchQuery = ref(route.query.q || '')
 const filters = ref({
   sector: route.query.sector || defaultFilters.sector,
   availability: route.query.availability || defaultFilters.availability,
-  maxPrice: route.query.maxPrice ? Number(route.query.maxPrice) : defaultFilters.maxPrice,
+  maxPrice: route.query.maxPrice !== undefined && route.query.maxPrice !== '' ? Number(route.query.maxPrice) : defaultFilters.maxPrice,
   dateRange: parseDateRangeFromQuery(route.query),
+  sortBy: route.query.sortBy || defaultFilters.sortBy,
 })
 
 // Synchronisation des états vers les query parameters de l'URL
@@ -158,10 +169,15 @@ watch(
     } else {
       delete query.availability
     }
-    if (filters.value.maxPrice !== defaultFilters.maxPrice) {
+    if (filters.value.maxPrice !== null && filters.value.maxPrice !== undefined) {
       query.maxPrice = String(filters.value.maxPrice)
     } else {
       delete query.maxPrice
+    }
+    if (filters.value.sortBy) {
+      query.sortBy = filters.value.sortBy
+    } else {
+      delete query.sortBy
     }
     if (searchQuery.value && searchQuery.value.trim()) {
       query.q = searchQuery.value.trim()
@@ -181,13 +197,14 @@ watch(
       (query.sector || '') !== (route.query.sector || '') ||
       (query.availability || '') !== (route.query.availability || '') ||
       String(query.maxPrice || '') !== String(route.query.maxPrice || '') ||
+      (query.sortBy || '') !== (route.query.sortBy || '') ||
       (query.q || '') !== (route.query.q || '') ||
       (query.startDate || '') !== (route.query.startDate || '') ||
       (query.endDate || '') !== (route.query.endDate || '')
 
     if (hasChanged) {
       const url = new URL(window.location.href)
-      const params = ['hospital', 'sector', 'availability', 'maxPrice', 'q', 'startDate', 'endDate']
+      const params = ['hospital', 'sector', 'availability', 'maxPrice', 'sortBy', 'q', 'startDate', 'endDate']
       params.forEach((k) => {
         if (query[k]) {
           url.searchParams.set(k, query[k])
@@ -200,6 +217,18 @@ watch(
   },
   { deep: true },
 )
+
+// Si on change d'établissement et que le secteur sélectionné n'y existe pas, réinitialiser le secteur
+watch([selectedHospital, () => plotsStore.plots], () => {
+  if (!filters.value.sector || !selectedHospital.value || plotsStore.plots.length === 0) return
+  const targetSector = filters.value.sector.trim().toLowerCase()
+  const existsInHospital = plotsStore.plots.some(
+    (p) => p.hospital === selectedHospital.value && (p.sector || '').trim().toLowerCase() === targetSector,
+  )
+  if (!existsInHospital) {
+    filters.value.sector = ''
+  }
+})
 
 function checkRouteAlerts() {
   if (route.query.reason === 'admin_forbidden') {
@@ -216,7 +245,6 @@ function checkRouteAlerts() {
       message: 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
     }
     authStore.openLogin()
-    isAuthModalOpen.value = true
   } else if (route.query.reason === 'login_required' || route.query.authModal === '1') {
     accessAlert.value = {
       type: 'warning',
@@ -270,8 +298,9 @@ watch(
     selectedHospital.value = newQuery.hospital || ''
     filters.value.sector = newQuery.sector || defaultFilters.sector
     filters.value.availability = newQuery.availability || defaultFilters.availability
-    filters.value.maxPrice = newQuery.maxPrice ? Number(newQuery.maxPrice) : defaultFilters.maxPrice
+    filters.value.maxPrice = newQuery.maxPrice !== undefined && newQuery.maxPrice !== '' ? Number(newQuery.maxPrice) : defaultFilters.maxPrice
     filters.value.dateRange = parseDateRangeFromQuery(newQuery)
+    filters.value.sortBy = newQuery.sortBy || defaultFilters.sortBy
     searchQuery.value = newQuery.q || ''
   },
 )
@@ -292,14 +321,16 @@ const filteredPlots = computed(() => {
   const startDateStr = hasDateRange ? reservationStore.formatDate(filters.value.dateRange[0]) : ''
   const endDateStr = hasDateRange ? reservationStore.formatDate(filters.value.dateRange[1]) : ''
 
-  return plotsStore.plots
+  const filtered = plotsStore.plots
     .map((plot) => {
+      const isInactive = (plot.statut || '').trim().toLowerCase() === 'inactif'
       const isAvailableForSelectedRange = hasDateRange
-        ? reservationStore.isEmplacementAvailable(plot.id, startDateStr, endDateStr)
+        ? !isInactive && reservationStore.isEmplacementAvailable(plot.id, startDateStr, endDateStr)
         : plot.available
 
       return {
         ...plot,
+        isInactive,
         isAvailableForSelectedRange,
         hasDateFilterActive: hasDateRange,
       }
@@ -319,7 +350,6 @@ const filteredPlots = computed(() => {
 
       // 3. Filtre par Disponibilité
       if (hasDateRange) {
-        // Quand des dates sont sélectionnées, la liste n'affiche QUE les emplacements disponibles
         if (!plot.isAvailableForSelectedRange) {
           return false
         }
@@ -327,25 +357,46 @@ const filteredPlots = computed(() => {
         if (filters.value.availability === 'available' && !plot.available) {
           return false
         }
-        if (filters.value.availability === 'reserved' && plot.available) {
+        if (filters.value.availability === 'reserved' && (plot.available || plot.isInactive)) {
           return false
         }
       }
 
-      if (plot.price && plot.price > filters.value.maxPrice) {
+      // 4. Filtre par Budget maximum (null = tous les prix)
+      if (
+        filters.value.maxPrice !== null &&
+        filters.value.maxPrice !== undefined &&
+        Number(plot.price || 0) > Number(filters.value.maxPrice)
+      ) {
         return false
       }
 
-      if (searchQuery.value) {
+      // 5. Recherche textuelle (nom, local, secteur, hôpital, description)
+      if (searchQuery.value && searchQuery.value.trim()) {
         const q = searchQuery.value.toLowerCase().trim()
         const matchName = plot.name?.toLowerCase().includes(q)
         const matchSector = plot.sector?.toLowerCase().includes(q)
         const matchHospital = plot.hospital?.toLowerCase().includes(q)
-        if (!matchName && !matchSector && !matchHospital) return false
+        const matchRoom = (plot.no_local_pavillon || '').toLowerCase().includes(q)
+        const matchDesc = plot.description?.toLowerCase().includes(q)
+        if (!matchName && !matchSector && !matchHospital && !matchRoom && !matchDesc) return false
       }
 
       return true
     })
+
+  // 6. Tri
+  const sortBy = filters.value.sortBy
+  if (sortBy === 'price-asc') {
+    return [...filtered].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))
+  }
+  if (sortBy === 'price-desc') {
+    return [...filtered].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0))
+  }
+  if (sortBy === 'name-asc') {
+    return [...filtered].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'fr'))
+  }
+  return filtered
 })
 
 function handleHospitalSelect(code) {

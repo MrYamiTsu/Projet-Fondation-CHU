@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import pool from '../_db.js';
-import { HttpError, setCors, sendSuccess, sendError, authenticate } from '../_http.js';
+import { HttpError, setCors, sendSuccess, sendError, authenticate, signerJeton } from '../_http.js';
 import { hacherMotDePasse } from '../_motDePasse.js';
 
 function validerNouveauMotDePasse({ newPassword, confirmPassword }) {
@@ -72,9 +72,12 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') {
       throw new HttpError(405, 'Méthode non autorisée');
     }
-    const { id } = authenticate(req);
+    const { id } = authenticate(req, { accepterMdpTemporaire: true });
     const utilisateur = await changerMotDePasse(id, req.body ?? {});
-    return sendSuccess(req, res, 200, 'Mot de passe mis à jour avec succès', { utilisateur });
+    return sendSuccess(req, res, 200, 'Mot de passe mis à jour avec succès', {
+      utilisateur,
+      token: signerJeton(utilisateur),
+    });
   } catch (err) {
     return sendError(res, err);
   }

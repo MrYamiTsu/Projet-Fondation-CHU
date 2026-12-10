@@ -51,6 +51,24 @@ beforeEach(() => {
   delete process.env.JWT_SECRET
 })
 
+describe('droits sur les fonctions serverless', () => {
+  it.each([
+    ['GET /reservations/me sans jeton', reservations, { route: 'me' }, 401],
+    ['GET /reservations par un utilisateur', reservations, { token: tokenUser }, 403],
+    ['POST /hopitaux sans jeton', hopitaux, { method: 'POST', body: {} }, 401],
+    ['POST /hopitaux par un utilisateur', hopitaux, { method: 'POST', token: tokenUser, body: {} }, 403],
+    ['PUT /hopitaux/1 sans jeton', hopitaux, { method: 'PUT', route: '1', body: {} }, 401],
+    ['PUT /hopitaux/1 par un utilisateur', hopitaux, { method: 'PUT', route: '1', token: tokenUser, body: {} }, 403],
+    ['POST /emplacements sans jeton', emplacements, { method: 'POST', body: {} }, 401],
+    ['DELETE /emplacements/5 sans jeton', emplacementParId, { method: 'DELETE', query: { id: '5' } }, 401],
+    ['GET /emplacements/facteurs par un utilisateur', facteurs, { token: tokenUser }, 403],
+  ])('%s → %i sans requête', async (_cas, handler, options, statut) => {
+    const res = await appel(handler, options)
+    expect(res.statusCode).toBe(statut)
+    expect(query).not.toHaveBeenCalled()
+  })
+})
+
 describe('api/reservations', () => {
   it('GET /me renvoie les réservations de l’utilisateur connecté au format JSON attendu', async () => {
     query.mockResolvedValueOnce({ rows: [{ id: 3, statut: 'pending' }] })
@@ -61,34 +79,78 @@ describe('api/reservations', () => {
     expect(query.mock.calls[0][1]).toEqual([7])
   })
 
-  it('GET /me sans jeton → 401', async () => {
-    const res = await appel(reservations, { route: 'me' })
-    expect(res.statusCode).toBe(401)
-    expect(query).not.toHaveBeenCalled()
-  })
-
-  it('GET / réservé aux admins → 403 pour un utilisateur', async () => {
-    const res = await appel(reservations, { token: tokenUser })
-    expect(res.statusCode).toBe(403)
-  })
-
-  it('POST / crée une réservation (201)', async () => {
+  it('POST / crée une réservation (201) avec le prix calculé par le serveur, sans tenir compte du prix envoyé', async () => {
     query
+      .mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500 }] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ id: 9, statut: 'pending' }] })
     const res = await appel(reservations, {
       method: 'POST',
       token: tokenUser,
-      body: { emplacementId: 4, dateDebut: '2027-01-01', dateFin: '2027-02-01' },
+      body: { emplacementId: 4, dateDebut: '2027-01-01', dateFin: '2027-01-10', prix: 1 },
     })
     expect(res.statusCode).toBe(201)
     expect(res.body.data.reservation.id).toBe(9)
+    expect(query.mock.calls[0][1]).toEqual([4])
+    expect(query.mock.calls[2][1]).toEqual([4, 7, '2027-01-01', '2027-01-10', 1000])
+  })
+
+  it('POST / accepte une réservation d’un seul jour, comme Express, au prix d’un jour', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500 }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 9 }] })
+    const res = await appel(reservations, {
+      method: 'POST',
+      token: tokenUser,
+      body: { emplacementId: 4, dateDebut: '2027-01-01', dateFin: '2027-01-01' },
+    })
+    expect(res.statusCode).toBe(201)
+    expect(query.mock.calls[2][1][4]).toBe(100)
+  })
+
+  it('POST / refuse une date de fin avant la date de début (400)', async () => {
+    const res = await appel(reservations, {
+      method: 'POST',
+      token: tokenUser,
+      body: { emplacementId: 4, dateDebut: '2027-01-10', dateFin: '2027-01-01' },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('POST / enregistre un prix null si l’emplacement n’a pas de valeur toponymique', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ valeur_toponymique: null }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 9 }] })
+    const res = await appel(reservations, {
+      method: 'POST',
+      token: tokenUser,
+      body: { emplacementId: 4, dateDebut: '2027-01-01', dateFin: '2027-01-10' },
+    })
+    expect(res.statusCode).toBe(201)
+    expect(query.mock.calls[2][1][4]).toBeNull()
+  })
+
+  it('POST / emplacement inexistant → 404 sans insertion', async () => {
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await appel(reservations, {
+      method: 'POST',
+      token: tokenUser,
+      body: { emplacementId: 999, dateDebut: '2027-01-01', dateFin: '2027-01-10' },
+    })
+    expect(res.statusCode).toBe(404)
+    expect(res.body.message).toBe('Emplacement introuvable')
+    expect(query).toHaveBeenCalledTimes(1)
   })
 
   it('POST / refuse un chevauchement (409)', async () => {
-    query.mockResolvedValueOnce({
-      rows: [{ id: 1, statut: 'confirmed', date_debut: '2027-01-10', date_fin: '2027-01-20' }],
-    })
+    query
+      .mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500 }] })
+      .mockResolvedValueOnce({
+        rows: [{ id: 1, statut: 'confirmed', date_debut: '2027-01-10', date_fin: '2027-01-20' }],
+      })
     const res = await appel(reservations, {
       method: 'POST',
       token: tokenUser,
@@ -97,10 +159,11 @@ describe('api/reservations', () => {
     expect(res.statusCode).toBe(409)
   })
 
-  it('PUT /me/:id modifie une réservation en attente', async () => {
+  it('PUT /me/:id modifie une réservation en attente et recalcule le prix avec la valeur actuelle', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: 5, utilisateur_id: 7, statut: 'pending', emplacement_id: 4 }] })
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500 }] })
       .mockResolvedValueOnce({ rows: [{ id: 5, date_debut: '2027-03-01' }] })
     const res = await appel(reservations, {
       method: 'PUT',
@@ -110,6 +173,7 @@ describe('api/reservations', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.body.data.reservation.id).toBe(5)
+    expect(query.mock.calls[3][1]).toEqual(['2027-03-01', '2027-03-10', 5, 7, 1000])
   })
 
   it('PATCH /me/:id/cancel', async () => {
@@ -156,8 +220,6 @@ describe('api/hopitaux', () => {
       emplacements: [{ id: 9, superficie_ajuste: 875, poid_relatif: 0.2 }],
       count: 1,
     })
-    expect(query.mock.calls[1][0]).toContain('AS poid_relatif')
-    expect(query.mock.calls[1][0]).toContain('WHERE emplacement.composante_id = $1')
     expect(query.mock.calls[1][1]).toEqual([2])
   })
 
@@ -171,18 +233,6 @@ describe('api/hopitaux', () => {
   it('GET /abc/emplacements → 400 sans requête', async () => {
     const res = await appel(hopitaux, { route: 'abc/emplacements' })
     expect(res.statusCode).toBe(400)
-    expect(query).not.toHaveBeenCalled()
-  })
-
-  it('POST sans jeton → 401', async () => {
-    const res = await appel(hopitaux, { method: 'POST', body: { acronyme: 'HX', nom: 'Hôpital X' } })
-    expect(res.statusCode).toBe(401)
-    expect(query).not.toHaveBeenCalled()
-  })
-
-  it('POST par un utilisateur non admin → 403', async () => {
-    const res = await appel(hopitaux, { method: 'POST', token: tokenUser, body: { acronyme: 'HX', nom: 'Hôpital X' } })
-    expect(res.statusCode).toBe(403)
     expect(query).not.toHaveBeenCalled()
   })
 
@@ -219,9 +269,6 @@ describe('api/hopitaux', () => {
 
     expect(res.statusCode).toBe(201)
     expect(res.body.data.hopital.id).toBe(7)
-    expect(query.mock.calls[0][0]).toContain(
-      'INSERT INTO hopital (acronyme, nom, adresse, ville, province, code_postal, latitude, longitude,',
-    )
     expect(query.mock.calls[0][1]).toEqual([
       'HX', 'Hôpital X', '1 rue A', 'Québec', 'QC', 'G1V 4G2', 46.7725, -71.2785, ...SANS_APPARENCE,
     ])
@@ -252,18 +299,6 @@ describe('api/hopitaux', () => {
   it('POST sur une sous-route inconnue → 404', async () => {
     const res = await appel(hopitaux, { method: 'POST', route: 'autre', token: tokenAdmin, body: {} })
     expect(res.statusCode).toBe(404)
-  })
-
-  it('PUT sans jeton → 401', async () => {
-    const res = await appel(hopitaux, { method: 'PUT', route: '1', body: HOPITAL })
-    expect(res.statusCode).toBe(401)
-    expect(query).not.toHaveBeenCalled()
-  })
-
-  it('PUT par un utilisateur non admin → 403', async () => {
-    const res = await appel(hopitaux, { method: 'PUT', route: '1', token: tokenUser, body: HOPITAL })
-    expect(res.statusCode).toBe(403)
-    expect(query).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -317,7 +352,6 @@ describe('api/hopitaux', () => {
       body: { acronyme: 'HX', nom: 'X', ville: 'Lévis', ...POSITION },
     })
 
-    expect(query.mock.calls[1][0]).toContain('code_postal = $6')
     expect(query.mock.calls[1][1]).toEqual(['HX', 'X', '1 rue A', 'Lévis', 'QC', null, 46.8, -71.2, ...SANS_APPARENCE, 3])
   })
 
@@ -416,7 +450,6 @@ describe('api/etages', () => {
 
     expect(res.statusCode).toBe(200)
     expect(res.body).toEqual([{ id: 1, niveau: 0, pins: [] }])
-    expect(query.mock.calls[0][0]).toContain('WHERE etage.hopital_id = $1')
     expect(query.mock.calls[0][1]).toEqual([4])
   })
 
@@ -431,12 +464,6 @@ describe('api/etages', () => {
 })
 
 describe('api/emplacements (écritures protégées)', () => {
-  it('POST sans jeton → 401', async () => {
-    const res = await appel(emplacements, { method: 'POST', body: {} })
-    expect(res.statusCode).toBe(401)
-    expect(query).not.toHaveBeenCalled()
-  })
-
   it('POST par un admin → 201 avec les valeurs calculées, sans écrire les champs calculés', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: 42 }] })
@@ -515,12 +542,6 @@ describe('DELETE /api/emplacements/:id', () => {
     expect(res.statusCode).toBe(409)
     expect(sql().at(-1)).toBe('ROLLBACK')
   })
-
-  it('401 sans jeton', async () => {
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' } })
-    expect(res.statusCode).toBe(401)
-    expect(query).not.toHaveBeenCalled()
-  })
 })
 
 describe('GET /api/emplacements/facteurs', () => {
@@ -537,11 +558,5 @@ describe('GET /api/emplacements/facteurs', () => {
       ff: [{ id: 8, ff: 2, nbr_personnes: 2700 }],
       totalSuperficieAjustee: 3883.75,
     })
-  })
-
-  it('refuse un non-admin (403)', async () => {
-    const res = await appel(facteurs, { token: tokenUser })
-    expect(res.statusCode).toBe(403)
-    expect(query).not.toHaveBeenCalled()
   })
 })

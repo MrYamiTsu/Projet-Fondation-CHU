@@ -98,3 +98,8 @@ INSERT INTO Reservation (emplacement_id, utilisateur_id, statut, date_debut, dat
 (1, 2, 'cancelled', '2026-02-01 08:00', '2026-07-31 17:00'),
 (7, 3, 'confirmed', '2025-06-01 08:00', '2026-05-31 17:00');
 
+UPDATE Reservation r
+   SET prix = round(e.valeur_toponymique * ((r.date_fin::date - r.date_debut::date) + 1) / 365.0)
+  FROM Emplacement e
+ WHERE e.id = r.emplacement_id;
+

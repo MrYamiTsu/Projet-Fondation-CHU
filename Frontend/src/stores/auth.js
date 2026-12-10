@@ -391,6 +391,10 @@ export const useAuthStore = defineStore('auth', () => {
         currentUser.value = { ...currentUser.value, doit_changer_mdp: false }
         localStorage.setItem('chu_current_user', JSON.stringify(currentUser.value))
       }
+      if (data.data?.token) {
+        token.value = data.data.token
+        localStorage.setItem('token', data.data.token)
+      }
 
       return { success: true }
     } catch (error) {

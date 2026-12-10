@@ -19,7 +19,6 @@
           class="bg-white rounded-xl border shadow-xl shadow-slate-900/10 overflow-hidden"
           :class="isDestructive ? 'border-red-200' : 'border-slate-200'"
         >
-          <!-- Barre de progression du compte à rebours (20s) -->
           <div class="h-1 bg-slate-100">
             <div
               class="h-full transition-all duration-1000 ease-linear"
@@ -29,7 +28,6 @@
           </div>
 
           <div class="p-4 space-y-3">
-            <!-- En-tête compact -->
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <h3
@@ -54,7 +52,6 @@
               </button>
             </div>
 
-            <!-- Résumé discret avec filet vertical -->
             <div
               :id="descriptionId"
               class="border-l-2 pl-3 py-0.5 space-y-0.5"
@@ -77,7 +74,6 @@
               {{ errorMessage }}
             </p>
 
-            <!-- Actions + Compte à rebours -->
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
               <span class="text-[11px] text-slate-400 tabular-nums">
                 Fermeture dans {{ remainingSeconds }} s

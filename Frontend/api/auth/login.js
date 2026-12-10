@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     }
 
     const requete = `
-      SELECT id, nom, prenom, email, password_hash, role, actif
+      SELECT id, nom, prenom, email, password_hash, role, actif, doit_changer_mdp
       FROM utilisateur
       WHERE LOWER(email) = LOWER($1)
     `;
@@ -53,7 +53,8 @@ export default async function handler(req, res) {
           email: utilisateur.email,
           nom: utilisateur.nom,
           prenom: utilisateur.prenom,
-          role: utilisateur.role
+          role: utilisateur.role,
+          doit_changer_mdp: Boolean(utilisateur.doit_changer_mdp)
         },
         token
       }

@@ -4,16 +4,13 @@
     leave-from-class="opacity-100 translate-y-0 scale-100" leave-to-class="opacity-0 -translate-y-1 scale-95">
     <div v-if="isOpen" ref="panel" role="dialog" aria-label="Connexion"
       class="absolute right-0 top-full mt-2.5 z-50 w-88 max-w-[calc(100vw-2rem)] origin-top-right bg-white text-slate-900 border border-slate-200/90 rounded-2xl shadow-xl p-5">
-      <!-- Flèche discrète en haut -->
       <span class="absolute -top-1.5 right-12 w-3 h-3 rotate-45 bg-white border-l border-t border-slate-200/90"></span>
 
-      <!-- Bouton Fermer -->
       <button @click="close" aria-label="Fermer"
         class="absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer text-xs">
         ✕
       </button>
 
-      <!-- Onglets Connexion / Créer un compte -->
       <div class="flex gap-4 border-b border-slate-200 mb-4 pr-8">
         <button @click="switchTab(false)" :class="[
           'pb-2.5 text-xs font-bold transition-colors border-b-2 -mb-px cursor-pointer',

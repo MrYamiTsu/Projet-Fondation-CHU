@@ -1,6 +1,5 @@
 <template>
   <section class="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 flex flex-col gap-5">
-    <!-- En-tête de la carte -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <h3 class="text-base sm:text-lg font-semibold text-fchu-paisible">
@@ -11,7 +10,6 @@
         </p>
       </div>
 
-      <!-- Contrôles d'état / Zoom -->
       <div class="flex items-center gap-2 flex-wrap">
         <template v-if="activeHospital">
           <div class="flex items-center gap-2 bg-fchu-paisible-soft border border-fchu-paisible/20 text-fchu-paisible px-3 py-1.5 rounded-lg text-xs font-medium">
@@ -40,14 +38,12 @@
       </div>
     </div>
 
-    <!-- 1. Carte géographique Leaflet permanente (Québec) -->
     <div class="relative rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
       <div
         ref="mapContainer"
         class="w-full h-[260px] sm:h-[340px] lg:h-[380px] z-0"
       ></div>
 
-      <!-- Bouton reset flottant si zoomé -->
       <button
         v-if="activeHospital"
         @click="resetSelection"
@@ -59,7 +55,6 @@
       </button>
     </div>
 
-    <!-- 2. Grille des cartes des établissements hospitaliers -->
     <div class="space-y-3">
       <div class="flex items-center justify-between">
         <span class="text-xs font-medium text-slate-600">
@@ -87,7 +82,6 @@
               : 'border-slate-200 hover:border-slate-300 hover:shadow-xs',
           ]"
         >
-          <!-- Image supérieure -->
           <div class="relative h-28 w-full overflow-hidden bg-slate-100">
             <img
               v-if="hospital.image"
@@ -113,7 +107,6 @@
             </div>
           </div>
 
-          <!-- Contenu descriptif -->
           <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
             <div>
               <h4 class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
@@ -137,7 +130,6 @@
       </div>
     </div>
 
-    <!-- 3. Panneau du plan d'étage (affiché sous les cartes quand un hôpital est sélectionné) -->
     <Transition name="panel-reveal">
       <div v-if="activeHospital">
         <FloorPlanView

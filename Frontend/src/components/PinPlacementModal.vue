@@ -7,7 +7,6 @@
     <div
       class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
     >
-      <!-- En-tête -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-lg bg-[#122D5A] text-white flex items-center justify-center text-xs font-bold">
@@ -32,9 +31,7 @@
         </button>
       </div>
 
-      <!-- Corps : Sélection du local -->
       <div class="p-6 overflow-y-auto space-y-4 flex-1">
-        <!-- Message d'erreur -->
         <div
           v-if="errorMessage"
           class="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2"
@@ -43,14 +40,12 @@
           <span>{{ errorMessage }}</span>
         </div>
 
-        <!-- Recherche et filtres d'affichage -->
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
               Choisir le local à associer
             </label>
 
-            <!-- Filtre : Seulement non positionnés vs Tous -->
             <div class="flex items-center gap-1 text-[11px] bg-slate-100 p-0.5 rounded-lg border border-slate-200">
               <button
                 type="button"
@@ -90,7 +85,6 @@
           </div>
         </div>
 
-        <!-- Avertissement de déplacement si le local sélectionné est déjà placé -->
         <div
           v-if="selectedPlotPinInfo"
           class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2"
@@ -104,7 +98,6 @@
           </div>
         </div>
 
-        <!-- Liste des emplacements -->
         <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
           <div
             v-for="plot in displayedPlots"
@@ -126,7 +119,6 @@
                   {{ plot.sector || plot.type_lieu || 'Local' }}
                 </span>
 
-                <!-- Badge statut pin (déjà placé ou non) -->
                 <span
                   v-if="getPinInfo(plot.id)"
                   class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1"
@@ -168,7 +160,6 @@
         </div>
       </div>
 
-      <!-- Actions -->
       <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-end gap-2.5">
         <button
           type="button"

@@ -4,6 +4,10 @@ export async function findUserByEmail(email) {
     return await Auth.findUserByEmail(email);
 }
 
+export async function findUserById(userId) {
+    return await Auth.findUserById(userId);
+}
+
 export async function createUser(nom, prenom, email, passwordHash) {
     return await Auth.createUser(nom, prenom, email, passwordHash);
 }
@@ -18,4 +22,16 @@ export async function deleteUser(userId) {
 
 export async function getUsers(){
     return await Auth.getUsers();
+}
+
+export async function updateUserByAdmin(userId, nom, prenom, email) {
+    return await Auth.updateUserByAdmin(userId, nom, prenom, email);
+}
+
+export async function setTemporaryPassword(userId, passwordHash) {
+    return await Auth.setTemporaryPassword(userId, passwordHash);
+}
+
+export async function updatePassword(userId, passwordHash) {
+    return await Auth.updatePassword(userId, passwordHash);
 }

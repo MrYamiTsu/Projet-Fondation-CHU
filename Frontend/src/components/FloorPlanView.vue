@@ -1,6 +1,5 @@
 <template>
   <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
-    <!-- En-tête du panneau d'étage -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
       <div>
         <div class="flex items-center gap-2">
@@ -56,7 +55,6 @@
       </div>
     </div>
 
-    <!-- Barre d'actions : Filtre par dates & Légende dynamique -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
       <div class="flex items-center gap-2 flex-wrap flex-1">
         <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -90,7 +88,6 @@
         </button>
       </div>
 
-      <!-- Légende dynamique -->
       <div class="text-xs text-slate-600 font-medium flex items-center gap-3 shrink-0">
         <template v-if="hasDateRange">
           <span class="flex items-center gap-1.5">
@@ -111,7 +108,6 @@
       </div>
     </div>
 
-    <!-- Sélecteur des étages (Onglets) -->
     <div class="flex items-center justify-between gap-3 flex-wrap">
       <div class="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
         <span class="text-xs font-bold text-slate-500 uppercase tracking-wider shrink-0 mr-1">
@@ -144,13 +140,11 @@
         </button>
       </div>
 
-      <!-- Résumé du nombre disponible si des dates sont actives -->
       <div v-if="hasDateRange && currentPins.length > 0" class="text-xs font-semibold text-slate-600">
         <span class="text-emerald-700 font-bold">{{ availablePinsCount }}</span> / {{ currentPins.length }} disponibles sur cette période
       </div>
     </div>
 
-    <!-- Bannière informative si le mode placement de pin est actif -->
     <div
       v-if="isPinPlacementModeActive"
       class="bg-amber-50 border border-amber-300 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900 shadow-xs"
@@ -169,7 +163,6 @@
       </button>
     </div>
 
-    <!-- Plan d'étage avec l'image réelle et les pins positionnés -->
     <div
       v-if="currentEtage"
       ref="planContainer"
@@ -179,7 +172,6 @@
         isPinPlacementModeActive ? 'cursor-crosshair ring-2 ring-amber-400' : '',
       ]"
     >
-      <!-- Image réelle de l'étage (Cloudinary ou local) -->
       <img
         v-if="currentEtage.image_url"
         :src="currentEtage.image_url"
@@ -187,13 +179,11 @@
         class="w-full max-h-[550px] object-contain select-none block"
         loading="lazy"
       />
-      <!-- Grille neutre si aucune image n'est encore configurée -->
       <div
         v-else
         class="w-full h-[450px] map-grid bg-slate-50 select-none"
       ></div>
 
-      <!-- Pins positionnés sur l'image ou la grille -->
       <div
         v-for="pin in currentPins"
         :key="pin.id"
@@ -239,7 +229,6 @@
       </div>
     </div>
 
-    <!-- Détail de l'emplacement sélectionné sur le plan -->
     <div
       v-if="selectedPin"
       class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -302,7 +291,6 @@
       </div>
     </div>
 
-    <!-- Modal d'administration de l'image de plan -->
     <EtageImageModal
       :is-open="isImageModalOpen"
       :etage="currentEtage"
@@ -310,7 +298,6 @@
       @close="isImageModalOpen = false"
     />
 
-    <!-- Modal d'association d'un emplacement à un pin -->
     <PinPlacementModal
       :is-open="isPinPlacementModalOpen"
       :etage="currentEtage"

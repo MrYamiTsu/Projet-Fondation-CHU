@@ -69,6 +69,12 @@
               <dt class="mb-1 text-xs text-gray-500">Date de fin</dt>
               <dd class="text-sm font-medium text-gray-900">{{ formatDate(reservation.date_fin) }}</dd>
             </div>
+            <div>
+              <dt class="mb-1 text-xs text-gray-500">Prix</dt>
+              <dd class="text-sm font-medium text-gray-900">
+                {{ reservation.prix == null ? '—' : formatMontant.format(reservation.prix) }}
+              </dd>
+            </div>
           </dl>
 
           <div class="mt-5 border-t border-gray-100 pt-4">
@@ -207,6 +213,7 @@ import { format, isValid, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useAuthStore } from '../stores/auth.js'
 import { useReservationStore } from '../stores/reservations.js'
+import { formatMontant } from '../composables/useCalculsEmplacement'
 
 const authStore = useAuthStore()
 const reservationStore = useReservationStore()
@@ -231,6 +238,7 @@ const statuses = {
   pending: { label: 'En attente', color: 'bg-yellow-100 text-yellow-700' },
   confirmed: { label: 'Confirmée', color: 'bg-green-100 text-green-700' },
   cancelled: { label: 'Annulée', color: 'bg-red-100 text-red-700' },
+  completed: { label: 'Terminée', color: 'bg-slate-100 text-slate-700' },
 }
 
 const dialogs = {

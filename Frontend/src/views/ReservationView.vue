@@ -15,7 +15,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       <aside class="lg:sticky lg:top-24">
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div class="aspect-4/3 bg-gray-50 relative flex items-center justify-center overflow-hidden">
+          <div ref="zoneApercu" class="aspect-4/3 bg-gray-50 relative flex items-center justify-center overflow-hidden">
             <img v-if="plot?.image" :src="plot.image" :alt="plot.name || 'Image de l\'emplacement'"
               class="w-full h-full object-cover" />
             <div v-else class="flex flex-col items-center gap-2 text-gray-400">
@@ -26,8 +26,20 @@
               <span class="text-sm">Aucune image disponible</span>
             </div>
 
-            <img v-if="previewUrl" :src="previewUrl" alt="Aperçu du logo"
-              class="absolute inset-0 m-auto max-w-[50%] max-h-[50%] object-contain drop-shadow-lg" />
+            <img v-if="previewUrl" :src="previewUrl" draggable="false" tabindex="0"
+              alt="Aperçu du logo. Glissez-le ou utilisez les flèches du clavier pour le déplacer."
+              class="absolute h-auto object-contain drop-shadow-lg cursor-grab active:cursor-grabbing touch-none select-none focus:outline-2 focus:outline-offset-2 focus:outline-fchu-paisible"
+              :style="{
+                left: `${logo.x}%`,
+                top: `${logo.y}%`,
+                width: `${logo.taille}%`,
+                transform: 'translate(-50%, -50%)',
+              }"
+              @pointerdown.prevent="commencerGlisser"
+              @pointermove="glisser"
+              @pointerup="arreterGlisser"
+              @pointercancel="arreterGlisser"
+              @keydown="deplacerAuClavier" />
           </div>
           <div v-if="plot" class="p-4">
             <p class="text-sm font-medium text-gray-900">
@@ -82,6 +94,21 @@
 
           <img v-if="previewUrl" :src="previewUrl" alt="Aperçu de l'image"
             class="mt-3 max-h-40 rounded-lg border border-gray-200 object-contain" />
+
+          <div v-if="previewUrl" class="mt-3 space-y-2">
+            <p class="text-xs text-gray-500">
+              Glissez le logo sur l'image de l'emplacement pour le placer où vous voulez.
+            </p>
+            <label for="taille_logo" class="block text-sm font-medium text-gray-900">
+              Taille du logo : {{ logo.taille }} %
+            </label>
+            <input id="taille_logo" v-model.number="logo.taille" type="range" min="10" max="100" step="1"
+              class="w-full cursor-pointer accent-fchu-paisible" />
+            <button type="button" @click="recentrerLogo"
+              class="text-xs font-semibold text-fchu-paisible hover:underline cursor-pointer">
+              Recentrer le logo
+            </button>
+          </div>
         </div>
 
 
@@ -197,6 +224,64 @@ const MAX_SIZE = 5 * 1024 * 1024 // 5 Mo
 const form = reactive({ nom: '', type: '', image: null, start: '', end: '' })
 const fileError = ref('')
 const previewUrl = ref('')
+
+// Position du centre du logo et sa largeur, en % de l'image de l'emplacement
+const LOGO_PAR_DEFAUT = { x: 50, y: 50, taille: 50 }
+const PAS_CLAVIER = 2
+const logo = reactive({ ...LOGO_PAR_DEFAUT })
+const zoneApercu = ref(null)
+let glissement = null
+
+function borner(valeur) {
+  return Math.min(100, Math.max(0, valeur))
+}
+
+function recentrerLogo() {
+  Object.assign(logo, LOGO_PAR_DEFAUT)
+}
+
+function commencerGlisser(event) {
+  const zone = zoneApercu.value?.getBoundingClientRect()
+  if (!zone) return
+
+  glissement = {
+    departX: event.clientX,
+    departY: event.clientY,
+    x: logo.x,
+    y: logo.y,
+    largeur: zone.width,
+    hauteur: zone.height,
+  }
+  event.currentTarget.setPointerCapture(event.pointerId)
+}
+
+function glisser(event) {
+  if (!glissement) return
+
+  logo.x = borner(glissement.x + ((event.clientX - glissement.departX) / glissement.largeur) * 100)
+  logo.y = borner(glissement.y + ((event.clientY - glissement.departY) / glissement.hauteur) * 100)
+}
+
+function arreterGlisser(event) {
+  if (!glissement) return
+  glissement = null
+  event.currentTarget.releasePointerCapture?.(event.pointerId)
+}
+
+function deplacerAuClavier(event) {
+  const deplacements = {
+    ArrowLeft: [-PAS_CLAVIER, 0],
+    ArrowRight: [PAS_CLAVIER, 0],
+    ArrowUp: [0, -PAS_CLAVIER],
+    ArrowDown: [0, PAS_CLAVIER],
+  }
+  const deplacement = deplacements[event.key]
+  if (!deplacement) return
+
+  event.preventDefault()
+  logo.x = borner(logo.x + deplacement[0])
+  logo.y = borner(logo.y + deplacement[1])
+}
 const reservationError = ref('')
 const confirmedRoute = shallowRef(null)
 const showConfirmation = computed(() => confirmedRoute.value === router.currentRoute.value)
@@ -228,6 +313,7 @@ function onFileChange(e) {
 
   form.image = file
   previewUrl.value = URL.createObjectURL(file)
+  recentrerLogo()
 }
 
 

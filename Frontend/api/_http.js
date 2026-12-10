@@ -1,13 +1,17 @@
 import jwt from 'jsonwebtoken';
 
-// Doit rester identique à la valeur de repli de api/auth/login.js et register.js.
-const JWT_SECRET_PAR_DEFAUT = 'fondation_chu_secret_jwt_key_2026_super_secure';
-
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
+}
+
+export function lireSecretJwt() {
+  if (!process.env.JWT_SECRET) {
+    throw new HttpError(500, 'JWT_SECRET non configuré');
+  }
+  return process.env.JWT_SECRET;
 }
 
 export function setCors(res, methods) {
@@ -47,8 +51,9 @@ export function authenticate(req) {
     throw new HttpError(401, 'Utilisateur non authentifié');
   }
 
+  const secret = lireSecretJwt();
   try {
-    return jwt.verify(header.slice(7), process.env.JWT_SECRET || JWT_SECRET_PAR_DEFAUT);
+    return jwt.verify(header.slice(7), secret);
   } catch {
     throw new HttpError(401, 'Token invalide ou expiré');
   }

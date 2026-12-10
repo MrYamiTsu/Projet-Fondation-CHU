@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import pool from '../_db.js';
+import { lireSecretJwt } from '../_http.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -36,10 +37,9 @@ export default async function handler(req, res) {
     const result = await pool.query(insertReq, [nom, prenom || '', email, passwordHash]);
     const nouvelUtilisateur = result.rows[0];
 
-    const jwtSecret = process.env.JWT_SECRET || 'fondation_chu_secret_jwt_key_2026_super_secure';
     const token = jwt.sign(
       { id: nouvelUtilisateur.id, role: nouvelUtilisateur.role },
-      jwtSecret,
+      lireSecretJwt(),
       { expiresIn: '24h' }
     );
 

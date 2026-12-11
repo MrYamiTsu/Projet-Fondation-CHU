@@ -4,7 +4,6 @@ import { useHopitauxStore } from '../stores/hopitaux'
 import { useAuthStore } from '../stores/auth'
 import { useToastStore } from '../stores/toast'
 import { validerPhoto, TYPES_PHOTO } from '../utils/validationHopital'
-import BoutonIcone from './BoutonIcone.vue'
 import ConfirmDeleteModal from './ConfirmDeleteModal.vue'
 
 const props = defineProps({
@@ -29,7 +28,6 @@ const idDeclencheur = computed(() => `photo-hopital-${props.hopital.id}`)
 const idErreur = computed(() => `${idDeclencheur.value}-erreur`)
 const descriptionErreur = computed(() => (erreur.value ? idErreur.value : undefined))
 const nomCourt = computed(() => props.hopital.acronyme || props.hopital.nom)
-const nomAccessible = (action) => `${action} — ${nomCourt.value}`
 
 function afficherErreur(message, status) {
   erreur.value = message
@@ -131,60 +129,6 @@ function fermerConfirmation() {
       {{ hopital.acronyme }}
     </span>
 
-    <form
-      v-if="photo"
-      class="absolute inset-x-0 bottom-0 z-10 flex justify-end gap-2 bg-linear-to-t from-slate-900/70 to-transparent p-2 pt-6"
-      @submit.prevent="enregistrer"
-    >
-      <button
-        type="button"
-        :disabled="envoiEnCours"
-        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-        @click="annuler"
-      >
-        Annuler
-      </button>
-      <button
-        ref="boutonEnregistrer"
-        type="submit"
-        :disabled="envoiEnCours"
-        :aria-describedby="descriptionErreur"
-        class="cursor-pointer rounded-lg bg-fchu-paisible px-3 py-2 text-sm font-semibold text-white hover:bg-fchu-paisible-dark disabled:opacity-50"
-      >
-        Enregistrer<span class="sr-only"> la photo — {{ nomCourt }}</span>
-      </button>
-    </form>
-    <div v-else class="absolute right-2 top-2 z-10 flex gap-1.5">
-      <BoutonIcone
-        v-if="!hopital.image_url"
-        :id="idDeclencheur"
-        icone="fa-camera"
-        libelle="Ajouter une photo"
-        :nom-accessible="nomAccessible('Ajouter une photo')"
-        :aria-describedby="descriptionErreur"
-        @click="ouvrirSelecteur"
-      />
-      <template v-else>
-        <BoutonIcone
-          :id="idDeclencheur"
-          icone="fa-pen"
-          libelle="Changer la photo"
-          :nom-accessible="nomAccessible('Changer la photo')"
-          :aria-describedby="descriptionErreur"
-          @click="ouvrirSelecteur"
-        />
-        <button
-          ref="boutonRetirer"
-          type="button"
-          class="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 text-sm font-semibold text-red-700 shadow-sm hover:border-red-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible"
-          @click="confirmationOuverte = true"
-        >
-          <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-          Retirer<span class="sr-only"> la photo — {{ nomCourt }}</span>
-        </button>
-      </template>
-    </div>
-
     <div
       v-if="envoiEnCours"
       role="status"
@@ -193,6 +137,48 @@ function fermerConfirmation() {
       <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
       Envoi de la photo…
     </div>
+  </div>
+
+  <form v-if="photo" class="relative z-10 flex flex-wrap gap-2 px-3 pt-2.5" @submit.prevent="enregistrer">
+    <button
+      ref="boutonEnregistrer"
+      type="submit"
+      :disabled="envoiEnCours"
+      :aria-describedby="descriptionErreur"
+      class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible disabled:opacity-50 border-fchu-paisible bg-fchu-paisible text-white hover:bg-fchu-paisible-dark"
+    >
+      Enregistrer<span class="sr-only"> la photo — {{ nomCourt }}</span>
+    </button>
+    <button
+      type="button"
+      :disabled="envoiEnCours"
+      class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible disabled:opacity-50 border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+      @click="annuler"
+    >
+      Annuler
+    </button>
+  </form>
+  <div v-else class="relative z-10 flex flex-wrap gap-2 px-3 pt-2.5">
+    <button
+      :id="idDeclencheur"
+      type="button"
+      :aria-describedby="descriptionErreur"
+      class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible disabled:opacity-50 border-slate-300 bg-white text-fchu-paisible hover:bg-slate-50"
+      @click="ouvrirSelecteur"
+    >
+      <i class="fa-solid fa-camera" aria-hidden="true"></i>
+      {{ hopital.image_url ? 'Changer la photo' : 'Ajouter une photo' }}<span class="sr-only"> — {{ nomCourt }}</span>
+    </button>
+    <button
+      v-if="hopital.image_url"
+      ref="boutonRetirer"
+      type="button"
+      class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible disabled:opacity-50 border-red-200 bg-white text-red-700 hover:bg-red-50"
+      @click="confirmationOuverte = true"
+    >
+      <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+      Retirer la photo<span class="sr-only"> — {{ nomCourt }}</span>
+    </button>
   </div>
 
   <input

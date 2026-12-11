@@ -37,6 +37,7 @@ describe('hopital.model', () => {
 
     expect(await findAllHospitals()).toHaveLength(2);
     expect(derniereRequete()).toMatch(/ORDER BY id/);
+    expect(pool.query.mock.calls[0][1]).toEqual([false]);
   });
 
   it('filtre les emplacements par hôpital avec les champs calculés', async () => {

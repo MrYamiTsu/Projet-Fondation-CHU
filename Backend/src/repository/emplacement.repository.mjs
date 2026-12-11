@@ -28,8 +28,8 @@ export async function updatePlot(id, emplacement) {
     return await Emplacement.updatePlot(id, emplacement);
 }
 
-export async function deletePlot(id) {
-    return await Emplacement.deletePlot(id);
+export async function updatePlotActif(id, actif) {
+    return await Emplacement.updatePlotActif(id, actif);
 }
 
 export async function getFacteurs() {

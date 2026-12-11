@@ -51,10 +51,10 @@ export async function findPlotById(id) {
   return result.rows[0];
 }
 
-export async function findAllPlots() {
-  const requete = `${SELECT_EMPLACEMENT} ORDER BY emplacement.id`;
+export async function findAllPlots(inclureInactifs = false) {
+  const requete = `${SELECT_EMPLACEMENT} WHERE $1 OR hopital.actif IS NOT FALSE ORDER BY emplacement.id`;
 
-  const result = await pool.query(requete);
+  const result = await pool.query(requete, [inclureInactifs]);
 
   return result.rows;
 }

@@ -42,7 +42,8 @@ export async function findEtageById(id) {
 }
 
 const SELECT_ETAGES = `
-  SELECT etage.*, hopital.acronyme, hopital.nom AS hopital_nom
+  SELECT etage.*, hopital.acronyme, hopital.nom AS hopital_nom,
+         hopital.adresse, hopital.ville, hopital.province, hopital.code_postal
   FROM etage
   JOIN hopital ON etage.hopital_id = hopital.id
 `;
@@ -50,7 +51,7 @@ const SELECT_ETAGES = `
 export async function findAllEtageByHospital(nom) {
   const requete = `
     ${SELECT_ETAGES}
-    WHERE hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1
+    WHERE (hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1) AND etage.actif
     ORDER BY etage.niveau ASC
   `;
 
@@ -58,14 +59,14 @@ export async function findAllEtageByHospital(nom) {
   return ajouterPins(result.rows);
 }
 
-export async function findAllEtageByHopitalId(hopitalId) {
+export async function findAllEtageByHopitalId(hopitalId, inclureInactifs = false) {
   const requete = `
     ${SELECT_ETAGES}
-    WHERE etage.hopital_id = $1
+    WHERE etage.hopital_id = $1 AND ($2 OR etage.actif)
     ORDER BY etage.niveau ASC
   `;
 
-  const result = await pool.query(requete, [hopitalId]);
+  const result = await pool.query(requete, [hopitalId, inclureInactifs]);
   return ajouterPins(result.rows);
 }
 
@@ -120,13 +121,14 @@ export async function createEtage(hopital_id, niveau, nom) {
   return result.rows[0];
 }
 
-export async function deleteEtage(id) {
+export async function updateEtageActif(id, actif) {
   const requete = `
-    DELETE FROM etage
-    WHERE id = $1
+    UPDATE etage
+    SET actif = $1
+    WHERE id = $2
     RETURNING *
   `;
-  const result = await pool.query(requete, [id]);
+  const result = await pool.query(requete, [actif, id]);
   return result.rows[0];
 }
 

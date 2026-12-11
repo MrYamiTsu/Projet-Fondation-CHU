@@ -115,11 +115,12 @@ export async function changeUserRole(req, res, next) {
   }
 }
 
-export async function deactivateUser(req, res, next) {
+export async function setUserActif(req, res, next) {
   try {
     const userId = idAutreUtilisateur(req, 'Vous ne pouvez pas désactiver votre propre compte');
-    const utilisateur = await authService.deactivateUser(userId);
-    return envoyerSucces(req, res, 200, 'Compte désactivé avec succès', { utilisateur });
+    const utilisateur = await authService.setUserActif(userId, req.body?.actif);
+    const message = utilisateur.actif ? 'Compte réactivé avec succès' : 'Compte désactivé avec succès';
+    return envoyerSucces(req, res, 200, message, { utilisateur });
   } catch (erreur) {
     return next(erreur);
   }

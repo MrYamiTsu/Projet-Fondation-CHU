@@ -332,6 +332,7 @@ describe('api/hopitaux', () => {
     const res = await appel(hopitaux, { method: 'PATCH', route: '3/actif', token: tokenAdmin, body: { actif } })
     expect(res.statusCode).toBe(200)
     expect(query.mock.calls[0][1]).toEqual([actif, 3])
+    expect(query.mock.calls[0][0]).toMatch(/UPDATE emplacement SET actif = \$1 WHERE composante_id = \(SELECT id FROM hopital_modifie\)/)
     expect(res.body.data.hopital.actif).toBe(actif)
   })
 

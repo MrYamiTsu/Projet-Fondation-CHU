@@ -110,8 +110,10 @@ async function lister(req, res) {
 }
 
 async function afficher(req, res, idBrut) {
-  const hopital = await hopitalParId(parseId(idBrut, 'Veuillez fournir un id valide'));
-  if (!hopital) {
+  const id = parseId(idBrut, 'Veuillez fournir un id valide');
+  const tous = inclureInactifs(req);
+  const hopital = await hopitalParId(id);
+  if (!hopital || (hopital.actif === false && !tous)) {
     throw new HttpError(404, 'Aucun hôpital trouvé avec cet id');
   }
   return sendSuccess(req, res, 200, 'Hôpital récupéré avec succès', { hopital });

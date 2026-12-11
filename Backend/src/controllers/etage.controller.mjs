@@ -18,7 +18,7 @@ export async function getAllEtageByHospital(req, res) {
         const { nom, hopital_id: hopitalId } = req.query;
         const etages = hopitalId === undefined
             ? await etageService.getAllEtageByHospital(nom)
-            : await etageService.getAllEtageByHopitalId(hopitalId);
+            : await etageService.getAllEtageByHopitalId(hopitalId, req.query.tous === "true");
         res.json(etages);
     } catch (error) {
         res.status(error.status || 500).json({ message: error.message });
@@ -35,14 +35,10 @@ export async function createEtage(req, res) {
     }
 }
 
-export async function deleteEtage(req, res) {
+export async function setEtageActif(req, res) {
     try {
-        const id = req.params.id;
-        const deletedEtage = await etageService.deleteEtage(id);
-        if (!deletedEtage) {
-            return res.status(404).json({ message: 'Étage non trouvé' });
-        }
-        res.json(deletedEtage);
+        const etage = await etageService.setEtageActif(req.params.id, req.body?.actif);
+        res.json(etage);
     } catch (error) {
         res.status(error.status || 500).json({ message: error.message });
     }

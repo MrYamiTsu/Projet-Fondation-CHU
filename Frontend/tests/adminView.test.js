@@ -136,11 +136,10 @@ describe('AdminView — hôpital sans étage', () => {
 
 describe('AdminView — activation d’un emplacement', () => {
   it.each([
-    ['', 3],
+    ['', 2],
     ['available', 1],
     ['reserved', 1],
-    ['inactive', 1],
-  ])('le filtre de statut « %s » garde %i emplacement(s), sans mêler les inactifs', async (statut, attendu) => {
+  ])('le filtre de statut « %s » garde %i emplacement(s) actif(s)', async (statut, attendu) => {
     const plotsStore = usePlotsStore()
     plotsStore.plots = [
       { id: 1, name: 'A', hospital: 'HDQ', available: true, actif: true },
@@ -151,13 +150,34 @@ describe('AdminView — activation d’un emplacement', () => {
 
     await wrapper.findAll('select')[1].setValue(statut)
 
-    expect(wrapper.findAll('tbody button:is(:has(.fa-ban), :has(.fa-rotate-left))')).toHaveLength(attendu)
+    expect(wrapper.findAll('tbody button:has(.fa-ban)')).toHaveLength(attendu)
+    expect(wrapper.find('tbody').text()).not.toContain('C')
+  })
+
+  it('range les inactifs dans leur section, filtrés par la recherche et l’hôpital', async () => {
+    const plotsStore = usePlotsStore()
+    plotsStore.plots = [
+      { id: 1, name: 'Aile A', hospital: 'HDQ', sector: 'Urgence', available: true, actif: true },
+      { id: 2, name: 'Aile B', hospital: 'HDQ', sector: 'Cardio', available: true, actif: false },
+      { id: 3, name: 'Aile C', hospital: 'CHUL', sector: 'Pédiatrie', available: true, actif: false },
+    ]
+    const wrapper = await monter()
+    const section = () => wrapper.find('[data-test="emplacements-inactifs"]')
+
+    expect(section().element.open).toBe(false)
+    expect(section().text()).toContain('Cardio')
+    expect(section().findAll('li button')).toHaveLength(2)
+    expect(wrapper.find('tbody').text()).not.toContain('Aile B')
+
+    await wrapper.find('input[type="text"]').setValue('pédiatrie')
+    expect(section().findAll('li')).toHaveLength(1)
+    expect(section().text()).toContain('CHUL')
   })
 
   it.each([
-    ['désactive un emplacement actif', true, '.fa-ban', 'DESACTIVER', false],
-    ['réactive un emplacement inactif', false, '.fa-rotate-left', 'REACTIVER', true],
-  ])('%s seulement après la double confirmation', async (_cas, actif, icone, mot, attendu) => {
+    ['désactive un emplacement actif', true, 'tbody button:has(.fa-ban)', 'DESACTIVER', false],
+    ['réactive un emplacement inactif depuis la section', false, '[data-test="emplacements-inactifs"] li button', 'REACTIVER', true],
+  ])('%s seulement après la double confirmation', async (_cas, actif, selecteur, mot, attendu) => {
     const plotsStore = usePlotsStore()
     const changer = vi.spyOn(plotsStore, 'changerActif').mockResolvedValue()
     plotsStore.plots = [{ id: 5, name: 'Aile A', hospital: 'HDQ', available: true, actif }]
@@ -165,7 +185,7 @@ describe('AdminView — activation d’un emplacement', () => {
     await flushPromises()
     const dialogue = () => document.body.querySelector('[role="alertdialog"]')
 
-    await wrapper.find(`tbody button:has(${icone})`).trigger('click')
+    await wrapper.find(selecteur).trigger('click')
     dialogue().querySelectorAll('button')[1].click()
     await flushPromises()
     const saisie = dialogue().querySelector('input')
@@ -178,6 +198,7 @@ describe('AdminView — activation d’un emplacement', () => {
 
     expect(changer).toHaveBeenCalledWith(5, attendu)
     expect(dialogue()).toBeNull()
+    expect(document.activeElement).toBe(wrapper.find('[data-test="emplacements-inactifs"] summary').element)
     wrapper.unmount()
   })
 })

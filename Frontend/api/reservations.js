@@ -16,6 +16,8 @@ const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MESSAGE_ID_RESERVATION = 'Identifiant de réservation invalide';
 const MESSAGE_ID_EMPLACEMENT = "Identifiant d'emplacement invalide";
 const MESSAGE_INTROUVABLE = 'Réservation introuvable';
+// Message à garder synchronisé avec Backend/src/services/reservation.service.mjs.
+const MESSAGE_HOPITAL_INACTIF = 'Cet hôpital est désactivé : ses emplacements ne peuvent plus être réservés';
 
 function estDateValide(valeur) {
   if (typeof valeur !== 'string' || !FORMAT_DATE.test(valeur)) return false;
@@ -68,12 +70,23 @@ async function verifierDisponibilite(emplacementId, dateDebut, dateFin, idAIgnor
   }
 }
 
-async function calculerPrix(emplacementId, dateDebut, dateFin) {
-  const { rows } = await pool.query('SELECT valeur_toponymique FROM emplacement WHERE id = $1', [emplacementId]);
+async function lireEmplacement(emplacementId) {
+  const { rows } = await pool.query(
+    `SELECT e.valeur_toponymique, h.actif IS NOT FALSE AS hopital_actif
+       FROM emplacement e
+       LEFT JOIN hopital h ON h.id = e.composante_id
+      WHERE e.id = $1`,
+    [emplacementId],
+  );
   if (!rows[0]) {
     throw new HttpError(404, 'Emplacement introuvable');
   }
-  return calculerPrixReservation(rows[0].valeur_toponymique, dateDebut, dateFin);
+  return rows[0];
+}
+
+async function calculerPrix(emplacementId, dateDebut, dateFin) {
+  const emplacement = await lireEmplacement(emplacementId);
+  return calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
 }
 
 function envoyerListe(req, res, message, reservations) {
@@ -105,7 +118,11 @@ async function creer(req, res) {
   }
   validerPeriode(dateDebut, dateFin);
 
-  const prix = await calculerPrix(idEmplacement, dateDebut, dateFin);
+  const emplacement = await lireEmplacement(idEmplacement);
+  if (emplacement.hopital_actif === false) {
+    throw new HttpError(409, MESSAGE_HOPITAL_INACTIF);
+  }
+  const prix = calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
   await verifierDisponibilite(idEmplacement, dateDebut, dateFin);
 
   const { rows } = await pool.query(

@@ -90,10 +90,17 @@ export async function updateHospital(id, {
 
 export async function updateHospitalActif(id, actif) {
   const request = `
-    UPDATE hopital
-    SET actif = $1
-    WHERE id = $2
-    RETURNING *
+    WITH hopital_modifie AS (
+      UPDATE hopital
+      SET actif = $1
+      WHERE id = $2
+      RETURNING *
+    ), emplacements AS (
+      UPDATE emplacement
+      SET actif = $1
+      WHERE composante_id = (SELECT id FROM hopital_modifie)
+    )
+    SELECT * FROM hopital_modifie
   `;
 
   const result = await pool.query(request, [actif, id]);

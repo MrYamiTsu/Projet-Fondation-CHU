@@ -67,8 +67,22 @@ describe('PATCH /emplacements/:id/actif', () => {
     expect(modele.updatePlotActif).not.toHaveBeenCalled();
   });
 
+  it('refuse en 409 de réactiver un emplacement dont l’hôpital est désactivé', async () => {
+    modele.updatePlotActif.mockResolvedValue(undefined);
+    modele.findPlotById.mockResolvedValue({ id: 5, actif: false });
+
+    const res = await request(app)
+      .patch('/api/emplacements/5/actif')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ actif: true });
+
+    expect(res.status).toBe(409);
+    expect(JSON.stringify(res.body)).toContain("Réactivez d'abord l'hôpital.");
+  });
+
   it('retourne 404 si l’emplacement n’existe pas', async () => {
     modele.updatePlotActif.mockResolvedValue(undefined);
+    modele.findPlotById.mockResolvedValue(null);
 
     const res = await request(app)
       .patch('/api/emplacements/99/actif')

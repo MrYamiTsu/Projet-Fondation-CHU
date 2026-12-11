@@ -21,7 +21,7 @@ const description = computed(() => {
 <template>
   <div>
     <label :for="id" class="mb-1 block text-sm font-medium">{{ libelle }}</label>
-    <p v-if="aide" :id="`${id}-aide`" class="mb-1 text-xs text-slate-500">{{ aide }}</p>
+    <p v-if="aide" :id="`${id}-aide`" class="mb-1 text-xs text-slate-500">{{ aide }}<slot name="aide" /></p>
     <div class="flex items-center gap-2">
       <input
         :id="id"

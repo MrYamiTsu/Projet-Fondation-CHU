@@ -39,6 +39,12 @@ async function creer(req, res) {
   if (!emplacement) {
     throw new HttpError(404, 'Emplacement non trouvé');
   }
+  if (emplacement.composante_id !== etage.hopital_id) {
+    throw new HttpError(409, "Cet emplacement n'appartient pas à l'hôpital de cet étage");
+  }
+  if (etage.actif === false || emplacement.actif === false) {
+    throw new HttpError(409, 'Impossible de placer un pin sur un étage ou un emplacement désactivé');
+  }
 
   const { rows } = await pool.query(
     `INSERT INTO pin_emplacement (hopital_id, etage_id, emplacement_id, x, y)

@@ -66,6 +66,7 @@ describe("pinService.createPin", () => {
     });
     pinRepo.getEmplacementById.mockResolvedValue({
       id: 10,
+      composante_id: 2,
       no_local_pavillon: "CHUL-RC-001",
       lieu_specifique: "Hall",
       valeur_toponymique: 50000,
@@ -86,6 +87,23 @@ describe("pinService.createPin", () => {
     expect(result.id).toBe(5);
     expect(result.no_local_pavillon).toBe("CHUL-RC-001");
     expect(result.lieu_specifique).toBe("Hall");
+  });
+});
+
+describe("pinService.createPin refuse les liens invalides", () => {
+  const etage = { id: 1, hopital_id: 2, actif: true, image_url: "https://example.com/plan.png" };
+  const emplacement = { id: 10, composante_id: 2, actif: true };
+
+  it.each([
+    ["un emplacement d'un autre hôpital", etage, { ...emplacement, composante_id: 3 }],
+    ["un étage inactif", { ...etage, actif: false }, emplacement],
+    ["un emplacement inactif", etage, { ...emplacement, actif: false }],
+  ])("renvoie 409 pour %s", async (_cas, etageLu, emplacementLu) => {
+    etageRepo.getEtageById.mockResolvedValue(etageLu);
+    pinRepo.getEmplacementById.mockResolvedValue(emplacementLu);
+
+    await expect(pinService.createPin(1, 10, 0.5, 0.5)).rejects.toMatchObject({ status: 409 });
+    expect(pinRepo.createPin).not.toHaveBeenCalled();
   });
 });
 

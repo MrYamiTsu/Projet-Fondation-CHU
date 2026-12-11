@@ -235,7 +235,9 @@ export async function deleteImageFromPlot(id) {
 }
 
 export async function updatePlotActif(id, actif) {
-  const requete = 'UPDATE emplacement SET actif = $1 WHERE id = $2 RETURNING id';
+  const requete = `UPDATE emplacement SET actif = $1
+    WHERE id = $2 AND (NOT $1 OR EXISTS (SELECT 1 FROM hopital WHERE id = emplacement.composante_id AND actif))
+    RETURNING id`;
 
   const result = await pool.query(requete, [actif, id]);
 

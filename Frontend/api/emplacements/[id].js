@@ -77,8 +77,16 @@ export default async function handler(req, res) {
       if (typeof actif !== 'boolean') {
         throw new HttpError(400, 'Le champ actif doit être vrai ou faux');
       }
-      const result = await pool.query('UPDATE emplacement SET actif = $1 WHERE id = $2 RETURNING id', [actif, id]);
+      const result = await pool.query(
+        `UPDATE emplacement SET actif = $1
+          WHERE id = $2 AND (NOT $1 OR EXISTS (SELECT 1 FROM hopital WHERE id = emplacement.composante_id AND actif))
+          RETURNING id`,
+        [actif, id],
+      );
       if (!result.rows[0]) {
+        if (await emplacementParId(id)) {
+          throw new HttpError(409, "Cet hôpital est désactivé. Réactivez d'abord l'hôpital.");
+        }
         throw new HttpError(404, 'Emplacement introuvable');
       }
       const emplacement = await emplacementParId(id);

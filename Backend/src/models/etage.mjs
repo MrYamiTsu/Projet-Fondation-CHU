@@ -51,7 +51,7 @@ const SELECT_ETAGES = `
 export async function findAllEtageByHospital(nom) {
   const requete = `
     ${SELECT_ETAGES}
-    WHERE (hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1) AND etage.actif
+    WHERE (hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1) AND etage.actif AND hopital.actif
     ORDER BY etage.niveau ASC
   `;
 
@@ -62,7 +62,7 @@ export async function findAllEtageByHospital(nom) {
 export async function findAllEtageByHopitalId(hopitalId, inclureInactifs = false) {
   const requete = `
     ${SELECT_ETAGES}
-    WHERE etage.hopital_id = $1 AND ($2 OR etage.actif)
+    WHERE etage.hopital_id = $1 AND ($2 OR (etage.actif AND hopital.actif))
     ORDER BY etage.niveau ASC
   `;
 

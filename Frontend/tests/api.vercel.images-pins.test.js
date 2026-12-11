@@ -304,7 +304,7 @@ describe('api/pins', () => {
   it('POST crée le pin et renvoie les infos de l’emplacement (201)', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: 3, hopital_id: 1, image_url: 'https://img' }] })
-      .mockResolvedValueOnce({ rows: [{ id: 5, lieu_specifique: 'Hall' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 5, composante_id: 1, lieu_specifique: 'Hall' }] })
       .mockResolvedValueOnce({ rows: [{ id: 11, etage_id: 3, emplacement_id: 5 }] })
 
     const res = reponse()
@@ -314,6 +314,20 @@ describe('api/pins', () => {
     expect(res.body).toMatchObject({ id: 11, lieu_specifique: 'Hall' })
     expect(query.mock.calls[2][0]).toContain('ON CONFLICT (emplacement_id)')
     expect(query.mock.calls[2][1]).toEqual([1, 3, 5, 0.25, 0.75])
+  })
+
+  it.each([
+    ['un emplacement d’un autre hôpital', {}, { composante_id: 2 }],
+    ['un étage inactif', { actif: false }, {}],
+    ['un emplacement inactif', {}, { actif: false }],
+  ])('POST refuse %s (409)', async (_cas, etage, emplacement) => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 3, hopital_id: 1, actif: true, image_url: 'https://img', ...etage }] })
+      .mockResolvedValueOnce({ rows: [{ id: 5, composante_id: 1, actif: true, ...emplacement }] })
+    const res = reponse()
+    await pins(requeteJson({ method: 'POST', token: tokenAdmin, body: corps }), res)
+    expect(res.statusCode).toBe(409)
+    expect(query).toHaveBeenCalledTimes(2)
   })
 
   it('POST refuse un étage sans image (409)', async () => {

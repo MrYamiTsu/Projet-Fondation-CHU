@@ -245,11 +245,29 @@ describe('api/reservations', () => {
   it('PATCH /:id/confirm par un admin', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: 5, emplacement_id: 4, date_debut: '2027-01-01', date_fin: '2027-01-05' }] })
+      .mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500, hopital_actif: true, emplacement_actif: true }] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ id: 5, statut: 'confirmed' }] })
     const res = await appel(reservations, { method: 'PATCH', route: '5/confirm', token: tokenAdmin })
     expect(res.statusCode).toBe(200)
     expect(res.body.data.reservation.statut).toBe('confirmed')
+  })
+
+  it.each([
+    ['PATCH /:id/confirm', { method: 'PATCH', route: '5/confirm', token: tokenAdmin }],
+    ['PUT /me/:id', { method: 'PUT', route: 'me/5', token: tokenUser, body: { dateDebut: '2027-03-01', dateFin: '2027-03-10' } }],
+  ])('%s refuse une réservation en attente sur un élément désactivé (409)', async (_cas, requete) => {
+    for (const etat of [{ hopital_actif: false }, { emplacement_actif: false }]) {
+      query.mockReset()
+      query.mockImplementation(async (sql) => {
+        if (/FROM emplacement e/.test(sql)) return { rows: [{ valeur_toponymique: 36500, ...etat }] }
+        if (/UPDATE/.test(sql)) return { rows: [{ id: 5 }] }
+        return { rows: [{ id: 5, utilisateur_id: 7, statut: 'pending', emplacement_id: 4, date_debut: '2027-01-01', date_fin: '2027-01-05' }] }
+      })
+      const res = await appel(reservations, requete)
+      expect(res.statusCode).toBe(409)
+      expect(query.mock.calls.some(([sql]) => /UPDATE/.test(sql))).toBe(false)
+    }
   })
 
   it('route inconnue → 404 JSON (jamais de HTML)', async () => {
@@ -307,6 +325,16 @@ describe('api/hopitaux', () => {
   ])('GET /:id/emplacements d’un hôpital inactif : %s', async (_cas, q, token, status) => {
     query.mockResolvedValueOnce({ rows: [{ id: 2, actif: false }] }).mockResolvedValueOnce({ rows: [] })
     const res = await appel(hopitaux, { route: '2/emplacements', query: q, token })
+    expect(res.statusCode).toBe(status)
+  })
+
+  it.each([
+    ['cache au public', {}, undefined, 404],
+    ['montre à un admin', { tous: 'true' }, tokenAdmin, 200],
+    ['refuse tous=true sans jeton', { tous: 'true' }, undefined, 401],
+  ])('GET /:id d’un hôpital inactif : %s', async (_cas, q, token, status) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 2, actif: false }] })
+    const res = await appel(hopitaux, { route: '2', query: q, token })
     expect(res.statusCode).toBe(status)
   })
 
@@ -560,8 +588,8 @@ describe('api/etages', () => {
   })
 
   it.each([
-    ['?nom=', { nom: 'CHUL' }, /AND etage\.actif/],
-    ['?hopital_id=', { hopital_id: '4' }, /AND \(\$2 OR etage\.actif\)/],
+    ['?nom=', { nom: 'CHUL' }, /AND etage\.actif AND hopital\.actif/],
+    ['?hopital_id=', { hopital_id: '4' }, /AND \(\$2 OR \(etage\.actif AND hopital\.actif\)\)/],
   ])('GET %s exclut les étages inactifs du public', async (_cas, q, filtre) => {
     query.mockResolvedValueOnce({ rows: [] })
     await appel(etages, { query: q })
@@ -728,9 +756,17 @@ describe('PATCH /api/emplacements/:id/actif', () => {
   })
 
   it('404 si l’emplacement n’existe pas', async () => {
-    query.mockResolvedValueOnce({ rows: [] })
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] })
     const res = await patch(tokenAdmin, { actif: true }, '99')
     expect(res.statusCode).toBe(404)
+  })
+
+  it('409 pour réactiver un emplacement dont l’hôpital est désactivé', async () => {
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ id: 5, actif: false }] })
+    const res = await patch(tokenAdmin, { actif: true })
+    expect(res.statusCode).toBe(409)
+    expect(res.body.message).toContain("Réactivez d'abord l'hôpital.")
+    expect(query.mock.calls[0][0]).toMatch(/NOT \$1 OR EXISTS \(SELECT 1 FROM hopital WHERE id = emplacement\.composante_id AND actif\)/)
   })
 
   it('404 hors de la route actif', async () => {
@@ -744,7 +780,7 @@ describe('PATCH /api/emplacements/:id/actif', () => {
     const res = await patch(tokenAdmin, { actif })
 
     expect(res.statusCode).toBe(200)
-    expect(query.mock.calls[0]).toEqual(['UPDATE emplacement SET actif = $1 WHERE id = $2 RETURNING id', [actif, 5]])
+    expect(query.mock.calls[0][1]).toEqual([actif, 5])
     expect(query.mock.calls.some(([sql]) => /DELETE/i.test(sql))).toBe(false)
     expect(res.body.data.emplacement.actif).toBe(actif)
   })

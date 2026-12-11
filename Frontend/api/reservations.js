@@ -82,6 +82,12 @@ async function lireEmplacement(emplacementId) {
   if (!rows[0]) {
     throw new HttpError(404, 'Emplacement introuvable');
   }
+  if (rows[0].hopital_actif === false) {
+    throw new HttpError(409, MESSAGE_HOPITAL_INACTIF);
+  }
+  if (rows[0].emplacement_actif === false) {
+    throw new HttpError(409, MESSAGE_EMPLACEMENT_INACTIF);
+  }
   return rows[0];
 }
 
@@ -120,12 +126,6 @@ async function creer(req, res) {
   validerPeriode(dateDebut, dateFin);
 
   const emplacement = await lireEmplacement(idEmplacement);
-  if (emplacement.hopital_actif === false) {
-    throw new HttpError(409, MESSAGE_HOPITAL_INACTIF);
-  }
-  if (emplacement.emplacement_actif === false) {
-    throw new HttpError(409, MESSAGE_EMPLACEMENT_INACTIF);
-  }
   const prix = calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
   await verifierDisponibilite(idEmplacement, dateDebut, dateFin);
 
@@ -243,6 +243,7 @@ async function confirmer(req, res, id) {
     throw new HttpError(404, MESSAGE_INTROUVABLE);
   }
 
+  await lireEmplacement(demande.emplacement_id);
   await verifierDisponibilite(demande.emplacement_id, demande.date_debut, demande.date_fin, idReservation);
 
   const { rows } = await pool.query(

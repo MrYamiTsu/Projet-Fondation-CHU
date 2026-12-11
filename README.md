@@ -198,6 +198,7 @@ Les scripts de `Backend/bd/` ne s'exécutent qu'à la création initiale d'un vo
 | `006_hopital_apparence.sql` | Ajoute `icone`, `nom_court`, `specialite`, `quartier` sur `hopital` et initialise les 5 sites. | **Avant déploiement du code** |
 | `009_reservation_prix.sql` | Ajoute `prix` sur `reservation` et remplit les réservations existantes avec la valeur actuelle. | **Avant déploiement du code** |
 | `010_reservation_prix_annuel.sql` | Recalcule `prix` en années : valeur annuelle × nombre d'années, une année entamée comptant comme une année entière. | **Avant déploiement du code** |
+| `011_hopital_actif.sql` | Ajoute `actif` (vrai par défaut) sur `hopital` : un hôpital inactif est masqué au public et n'accepte plus de nouvelle réservation. | **Avant déploiement du code** |
 
 #### Exécution d'une migration
 
@@ -314,7 +315,7 @@ Les deux suites utilisent **Vitest** et couvrent l'authentification, les permiss
 
 Le projet est prévu pour être déployé sur **Vercel** avec une base **PostgreSQL Neon** et **Cloudinary** pour les médias :
 
-1. Appliquer les migrations SQL requises (`003`, `004`, `006`, `009`, `010` en particulier) sur la base cible **avant** de déployer le nouveau code.
+1. Appliquer les migrations SQL requises (`003`, `004`, `006`, `009`, `010`, `011` en particulier) sur la base cible **avant** de déployer le nouveau code.
 2. Configurer les variables d'environnement dans Vercel (Production et Preview) :
    - `DATABASE_URL`
    - `JWT_SECRET`

@@ -66,6 +66,7 @@ describe('PATCH /emplacements/:id/actif', () => {
     expect(res.status).toBe(status);
     expect(modele.updatePlotActif).not.toHaveBeenCalled();
   });
+});
 
   it('refuse en 409 de réactiver un emplacement dont l’hôpital est désactivé', async () => {
     modele.updatePlotActif.mockResolvedValue(undefined);
@@ -112,4 +113,3 @@ describe('PATCH /emplacements/:id/actif', () => {
 
     expect(res.status).toBe(404);
   });
-});

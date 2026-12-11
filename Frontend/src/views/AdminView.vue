@@ -137,6 +137,7 @@
               <option value="">Tous les statuts</option>
               <option value="available">Disponibles uniquement</option>
               <option value="reserved">Réservés uniquement</option>
+              <option value="inactive">Inactifs uniquement</option>
             </select>
 
             <span class="text-xs font-semibold text-slate-500 ml-2 hidden lg:inline">
@@ -173,6 +174,8 @@
                         class="w-12 h-10 rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0" />
                       <div>
                         <span class="font-bold text-slate-900 block text-sm">{{ plot.name }}</span>
+                        <span v-if="plot.actif === false"
+                          class="inline-block rounded-md bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white">Inactif</span>
                         <span class="text-[11px] text-slate-400">Ref: #{{ plot.id }}</span>
                       </div>
                     </div>

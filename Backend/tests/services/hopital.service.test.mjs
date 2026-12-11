@@ -72,7 +72,7 @@ describe('hopitalService.getHospitalEmplacements', () => {
 
     const resultat = await hopitalService.getHospitalEmplacements('2');
 
-    expect(modele.findHospitalEmplacements).toHaveBeenCalledWith(2);
+    expect(modele.findHospitalEmplacements).toHaveBeenCalledWith(2, undefined);
     expect(resultat).toEqual({ hopital: { id: 2, nom: 'HSFA' }, emplacements: [{ id: 10 }] });
   });
 });

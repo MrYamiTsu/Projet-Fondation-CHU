@@ -18,7 +18,7 @@ export function validateLogin(req, res, next) {
 }
 import jwt from 'jsonwebtoken';
 
-export function verifyToken(req, res, next) {
+function verifierJeton(req, next, accepterMdpTemporaire) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -33,15 +33,36 @@ export function verifyToken(req, res, next) {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     req.user = decoded;
-
-    next();
-
   } catch (erreur) {
     const authErreur = new Error("Token invalide ou expiré");
     authErreur.status = 401;
     return next(authErreur);
   }
+
+  if (req.user.doit_changer_mdp && !accepterMdpTemporaire) {
+    const erreur = new Error("Vous devez changer votre mot de passe");
+    erreur.status = 403;
+    return next(erreur);
+  }
+
+  next();
 }
+
+export function verifyToken(req, res, next) {
+  return verifierJeton(req, next, false);
+}
+
+export function verifyTokenForPasswordChange(req, res, next) {
+  return verifierJeton(req, next, true);
+}
+export function requireAdminSiTous(req, res, next) {
+  if (req.query?.tous !== 'true') {
+    return next();
+  }
+
+  return verifyToken(req, res, (erreur) => (erreur ? next(erreur) : requireAdmin(req, res, next)));
+}
+
 export function requireAdmin(req, res, next) {
   if (!req.user) {
     const erreur = new Error("Utilisateur non authentifié");

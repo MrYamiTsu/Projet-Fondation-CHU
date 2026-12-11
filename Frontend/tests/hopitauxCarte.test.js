@@ -29,6 +29,14 @@ describe('hopitauxPourCarte', () => {
     expect(hopitauxPourCarte(hopitauxApi, false)).toEqual([])
   })
 
+  it.each([
+    [true, 1],
+    [undefined, 1],
+    [false, 0],
+  ])('garde un hôpital dont actif vaut %s : %i sur la carte', (actif, attendus) => {
+    expect(hopitauxPourCarte([{ ...CHUL_BD, actif }], false)).toHaveLength(attendus)
+  })
+
   it('lit l’apparence enregistrée en base, quel que soit l’acronyme', () => {
     const [chul] = hopitauxPourCarte([{
       ...CHUL_BD,

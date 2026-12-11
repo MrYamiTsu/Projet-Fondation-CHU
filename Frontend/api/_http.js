@@ -44,7 +44,15 @@ export function sendError(res, err) {
   return res.status(status).json({ success: false, message, erreur: message });
 }
 
-export function authenticate(req) {
+export function signerJeton(utilisateur) {
+  return jwt.sign(
+    { id: utilisateur.id, role: utilisateur.role, doit_changer_mdp: Boolean(utilisateur.doit_changer_mdp) },
+    lireSecretJwt(),
+    { expiresIn: '24h' },
+  );
+}
+
+export function authenticate(req, { accepterMdpTemporaire = false } = {}) {
   const header = req.headers?.authorization || '';
 
   if (!header.startsWith('Bearer ')) {
@@ -52,11 +60,17 @@ export function authenticate(req) {
   }
 
   const secret = lireSecretJwt();
+  let user;
   try {
-    return jwt.verify(header.slice(7), secret);
+    user = jwt.verify(header.slice(7), secret);
   } catch {
     throw new HttpError(401, 'Token invalide ou expiré');
   }
+
+  if (user.doit_changer_mdp && !accepterMdpTemporaire) {
+    throw new HttpError(403, 'Vous devez changer votre mot de passe');
+  }
+  return user;
 }
 
 export function requireAdmin(req) {
@@ -67,6 +81,14 @@ export function requireAdmin(req) {
   }
 
   return user;
+}
+
+export function inclureInactifs(req) {
+  if (req.query?.tous !== 'true') {
+    return false;
+  }
+  requireAdmin(req);
+  return true;
 }
 
 export function parseId(value, message) {

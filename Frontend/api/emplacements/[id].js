@@ -1,5 +1,5 @@
 import pool from '../_db.js';
-import { requireAdmin, sendError } from '../_http.js';
+import { requireAdmin, sendError, parseId } from '../_http.js';
 import { emplacementParId, valeursEcrites } from '../_emplacements.js';
 
 export default async function handler(req, res) {
@@ -11,15 +11,15 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  if (req.method !== 'GET') {
-    try {
+  let id;
+  try {
+    if (req.method !== 'GET') {
       requireAdmin(req);
-    } catch (err) {
-      return sendError(res, err);
     }
+    id = parseId(req.query?.id, "Identifiant d'emplacement invalide");
+  } catch (err) {
+    return sendError(res, err);
   }
-
-  const { id } = req.query;
 
   if (req.method === 'GET') {
     try {
@@ -29,8 +29,7 @@ export default async function handler(req, res) {
       }
       return res.status(200).json(emplacement);
     } catch (err) {
-      console.error('Error fetching plot:', err);
-      return res.status(500).json({ erreur: 'Erreur serveur', details: err.message });
+      return sendError(res, err);
     }
   }
 
@@ -56,7 +55,7 @@ export default async function handler(req, res) {
         RETURNING id
       `;
 
-      const result = await pool.query(requete, [...valeursEcrites(req.body), id]);
+      const result = await pool.query(requete, [...valeursEcrites(req.body ?? {}), id]);
 
       if (!result.rows[0]) {
         return res.status(404).json({ erreur: 'Emplacement introuvable' });
@@ -64,8 +63,7 @@ export default async function handler(req, res) {
       const emplacement = await emplacementParId(id);
       return res.status(200).json({ ...emplacement, success: true, message: 'Emplacement modifié avec succès', data: { emplacement } });
     } catch (err) {
-      console.error('Error updating plot:', err);
-      return res.status(500).json({ erreur: 'Erreur mise à jour', details: err.message });
+      return sendError(res, err);
     }
   }
 
@@ -98,8 +96,7 @@ export default async function handler(req, res) {
       if (err.code === '23503') {
         return res.status(409).json({ erreur: messageReservations });
       }
-      console.error('Error deleting plot:', err);
-      return res.status(500).json({ erreur: 'Erreur suppression', details: err.message });
+      return sendError(res, err);
     } finally {
       client.release();
     }

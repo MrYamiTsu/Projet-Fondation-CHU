@@ -154,7 +154,7 @@ describe('Store des hôpitaux', () => {
 
     await store.selectionnerHopital({ id: 2, nom: 'HSFA' })
 
-    expect(fetch.mock.calls[0][0]).toMatch(/\/hopitaux\/2\/emplacements$/)
+    expect(fetch.mock.calls[0][0]).toMatch(/\/hopitaux\/2\/emplacements\?tous=true$/)
     expect(store.hopitalSelectionne).toEqual({ id: 2, nom: 'HSFA' })
     expect(store.emplacements).toEqual([{ id: 4 }])
     expect(store.chargementEmplacements).toBe(false)
@@ -365,6 +365,46 @@ describe('Store des hôpitaux — photo', () => {
     fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
     await expect(store.televerserPhoto(7, PHOTO)).rejects.toThrow('Serveur injoignable. Vérifiez votre connexion.')
+  })
+})
+
+describe('Store des hôpitaux — actif', () => {
+  it.each([
+    [false, /\/hopitaux$/, undefined],
+    [true, /\/hopitaux\?tous=true$/, { Authorization: 'Bearer jeton-admin' }],
+  ])('fetchHopitaux(%s) demande la bonne liste', async (tous, url, headers) => {
+    fetch.mockResolvedValue(reponse(200, { data: { hopitaux: [] } }))
+
+    await store.fetchHopitaux(tous)
+
+    expect(fetch.mock.calls[0][0]).toMatch(url)
+    expect(fetch.mock.calls[0][1]?.headers).toEqual(headers)
+  })
+
+  it.each([false, true])('changerActif(%s) envoie PATCH puis recharge la liste complète', async (actif) => {
+    const hopital = { id: 7, actif }
+    fetch
+      .mockResolvedValueOnce(reponse(200, { data: { hopital } }))
+      .mockResolvedValueOnce(reponse(200, { data: { hopitaux: [hopital] } }))
+
+    await store.changerActif(7, actif)
+
+    const [url, options] = fetch.mock.calls[0]
+    expect(url).toMatch(/\/hopitaux\/7\/actif$/)
+    expect(options.method).toBe('PATCH')
+    expect(JSON.parse(options.body)).toEqual({ actif })
+    expect(fetch.mock.calls[1][0]).toMatch(/\/hopitaux\?tous=true$/)
+    expect(store.hopitaux).toEqual([hopital])
+  })
+
+  it.each([
+    ['sans jeton', () => localStorage.clear()],
+    ['avec un jeton expiré', () => fetch.mockResolvedValueOnce(reponse(401, { erreur: 'Token invalide ou expiré' }))],
+  ])('changerActif rejette %s avec le statut 401, sans recharger', async (_cas, preparer) => {
+    preparer()
+
+    await expect(store.changerActif(7, false)).rejects.toMatchObject({ status: 401 })
+    expect(fetch.mock.calls.length).toBeLessThanOrEqual(1)
   })
 })
 

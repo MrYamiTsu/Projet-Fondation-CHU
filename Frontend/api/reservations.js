@@ -16,9 +16,21 @@ const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MESSAGE_ID_RESERVATION = 'Identifiant de réservation invalide';
 const MESSAGE_ID_EMPLACEMENT = "Identifiant d'emplacement invalide";
 const MESSAGE_INTROUVABLE = 'Réservation introuvable';
+// Message à garder synchronisé avec Backend/src/services/reservation.service.mjs.
+const MESSAGE_HOPITAL_INACTIF = 'Cet hôpital est désactivé : ses emplacements ne peuvent plus être réservés';
 
 function estDateValide(valeur) {
-  return typeof valeur === 'string' && FORMAT_DATE.test(valeur) && !Number.isNaN(Date.parse(valeur));
+  if (typeof valeur !== 'string' || !FORMAT_DATE.test(valeur)) return false;
+  const date = new Date(valeur);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === valeur;
+}
+
+// pg lit les colonnes timestamp à minuit heure locale : on compare des jours AAAA-MM-JJ.
+function versJour(valeur) {
+  if (!(valeur instanceof Date)) return String(valeur).slice(0, 10);
+  const mois = String(valeur.getMonth() + 1).padStart(2, '0');
+  const jour = String(valeur.getDate()).padStart(2, '0');
+  return `${valeur.getFullYear()}-${mois}-${jour}`;
 }
 
 function validerPeriode(dateDebut, dateFin) {
@@ -49,8 +61,8 @@ async function verifierDisponibilite(emplacementId, dateDebut, dateFin, idAIgnor
     (r) =>
       Number(r.id) !== idAIgnorer &&
       STATUTS_BLOQUANTS.includes(r.statut) &&
-      new Date(r.date_debut) <= new Date(dateFin) &&
-      new Date(r.date_fin) >= new Date(dateDebut),
+      versJour(r.date_debut) <= versJour(dateFin) &&
+      versJour(r.date_fin) >= versJour(dateDebut),
   );
 
   if (conflit) {
@@ -58,12 +70,23 @@ async function verifierDisponibilite(emplacementId, dateDebut, dateFin, idAIgnor
   }
 }
 
-async function calculerPrix(emplacementId, dateDebut, dateFin) {
-  const { rows } = await pool.query('SELECT valeur_toponymique FROM emplacement WHERE id = $1', [emplacementId]);
+async function lireEmplacement(emplacementId) {
+  const { rows } = await pool.query(
+    `SELECT e.valeur_toponymique, h.actif IS NOT FALSE AS hopital_actif
+       FROM emplacement e
+       LEFT JOIN hopital h ON h.id = e.composante_id
+      WHERE e.id = $1`,
+    [emplacementId],
+  );
   if (!rows[0]) {
     throw new HttpError(404, 'Emplacement introuvable');
   }
-  return calculerPrixReservation(rows[0].valeur_toponymique, dateDebut, dateFin);
+  return rows[0];
+}
+
+async function calculerPrix(emplacementId, dateDebut, dateFin) {
+  const emplacement = await lireEmplacement(emplacementId);
+  return calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
 }
 
 function envoyerListe(req, res, message, reservations) {
@@ -95,7 +118,11 @@ async function creer(req, res) {
   }
   validerPeriode(dateDebut, dateFin);
 
-  const prix = await calculerPrix(idEmplacement, dateDebut, dateFin);
+  const emplacement = await lireEmplacement(idEmplacement);
+  if (emplacement.hopital_actif === false) {
+    throw new HttpError(409, MESSAGE_HOPITAL_INACTIF);
+  }
+  const prix = calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
   await verifierDisponibilite(idEmplacement, dateDebut, dateFin);
 
   const { rows } = await pool.query(

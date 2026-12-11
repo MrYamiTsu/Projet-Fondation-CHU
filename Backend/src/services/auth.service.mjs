@@ -37,7 +37,7 @@ function genererToken(utilisateur) {
   }
 
   return jwt.sign(
-    { id: utilisateur.id, role: utilisateur.role },
+    { id: utilisateur.id, role: utilisateur.role, doit_changer_mdp: Boolean(utilisateur.doit_changer_mdp) },
     process.env.JWT_SECRET,
     { expiresIn: TOKEN_EXPIRATION }
   );
@@ -233,6 +233,7 @@ export async function changeOwnPassword(userId, { currentPassword, newPassword, 
   const updatedUser = await AuthRepository.updatePassword(userId, passwordHash);
 
   return {
+    token: genererToken(updatedUser),
     utilisateur: {
       id: updatedUser.id,
       email: updatedUser.email,

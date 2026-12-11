@@ -1218,7 +1218,7 @@ function handleEtageUpdated() {
 }
 
 async function chargerHopitaux() {
-  await hopitauxStore.fetchHopitaux()
+  await hopitauxStore.fetchHopitaux(true)
   if (!selectedAdminHospital.value) selectAdminHospital(hopitauxStore.hopitaux[0])
 }
 
@@ -1227,7 +1227,7 @@ onMounted(() => {
     router.replace({ path: '/', query: { reason: 'admin_forbidden' } })
     return
   }
-  plotsStore.getPlots()
+  plotsStore.getPlots(true)
   chargerHopitaux()
   authStore.fetchUsers()
   reservationStore.fetchAllReservations().catch(() => {})

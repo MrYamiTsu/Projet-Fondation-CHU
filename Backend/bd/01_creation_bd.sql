@@ -27,6 +27,7 @@ create table hopital (
    nom_court  varchar(100),
    specialite varchar(255),
    quartier   varchar(100),
+   actif      boolean not null default true,
    constraint check_hopital_province
       check ( province in ( 'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT' ) ),
    constraint check_hopital_code_postal

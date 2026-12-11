@@ -7,6 +7,7 @@ import {
   parseId,
   routeSegments,
   requireAdmin,
+  inclureInactifs,
 } from './_http.js';
 import { SELECT_EMPLACEMENT } from './_emplacements.js';
 import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from './_adresseHopital.js';
@@ -21,7 +22,7 @@ const UNIQUE_VIOLATION = '23505';
 const INDEX_ACRONYME_UNIQUE = 'hopital_acronyme_unique_lower';
 const MESSAGE_ID = "Identifiant d'hôpital invalide";
 const DOSSIER_IMAGES = 'hopitaux';
-const METHODES = ['GET', 'POST', 'PUT', 'DELETE'];
+const METHODES = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 function donneesHopital(body) {
   const { acronyme, nom } = body ?? {};
@@ -104,7 +105,7 @@ function supprimerImageCloudinary(publicId, contexte) {
 }
 
 async function lister(req, res) {
-  const { rows } = await pool.query('SELECT * FROM hopital ORDER BY id');
+  const { rows } = await pool.query('SELECT * FROM hopital WHERE $1 OR actif ORDER BY id', [inclureInactifs(req)]);
   return sendSuccess(req, res, 200, 'Hôpitaux récupérés avec succès', { hopitaux: rows, count: rows.length });
 }
 
@@ -118,8 +119,9 @@ async function afficher(req, res, idBrut) {
 
 async function listerEmplacements(req, res, idBrut) {
   const id = parseId(idBrut, MESSAGE_ID);
+  const tous = inclureInactifs(req);
   const hopital = await hopitalParId(id);
-  if (!hopital) {
+  if (!hopital || (hopital.actif === false && !tous)) {
     throw new HttpError(404, 'Hôpital introuvable');
   }
 
@@ -173,6 +175,22 @@ async function modifier(req, res, idBrut) {
     throw new HttpError(404, 'Hôpital introuvable');
   }
   return sendSuccess(req, res, 200, 'Hôpital modifié avec succès', { hopital: rows[0] });
+}
+
+async function changerActif(req, res, idBrut) {
+  requireAdmin(req);
+  const id = parseId(idBrut, MESSAGE_ID);
+  const actif = req.body?.actif;
+  if (typeof actif !== 'boolean') {
+    throw new HttpError(400, 'Le champ actif doit être vrai ou faux');
+  }
+
+  const { rows } = await pool.query('UPDATE hopital SET actif = $1 WHERE id = $2 RETURNING *', [actif, id]);
+  if (!rows[0]) {
+    throw new HttpError(404, 'Hôpital introuvable');
+  }
+  const message = actif ? 'Hôpital réactivé avec succès' : 'Hôpital désactivé avec succès';
+  return sendSuccess(req, res, 200, message, { hopital: rows[0] });
 }
 
 async function envoyerImage(req, res, idBrut) {
@@ -231,6 +249,10 @@ export default async function handler(req, res) {
     }
     if (req.method === 'DELETE') {
       throw new HttpError(405, 'Méthode non autorisée');
+    }
+    if (req.method === 'PATCH') {
+      if (sousRessource === 'actif' && reste.length === 0) return await changerActif(req, res, id);
+      throw new HttpError(404, 'Route introuvable');
     }
     if (req.method === 'POST') {
       if (segments.length === 0) return await creer(req, res);

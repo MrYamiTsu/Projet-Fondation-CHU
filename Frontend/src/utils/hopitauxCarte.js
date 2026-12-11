@@ -35,6 +35,6 @@ export function hopitauxPourCarte(hopitauxApi, apiIndisponible) {
   if (apiIndisponible) return HOPITAUX_DEMONSTRATION
 
   return (Array.isArray(hopitauxApi) ? hopitauxApi : [])
-    .filter((h) => typeof h?.acronyme === 'string' && h.acronyme.trim() !== '')
+    .filter((h) => typeof h?.acronyme === 'string' && h.acronyme.trim() !== '' && h.actif !== false)
     .map(versHopitalCarte)
 }

@@ -5,6 +5,7 @@ import {
   createHospital,
   updateHospital,
   updateHospitalImage,
+  updateHospitalActif,
 } from '../models/hopital.mjs';
 import { CHAMPS_ADRESSE, validerAdresse, validerCoordonnees } from '../utils/adresseHopital.mjs';
 import { validerApparence, garderApparenceAbsente } from '../utils/apparenceHopital.mjs';
@@ -78,8 +79,8 @@ function toDuplicateError(erreur, acronyme) {
   return erreur;
 }
 
-export async function getAllHospitals() {
-  return findAllHospitals();
+export async function getAllHospitals(inclureInactifs) {
+  return findAllHospitals(inclureInactifs);
 }
 
 export async function getHospitalById(id) {
@@ -92,11 +93,11 @@ export async function getHospitalById(id) {
   return hopital;
 }
 
-export async function getHospitalEmplacements(id) {
+export async function getHospitalEmplacements(id, inclureInactifs) {
   const idValide = validateId(id, "Identifiant d'hôpital invalide");
   const hopital = await findHospitalById(idValide);
 
-  if (!hopital) {
+  if (!hopital || (hopital.actif === false && !inclureInactifs)) {
     throw createError('Hôpital introuvable', 404);
   }
 
@@ -147,6 +148,23 @@ export async function modifyHospital(id, donnees) {
 
 async function trouverHopital(id) {
   const hopital = await findHospitalById(id);
+
+  if (!hopital) {
+    throw createError('Hôpital introuvable', 404);
+  }
+
+  return hopital;
+}
+
+export async function setHospitalActif(id, donnees) {
+  const idValide = validateId(id, "Identifiant d'hôpital invalide");
+  const actif = donnees?.actif;
+
+  if (typeof actif !== 'boolean') {
+    throw createError("Le champ actif doit être vrai ou faux", 400);
+  }
+
+  const hopital = await updateHospitalActif(idValide, actif);
 
   if (!hopital) {
     throw createError('Hôpital introuvable', 404);

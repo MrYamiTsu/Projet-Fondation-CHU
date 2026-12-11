@@ -80,8 +80,8 @@ export async function getFacteurs() {
   return EmplacementRepository.getFacteurs();
 }
 
-export async function getAllPlots() {
-  return EmplacementRepository.getAllPlots();
+export async function getAllPlots(inclureInactifs) {
+  return EmplacementRepository.getAllPlots(inclureInactifs);
 }
 
 export async function addPlot(donnees) {

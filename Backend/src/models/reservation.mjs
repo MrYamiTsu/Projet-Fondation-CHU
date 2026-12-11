@@ -15,7 +15,10 @@ export async function getAllReservations() {
 
 export async function getValeurToponymiqueEmplacement(emplacementId) {
   const result = await pool.query(
-    'SELECT valeur_toponymique FROM emplacement WHERE id = $1',
+    `SELECT e.valeur_toponymique, h.actif IS NOT FALSE AS hopital_actif
+       FROM emplacement e
+       LEFT JOIN hopital h ON h.id = e.composante_id
+      WHERE e.id = $1`,
     [emplacementId]
   );
 

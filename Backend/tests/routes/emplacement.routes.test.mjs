@@ -113,4 +113,3 @@ describe('PATCH /emplacements/:id/actif', () => {
 
     expect(res.status).toBe(404);
   });
-});

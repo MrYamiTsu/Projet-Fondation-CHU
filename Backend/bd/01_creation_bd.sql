@@ -174,6 +174,7 @@ create table etage (
    nom             varchar(100) not null,
    image_url       varchar(255),
    image_public_id varchar(255),
+   actif           boolean not null default true,
    constraint uq_etage_niveau unique ( hopital_id,
                                        niveau ),
    constraint uq_etage_hopital unique ( id,

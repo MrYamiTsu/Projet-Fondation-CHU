@@ -52,7 +52,7 @@ const BASCULES = {
     succes: 'Hôpital désactivé',
     consequences: [
       'L’hôpital disparaît de la carte et de la liste publique.',
-      'Aucune nouvelle réservation n’est possible sur ses emplacements.',
+      'Tous ses emplacements sont aussi désactivés : plus aucune nouvelle réservation.',
       'Les réservations existantes sont conservées.',
     ],
   },
@@ -63,7 +63,7 @@ const BASCULES = {
     succes: 'Hôpital réactivé',
     consequences: [
       'L’hôpital réapparaît sur la carte et dans la liste publique.',
-      'Ses emplacements peuvent de nouveau être réservés.',
+      'Tous ses emplacements sont aussi réactivés, même ceux désactivés un par un.',
     ],
   },
 }

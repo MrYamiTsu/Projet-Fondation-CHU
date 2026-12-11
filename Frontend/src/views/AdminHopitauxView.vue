@@ -10,6 +10,7 @@ import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
 import { useToastStore } from '../stores/toast'
 import AfficherPlus from '../components/AfficherPlus.vue'
 import { useAffichageProgressif } from '../composables/useAffichageProgressif'
+import GestionEtages from '../components/GestionEtages.vue'
 
 const store = useHopitauxStore()
 const {
@@ -30,6 +31,18 @@ const modal = ref(null)
 const aBasculer = ref(null)
 const menuOuvert = ref(null)
 const photos = {}
+
+const ONGLETS = [
+  { id: 'emplacements', libelle: 'Emplacements' },
+  { id: 'etages', libelle: 'Plans d’étages' },
+]
+const ongletActif = ref('emplacements')
+
+function changerOnglet(decalage) {
+  const index = ONGLETS.findIndex((onglet) => onglet.id === ongletActif.value)
+  ongletActif.value = ONGLETS[(index + decalage + ONGLETS.length) % ONGLETS.length].id
+  document.getElementById(`onglet-${ongletActif.value}`)?.focus()
+}
 
 function basculerMenu(id) {
   menuOuvert.value = menuOuvert.value === id ? null : id
@@ -242,61 +255,101 @@ onMounted(() => {
           </ul>
         </details>
 
-        <section
-          aria-labelledby="titre-emplacements-hopital"
-          :aria-busy="chargementEmplacements"
-          class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
-        >
-          <h2 id="titre-emplacements-hopital" class="text-base sm:text-lg font-semibold text-fchu-paisible">
-            {{ hopitalSelectionne ? `Emplacements — ${afficher(hopitalSelectionne.nom)}` : 'Emplacements' }}
+        <section aria-labelledby="titre-hopital-selectionne" class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <h2 id="titre-hopital-selectionne" class="text-base sm:text-lg font-semibold text-fchu-paisible">
+            {{ hopitalSelectionne ? afficher(hopitalSelectionne.nom) : 'Emplacements' }}
           </h2>
 
           <p v-if="!hopitalSelectionne" class="mt-3 text-sm text-slate-600">
-            Choisissez un hôpital dans la liste ci-dessus pour voir ses emplacements.
+            Choisissez un hôpital dans la liste ci-dessus pour voir ses emplacements et ses plans d’étages.
           </p>
-          <p v-else-if="chargementEmplacements" role="status" class="mt-3 text-sm text-slate-600">
-            Chargement des emplacements…
-          </p>
-          <div v-else-if="erreurEmplacements" role="alert" class="mt-3 text-sm text-red-700">
-            <p>{{ erreurEmplacements }}</p>
-            <button type="button" class="mt-2 underline cursor-pointer" @click="store.selectionnerHopital(hopitalSelectionne)">
-              Réessayer
-            </button>
-          </div>
-          <p v-else-if="!emplacements.length" class="mt-3 text-sm text-slate-600">
-            Aucun emplacement pour cet hôpital.
-          </p>
-          <div v-else class="mt-4 overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <caption class="sr-only">Emplacements de l’hôpital sélectionné</caption>
-              <thead class="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                <tr>
-                  <th scope="col" class="py-2.5 pr-4">Lieu spécifique</th>
-                  <th scope="col" class="py-2.5 pr-4">Local ou pavillon</th>
-                  <th scope="col" class="py-2.5 pr-4">Catégorie</th>
-                  <th scope="col" class="py-2.5 pr-4">Statut</th>
-                  <th scope="col" class="py-2.5 text-right">Valeur toponymique</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="emplacement in visibles" :key="emplacement.id" class="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
-                  <th scope="row" class="py-3 pr-4 font-medium">
-                    <RouterLink
-                      :to="{ name: 'emplacement-detail', params: { id: emplacement.id } }"
-                      class="text-fchu-paisible underline hover:text-fchu-paisible-dark"
-                    >
-                      {{ afficher(emplacement.lieu_specifique) }}
-                    </RouterLink>
-                  </th>
-                  <td class="py-3 pr-4 text-slate-600">{{ afficher(emplacement.no_local_pavillon) }}</td>
-                  <td class="py-3 pr-4 text-slate-600">{{ afficher(emplacement.categorie) }}</td>
-                  <td class="py-3 pr-4 text-slate-600">{{ afficher(emplacement.statut) }}</td>
-                  <td class="py-3 text-right font-medium text-slate-900">{{ afficherMontant(emplacement.valeur_toponymique) }}</td>
-                </tr>
-              </tbody>
-            </table>
-            <AfficherPlus v-if="resteAfficher" @afficher="afficherPlus" />
-          </div>
+          <template v-else>
+            <div role="tablist" aria-label="Gestion de l’hôpital" class="mt-4 flex gap-6 overflow-x-auto border-b border-slate-200">
+              <button
+                v-for="onglet in ONGLETS"
+                :id="`onglet-${onglet.id}`"
+                :key="onglet.id"
+                type="button"
+                role="tab"
+                :aria-selected="ongletActif === onglet.id"
+                :aria-controls="`panneau-${onglet.id}`"
+                :tabindex="ongletActif === onglet.id ? 0 : -1"
+                class="-mb-px min-h-11 cursor-pointer whitespace-nowrap border-b-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible"
+                :class="ongletActif === onglet.id
+                  ? 'border-fchu-paisible text-fchu-paisible'
+                  : 'border-transparent text-slate-500 hover:text-slate-700'"
+                @click="ongletActif = onglet.id"
+                @keydown.right.prevent="changerOnglet(1)"
+                @keydown.left.prevent="changerOnglet(-1)"
+              >
+                {{ onglet.libelle }}
+              </button>
+            </div>
+
+            <div
+              v-if="ongletActif === 'emplacements'"
+              id="panneau-emplacements"
+              role="tabpanel"
+              aria-labelledby="onglet-emplacements"
+              :aria-busy="chargementEmplacements"
+              tabindex="0"
+              class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible"
+            >
+              <p v-if="chargementEmplacements" role="status" class="mt-3 text-sm text-slate-600">
+                Chargement des emplacements…
+              </p>
+              <div v-else-if="erreurEmplacements" role="alert" class="mt-3 text-sm text-red-700">
+                <p>{{ erreurEmplacements }}</p>
+                <button type="button" class="mt-2 underline cursor-pointer" @click="store.selectionnerHopital(hopitalSelectionne)">
+                  Réessayer
+                </button>
+              </div>
+              <p v-else-if="!emplacements.length" class="mt-3 text-sm text-slate-600">
+                Aucun emplacement pour cet hôpital.
+              </p>
+              <div v-else class="mt-4 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <caption class="sr-only">Emplacements de l’hôpital sélectionné</caption>
+                  <thead class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                    <tr>
+                      <th scope="col" class="py-2.5 pr-4">Lieu spécifique</th>
+                      <th scope="col" class="py-2.5 pr-4">Local ou pavillon</th>
+                      <th scope="col" class="py-2.5 pr-4">Catégorie</th>
+                      <th scope="col" class="py-2.5 pr-4">Statut</th>
+                      <th scope="col" class="py-2.5 text-right">Valeur toponymique</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="emplacement in visibles" :key="emplacement.id" class="border-b border-slate-100 last:border-0 hover:bg-slate-50/70">
+                      <th scope="row" class="py-3 pr-4 font-medium">
+                        <RouterLink
+                          :to="{ name: 'emplacement-detail', params: { id: emplacement.id } }"
+                          class="text-fchu-paisible underline hover:text-fchu-paisible-dark"
+                        >
+                          {{ afficher(emplacement.lieu_specifique) }}
+                        </RouterLink>
+                      </th>
+                      <td class="py-3 pr-4 text-slate-600">{{ afficher(emplacement.no_local_pavillon) }}</td>
+                      <td class="py-3 pr-4 text-slate-600">{{ afficher(emplacement.categorie) }}</td>
+                      <td class="py-3 pr-4 text-slate-600">{{ afficher(emplacement.statut) }}</td>
+                      <td class="py-3 text-right font-medium text-slate-900">{{ afficherMontant(emplacement.valeur_toponymique) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <AfficherPlus v-if="resteAfficher" @afficher="afficherPlus" />
+              </div>
+            </div>
+            <div
+              v-else
+              id="panneau-etages"
+              role="tabpanel"
+              aria-labelledby="onglet-etages"
+              tabindex="0"
+              class="mt-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible"
+            >
+              <GestionEtages :hopital="hopitalSelectionne" />
+            </div>
+          </template>
         </section>
       </div>
 

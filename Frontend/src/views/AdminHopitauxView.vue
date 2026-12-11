@@ -6,7 +6,6 @@ import { formatMontant } from '../composables/useCalculsEmplacement'
 import { formaterAdresse } from '../utils/adresseHopital'
 import ModalHopital from '../components/ModalHopital.vue'
 import PhotoHopital from '../components/PhotoHopital.vue'
-import BoutonIcone from '../components/BoutonIcone.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
 import { useToastStore } from '../stores/toast'
 import AfficherPlus from '../components/AfficherPlus.vue'
@@ -26,6 +25,23 @@ const {
 const { visibles, resteAfficher, afficherPlus } = useAffichageProgressif(emplacements)
 const modal = ref(null)
 const aBasculer = ref(null)
+const menuOuvert = ref(null)
+const photos = {}
+
+function basculerMenu(id) {
+  menuOuvert.value = menuOuvert.value === id ? null : id
+}
+
+function fermerMenu() {
+  if (menuOuvert.value === null) return
+  document.getElementById(`photo-hopital-${menuOuvert.value}`)?.focus()
+  menuOuvert.value = null
+}
+
+function choisir(action) {
+  menuOuvert.value = null
+  action()
+}
 const toast = useToastStore()
 
 const BASCULES = {
@@ -123,21 +139,13 @@ onMounted(() => {
                 ? 'border-fchu-paisible ring-2 ring-fchu-paisible/20'
                 : 'border-slate-200 hover:border-slate-300'"
             >
-              <PhotoHopital :hopital="hopital" />
+              <PhotoHopital :ref="(el) => (photos[hopital.id] = el)" :hopital="hopital" />
               <span
                 v-if="hopital.actif === false"
                 class="absolute right-2 top-2 rounded-md bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white shadow-xs"
               >
                 Inactif
               </span>
-              <div class="absolute bottom-2 right-2 z-10">
-                <BoutonIcone
-                  icone="fa-pen-to-square"
-                  libelle="Modifier l’hôpital"
-                  :nom-accessible="`Modifier ${hopital.acronyme || hopital.nom}`"
-                  @click="modal = { hopital }"
-                />
-              </div>
               <button
                 type="button"
                 class="block w-full cursor-pointer pt-2.5 pb-1.5 pr-14 pl-3.5 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-fchu-paisible focus-visible:after:ring-inset"
@@ -149,18 +157,55 @@ onMounted(() => {
                   {{ formaterAdresse(hopital) }}
                 </span>
               </button>
-              <div class="relative z-10 px-3 pb-1.5">
+              <div class="absolute bottom-2 right-2 z-30" @keydown.esc.stop="fermerMenu">
                 <button
+                  :id="`photo-hopital-${hopital.id}`"
                   type="button"
-                  class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible"
-                  :class="hopital.actif === false
-                    ? 'border-fchu-paisible bg-white text-fchu-paisible hover:bg-slate-50'
-                    : 'border-red-200 bg-white text-red-700 hover:bg-red-50'"
-                  @click="aBasculer = hopital"
+                  class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-fchu-paisible focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible"
+                  :aria-expanded="menuOuvert === hopital.id"
+                  :aria-controls="`menu-hopital-${hopital.id}`"
+                  @click="basculerMenu(hopital.id)"
                 >
-                  <i :class="['fa-solid', hopital.actif === false ? 'fa-rotate-left' : 'fa-ban']" aria-hidden="true"></i>
-                  {{ hopital.actif === false ? 'Réactiver' : 'Désactiver' }}<span class="sr-only"> — {{ hopital.acronyme || hopital.nom }}</span>
+                  <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+                  <span class="sr-only">Options — {{ hopital.acronyme || hopital.nom }}</span>
                 </button>
+                <template v-if="menuOuvert === hopital.id">
+                  <div class="fixed inset-0" aria-hidden="true" @click="fermerMenu"></div>
+                  <ul
+                    :id="`menu-hopital-${hopital.id}`"
+                    class="absolute bottom-12 right-0 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+                  >
+                    <li>
+                      <button type="button" class="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3.5 text-left font-medium hover:bg-slate-50 focus-visible:bg-slate-100 focus-visible:outline-none" :class="'text-slate-700'" @click="choisir(() => (modal = { hopital }))">
+                        <i class="fa-solid fa-pen-to-square w-4" aria-hidden="true"></i>
+                        Modifier l’hôpital
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3.5 text-left font-medium hover:bg-slate-50 focus-visible:bg-slate-100 focus-visible:outline-none" :class="'text-slate-700'" @click="choisir(() => photos[hopital.id].ouvrirSelecteur())">
+                        <i class="fa-solid fa-camera w-4" aria-hidden="true"></i>
+                        {{ hopital.image_url ? 'Changer la photo' : 'Ajouter une photo' }}
+                      </button>
+                    </li>
+                    <li v-if="hopital.image_url">
+                      <button type="button" class="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3.5 text-left font-medium hover:bg-slate-50 focus-visible:bg-slate-100 focus-visible:outline-none text-red-700" @click="choisir(() => photos[hopital.id].demanderRetrait())">
+                        <i class="fa-solid fa-trash-can w-4" aria-hidden="true"></i>
+                        Retirer la photo
+                      </button>
+                    </li>
+                    <li class="border-t border-slate-100">
+                      <button
+                        type="button"
+                        class="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3.5 text-left font-medium hover:bg-slate-50 focus-visible:bg-slate-100 focus-visible:outline-none"
+                        :class="hopital.actif === false ? 'text-fchu-paisible' : 'text-red-700'"
+                        @click="choisir(() => (aBasculer = hopital))"
+                      >
+                        <i :class="['fa-solid w-4', hopital.actif === false ? 'fa-rotate-left' : 'fa-ban']" aria-hidden="true"></i>
+                        {{ hopital.actif === false ? 'Réactiver l’hôpital' : 'Désactiver l’hôpital' }}
+                      </button>
+                    </li>
+                  </ul>
+                </template>
               </div>
             </li>
           </ul>

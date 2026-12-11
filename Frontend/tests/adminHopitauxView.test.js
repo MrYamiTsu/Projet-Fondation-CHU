@@ -64,17 +64,31 @@ describe('AdminHopitauxView', () => {
     wrapper.unmount()
   })
 
+  it('sort un hôpital inactif de la liste principale et le range dans la section des inactifs', async () => {
+    store.hopitaux = [
+      { id: 1, acronyme: 'HDQ', nom: 'Hôtel-Dieu', actif: true },
+      { id: 2, acronyme: 'HSFA', nom: 'Saint-François', actif: false },
+    ]
+    const wrapper = await monter()
+    const section = wrapper.find('[data-test="hopitaux-inactifs"]')
+
+    expect(wrapper.findAll('li button[aria-expanded]')).toHaveLength(1)
+    expect(section.element.open).toBe(false)
+    expect(section.text()).toContain('Saint-François')
+    expect(section.findAll('li button')).toHaveLength(1)
+    expect(section.find('button[aria-expanded]').exists()).toBe(false)
+  })
+
   it.each([
-    ['désactive un hôpital actif', true, '.fa-ban', 'DESACTIVER', false],
-    ['réactive un hôpital inactif', false, '.fa-rotate-left', 'REACTIVER', true],
-  ])('%s seulement après la double confirmation', async (_cas, actif, icone, mot, attendu) => {
+    ['désactive un hôpital actif', true, (w) => w.find('li button[aria-expanded]').trigger('click').then(() => w.find('li button:has(.fa-ban)').trigger('click')), 'DESACTIVER', false],
+    ['réactive un hôpital inactif depuis la section', false, (w) => w.find('[data-test="hopitaux-inactifs"] li button').trigger('click'), 'REACTIVER', true],
+  ])('%s seulement après la double confirmation', async (_cas, actif, ouvrir, mot, attendu) => {
     const changer = vi.spyOn(store, 'changerActif').mockResolvedValue()
     store.hopitaux = [{ id: 2, acronyme: 'HSFA', nom: 'HSFA', actif }]
     const wrapper = await monter({ attachTo: document.body })
     const dialogue = () => document.body.querySelector('[role="alertdialog"]')
 
-    await wrapper.find('li button[aria-expanded]').trigger('click')
-    await wrapper.find(`li button:has(${icone})`).trigger('click')
+    await ouvrir(wrapper)
     dialogue().querySelectorAll('button')[1].click()
     await flushPromises()
     const saisie = dialogue().querySelector('input')
@@ -87,6 +101,7 @@ describe('AdminHopitauxView', () => {
 
     expect(changer).toHaveBeenCalledWith(2, attendu)
     expect(dialogue()).toBeNull()
+    expect(document.activeElement).toBe(wrapper.find('[data-test="hopitaux-inactifs"] summary').element)
     wrapper.unmount()
   })
 

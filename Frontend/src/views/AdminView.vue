@@ -137,7 +137,6 @@
               <option value="">Tous les statuts</option>
               <option value="available">Disponibles uniquement</option>
               <option value="reserved">Réservés uniquement</option>
-              <option value="inactive">Inactifs uniquement</option>
             </select>
 
             <span class="text-xs font-semibold text-slate-500 ml-2 hidden lg:inline">
@@ -174,8 +173,6 @@
                         class="w-12 h-10 rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0" />
                       <div>
                         <span class="font-bold text-slate-900 block text-sm">{{ plot.name }}</span>
-                        <span v-if="plot.actif === false"
-                          class="inline-block rounded-md bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white">Inactif</span>
                         <span class="text-[11px] text-slate-400">Ref: #{{ plot.id }}</span>
                       </div>
                     </div>
@@ -223,9 +220,8 @@
                       </button>
                       <button @click="plotABasculer = plot"
                         class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 hover:border-red-200 flex items-center justify-center transition-colors cursor-pointer"
-                        :title="plot.actif === false ? 'Réactiver cet emplacement' : 'Désactiver cet emplacement'"
-                        :aria-label="plot.actif === false ? 'Réactiver cet emplacement' : 'Désactiver cet emplacement'">
-                        <i :class="['fa-solid text-xs', plot.actif === false ? 'fa-rotate-left' : 'fa-ban']"></i>
+                        title="Désactiver cet emplacement" aria-label="Désactiver cet emplacement">
+                        <i class="fa-solid fa-ban text-xs"></i>
                       </button>
                     </div>
                   </td>
@@ -242,6 +238,35 @@
           </div>
           <AfficherPlus v-if="resteAfficher" class="mb-4" @afficher="afficherPlus" />
         </div>
+
+        <details data-test="emplacements-inactifs" class="bg-white border border-slate-200 rounded-2xl shadow-xs">
+          <summary ref="titreEmplacementsInactifs" class="px-4 py-3 text-sm font-bold text-slate-700 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-[#122D5A]">
+            Emplacements inactifs ({{ plotsInactifs.length }})
+          </summary>
+          <p v-if="plotsInactifs.length === 0" class="px-4 pb-4 text-xs text-slate-500">
+            Aucun emplacement inactif ne correspond aux critères.
+          </p>
+          <ul v-else class="divide-y divide-slate-100 border-t border-slate-100">
+            <li
+              v-for="plot in plotsInactifs"
+              :key="plot.id"
+              class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900">{{ plot.name }}</p>
+                <p class="text-xs text-slate-500">{{ plot.hospital }} — {{ plot.sector }}</p>
+              </div>
+              <button
+                type="button"
+                @click="plotABasculer = plot"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <i class="fa-solid fa-rotate-left text-[11px]" aria-hidden="true"></i>
+                <span>Réactiver</span>
+              </button>
+            </li>
+          </ul>
+        </details>
       </div>
 
       <div v-if="activeTab === 'users'" class="space-y-4">
@@ -1315,7 +1340,7 @@ function formatShortPrice(val) {
   return `${new Intl.NumberFormat('fr-CA').format(val)} $`
 }
 
-const filteredPlots = computed(() => {
+const plotsRecherches = computed(() => {
   return plotsStore.plots.filter((p) => {
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase().trim()
@@ -1324,14 +1349,16 @@ const filteredPlots = computed(() => {
       const matchHospital = p.hospital?.toLowerCase().includes(q)
       if (!matchName && !matchSector && !matchHospital) return false
     }
-    if (filterHospital.value && p.hospital !== filterHospital.value) return false
-    if (filterStatus.value === 'inactive') return p.actif === false
-    if (filterStatus.value && p.actif === false) return false
-    if (filterStatus.value === 'available' && !p.available) return false
-    if (filterStatus.value === 'reserved' && p.available) return false
-    return true
+    return !filterHospital.value || p.hospital === filterHospital.value
   })
 })
+const plotsInactifs = computed(() => plotsRecherches.value.filter((p) => p.actif === false))
+const filteredPlots = computed(() => plotsRecherches.value.filter((p) => {
+  if (p.actif === false) return false
+  if (filterStatus.value === 'available') return p.available
+  if (filterStatus.value === 'reserved') return !p.available
+  return true
+}))
 const { visibles: plotsVisibles, resteAfficher, afficherPlus } = useAffichageProgressif(filteredPlots)
 
 // TOGGLE DISPONIBILITÉ
@@ -1382,8 +1409,11 @@ function basculerPlot() {
   return plotsStore.changerActif(plotABasculer.value.id, plotABasculer.value.actif === false)
 }
 
+const titreEmplacementsInactifs = ref(null)
+
 function apresBascule() {
   showToast(`Emplacement « ${plotABasculer.value.name} » ${bascule.value.succes}.`, 'success')
+  titreEmplacementsInactifs.value?.focus()
 }
 
 // MODAL GESTION EMPLACEMENT

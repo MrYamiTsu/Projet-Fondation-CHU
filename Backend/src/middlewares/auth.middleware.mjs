@@ -55,6 +55,14 @@ export function verifyToken(req, res, next) {
 export function verifyTokenForPasswordChange(req, res, next) {
   return verifierJeton(req, next, true);
 }
+export function requireAdminSiTous(req, res, next) {
+  if (req.query?.tous !== 'true') {
+    return next();
+  }
+
+  return verifyToken(req, res, (erreur) => (erreur ? next(erreur) : requireAdmin(req, res, next)));
+}
+
 export function requireAdmin(req, res, next) {
   if (!req.user) {
     const erreur = new Error("Utilisateur non authentifié");

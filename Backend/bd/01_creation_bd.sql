@@ -80,6 +80,7 @@ create table emplacement (
    statut                    varchar(50),
    image_url                 varchar(255),
    image_public_id           varchar(255),
+   actif                     boolean not null default true,
    constraint fk_emplacement_hopital foreign key ( composante_id )
       references hopital ( id ),
    constraint fk_emplacement_fl foreign key ( fl_id )

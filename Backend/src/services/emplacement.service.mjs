@@ -3,6 +3,7 @@ import { uploadImage, deleteImage, verifierImage } from '../utils/cloudinary.mjs
 
 const UNIQUE_VIOLATION = '23505';
 const TAILLE_MAX_IMAGE_MO = 5;
+const MESSAGE_HOPITAL_INACTIF = "Cet hôpital est désactivé. Réactivez d'abord l'hôpital.";
 
 function createError(message, status) {
   const erreur = new Error(message);
@@ -120,6 +121,9 @@ export async function setPlotActif(id, donnees) {
   const emplacement = await EmplacementRepository.updatePlotActif(idValide, actif);
 
   if (!emplacement) {
+    if (await EmplacementRepository.getPlotById(idValide)) {
+      throw createError(MESSAGE_HOPITAL_INACTIF, 409);
+    }
     throw createError('Emplacement introuvable', 404);
   }
 

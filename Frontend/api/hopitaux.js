@@ -126,8 +126,8 @@ async function listerEmplacements(req, res, idBrut) {
   }
 
   const { rows } = await pool.query(
-    `${SELECT_EMPLACEMENT} WHERE emplacement.composante_id = $1 ORDER BY emplacement.id`,
-    [id],
+    `${SELECT_EMPLACEMENT} WHERE emplacement.composante_id = $1 AND ($2 OR emplacement.actif) ORDER BY emplacement.id`,
+    [id, tous],
   );
   return sendSuccess(req, res, 200, 'Emplacements récupérés avec succès', {
     hopital,

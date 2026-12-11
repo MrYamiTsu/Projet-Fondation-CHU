@@ -29,14 +29,14 @@ export async function findAllHospitals(inclureInactifs = false) {
 }
 
 
-export async function findHospitalEmplacements(id) {
+export async function findHospitalEmplacements(id, inclureInactifs = false) {
   const request = `
     ${SELECT_EMPLACEMENT}
-    WHERE emplacement.composante_id = $1
+    WHERE emplacement.composante_id = $1 AND ($2 OR emplacement.actif)
     ORDER BY emplacement.id
   `;
 
-  const result = await pool.query(request, [id]);
+  const result = await pool.query(request, [id, inclureInactifs]);
 
   return result.rows;
 }

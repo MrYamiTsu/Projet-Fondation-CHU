@@ -166,6 +166,18 @@ describe('hôpitaux inactifs', () => {
 
     expect(res.status).toBe(status);
   });
+
+  it.each([
+    ['au public', '/hopitaux/1/emplacements', null, false],
+    ['à un admin avec tous=true', '/hopitaux/1/emplacements?tous=true', 'admin', true],
+  ])('GET emplacements d’un hôpital actif filtre les emplacements inactifs %s', async (_cas, chemin, jeton, inclureInactifs) => {
+    modele.findHospitalById.mockResolvedValue({ id: 1, ...HOPITAL });
+    modele.findHospitalEmplacements.mockResolvedValue([]);
+
+    await avecJeton(request(app).get(chemin), jeton && tokenAdmin);
+
+    expect(modele.findHospitalEmplacements).toHaveBeenCalledWith(1, inclureInactifs);
+  });
 });
 
 describe('PATCH /hopitaux/:id/actif', () => {

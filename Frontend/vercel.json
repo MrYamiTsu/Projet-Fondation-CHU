@@ -31,6 +31,10 @@
       "destination": "/api/emplacements/image?id=:id"
     },
     {
+      "source": "/api/emplacements/:id/actif",
+      "destination": "/api/emplacements/:id?route=actif"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

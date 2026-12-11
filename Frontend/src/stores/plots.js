@@ -144,26 +144,20 @@ export const usePlotsStore = defineStore('plots', () => {
     return newAvailable
   }
 
-  async function deletePlot(id) {
-    isLoading.value = true
-    errorMessage.value = ''
-    try {
-      const res = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE',
-        headers: {
-          authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-        },
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.erreur || data.message || 'Erreur lors de la suppression')
-      plots.value = plots.value.filter((p) => Number(p.id) !== Number(id))
-      return true
-    } catch (error) {
-      errorMessage.value = error.message
-      throw error
-    } finally {
-      isLoading.value = false
+  async function changerActif(id, actif) {
+    const res = await fetch(`${API_URL}/${id}/actif`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        authorization: `Bearer ${localStorage.getItem('token') || ''}`,
+      },
+      body: JSON.stringify({ actif }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(data.erreur || data.message || (actif ? 'Échec de la réactivation' : 'Échec de la désactivation'))
     }
+    await getPlots(true)
   }
 
   function remplacerPlot(id, emplacement) {
@@ -239,7 +233,7 @@ export const usePlotsStore = defineStore('plots', () => {
     addPlot,
     updatePlot,
     toggleAvailability,
-    deletePlot,
+    changerActif,
     uploadPlotImage,
     deletePlotImage,
   }

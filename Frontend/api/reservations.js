@@ -16,8 +16,9 @@ const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MESSAGE_ID_RESERVATION = 'Identifiant de réservation invalide';
 const MESSAGE_ID_EMPLACEMENT = "Identifiant d'emplacement invalide";
 const MESSAGE_INTROUVABLE = 'Réservation introuvable';
-// Message à garder synchronisé avec Backend/src/services/reservation.service.mjs.
+// Messages à garder synchronisés avec Backend/src/services/reservation.service.mjs.
 const MESSAGE_HOPITAL_INACTIF = 'Cet hôpital est désactivé : ses emplacements ne peuvent plus être réservés';
+const MESSAGE_EMPLACEMENT_INACTIF = 'Cet emplacement est désactivé : il ne peut plus être réservé';
 
 function estDateValide(valeur) {
   if (typeof valeur !== 'string' || !FORMAT_DATE.test(valeur)) return false;
@@ -72,7 +73,7 @@ async function verifierDisponibilite(emplacementId, dateDebut, dateFin, idAIgnor
 
 async function lireEmplacement(emplacementId) {
   const { rows } = await pool.query(
-    `SELECT e.valeur_toponymique, h.actif IS NOT FALSE AS hopital_actif
+    `SELECT e.valeur_toponymique, e.actif AS emplacement_actif, h.actif IS NOT FALSE AS hopital_actif
        FROM emplacement e
        LEFT JOIN hopital h ON h.id = e.composante_id
       WHERE e.id = $1`,
@@ -121,6 +122,9 @@ async function creer(req, res) {
   const emplacement = await lireEmplacement(idEmplacement);
   if (emplacement.hopital_actif === false) {
     throw new HttpError(409, MESSAGE_HOPITAL_INACTIF);
+  }
+  if (emplacement.emplacement_actif === false) {
+    throw new HttpError(409, MESSAGE_EMPLACEMENT_INACTIF);
   }
   const prix = calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
   await verifierDisponibilite(idEmplacement, dateDebut, dateFin);

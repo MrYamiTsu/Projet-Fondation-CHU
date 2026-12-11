@@ -133,3 +133,51 @@ describe('AdminView — hôpital sans étage', () => {
     expect(wrapper.find('[data-test="aucun-etage"]').exists()).toBe(false)
   })
 })
+
+describe('AdminView — activation d’un emplacement', () => {
+  it.each([
+    ['', 3],
+    ['available', 1],
+    ['reserved', 1],
+    ['inactive', 1],
+  ])('le filtre de statut « %s » garde %i emplacement(s), sans mêler les inactifs', async (statut, attendu) => {
+    const plotsStore = usePlotsStore()
+    plotsStore.plots = [
+      { id: 1, name: 'A', hospital: 'HDQ', available: true, actif: true },
+      { id: 2, name: 'B', hospital: 'HDQ', available: false, actif: true },
+      { id: 3, name: 'C', hospital: 'HDQ', available: true, actif: false },
+    ]
+    const wrapper = await monter()
+
+    await wrapper.findAll('select')[1].setValue(statut)
+
+    expect(wrapper.findAll('tbody button:is(:has(.fa-ban), :has(.fa-rotate-left))')).toHaveLength(attendu)
+  })
+
+  it.each([
+    ['désactive un emplacement actif', true, '.fa-ban', 'DESACTIVER', false],
+    ['réactive un emplacement inactif', false, '.fa-rotate-left', 'REACTIVER', true],
+  ])('%s seulement après la double confirmation', async (_cas, actif, icone, mot, attendu) => {
+    const plotsStore = usePlotsStore()
+    const changer = vi.spyOn(plotsStore, 'changerActif').mockResolvedValue()
+    plotsStore.plots = [{ id: 5, name: 'Aile A', hospital: 'HDQ', available: true, actif }]
+    const wrapper = mount(AdminView, { attachTo: document.body, global: { stubs: { RouterLink: true, EtageImageModal: true } } })
+    await flushPromises()
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    await wrapper.find(`tbody button:has(${icone})`).trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = mot
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(changer).not.toHaveBeenCalled()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+
+    expect(changer).toHaveBeenCalledWith(5, attendu)
+    expect(dialogue()).toBeNull()
+    wrapper.unmount()
+  })
+})

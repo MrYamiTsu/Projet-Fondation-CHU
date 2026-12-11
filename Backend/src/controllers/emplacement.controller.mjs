@@ -13,7 +13,7 @@ export async function getPlotByLieu(req, res, next) {
 
 export async function getPlotById(req, res, next) {
   try {
-    const emplacement = await plotService.getPlotById(req.params.id);
+    const emplacement = await plotService.getPlotById(req.params.id, req.query?.tous === 'true');
 
     return res.status(200).json(emplacement);
   } catch (erreur) {
@@ -81,12 +81,13 @@ export async function deleteImageFromPlot(req, res, next) {
   }
 }
 
-export async function deletePlot(req,res,next) {
-    try{
-        await plotService.deleteAPlot(req.params.id);
-        return envoyerSucces(req, res, 204, 'Emplacement supprimé avec succès');
-    }
-    catch(erreur){
-        next(erreur);
-    }
+export async function setPlotActif(req, res, next) {
+  try {
+    const emplacement = await plotService.setPlotActif(req.params.id, req.body);
+    const message = emplacement.actif ? 'Emplacement réactivé avec succès' : 'Emplacement désactivé avec succès';
+
+    return envoyerSucces(req, res, 200, message, { emplacement });
+  } catch (erreur) {
+    return next(erreur);
+  }
 }

@@ -28,7 +28,7 @@ export default async function handler(req, res) {
     }
     try {
       const result = await pool.query(
-        `${SELECT_EMPLACEMENT} WHERE $1 OR hopital.actif IS NOT FALSE ORDER BY emplacement.id ASC`,
+        `${SELECT_EMPLACEMENT} WHERE $1 OR (hopital.actif IS NOT FALSE AND emplacement.actif) ORDER BY emplacement.id ASC`,
         [tous],
       );
       return res.status(200).json(result.rows);

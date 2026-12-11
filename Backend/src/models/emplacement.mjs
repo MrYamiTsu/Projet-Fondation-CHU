@@ -24,7 +24,7 @@ export const SELECT_EMPLACEMENT = `
 `;
 
 export async function findPlotByLieu(lieu) {
-  const requete = `${SELECT_EMPLACEMENT} WHERE emplacement.lieu_specifique ILIKE $1`;
+  const requete = `${SELECT_EMPLACEMENT} WHERE emplacement.lieu_specifique ILIKE $1 AND emplacement.actif`;
 
   const result = await pool.query(requete, ['%' + lieu + '%']);
 
@@ -32,7 +32,7 @@ export async function findPlotByLieu(lieu) {
 }
 
 export async function findPlotByDescription(mot) {
-  const requete = `${SELECT_EMPLACEMENT} WHERE emplacement.description ILIKE $1`;
+  const requete = `${SELECT_EMPLACEMENT} WHERE emplacement.description ILIKE $1 AND emplacement.actif`;
 
   const result = await pool.query(requete, ['%' + mot + '%']);
 
@@ -52,7 +52,7 @@ export async function findPlotById(id) {
 }
 
 export async function findAllPlots(inclureInactifs = false) {
-  const requete = `${SELECT_EMPLACEMENT} WHERE $1 OR hopital.actif IS NOT FALSE ORDER BY emplacement.id`;
+  const requete = `${SELECT_EMPLACEMENT} WHERE $1 OR (hopital.actif IS NOT FALSE AND emplacement.actif) ORDER BY emplacement.id`;
 
   const result = await pool.query(requete, [inclureInactifs]);
 
@@ -234,33 +234,10 @@ export async function deleteImageFromPlot(id) {
   return result.rows[0] ? findPlotById(result.rows[0].id) : undefined;
 }
 
-export async function deletePlot(id) {
-  const client = await pool.connect();
+export async function updatePlotActif(id, actif) {
+  const requete = 'UPDATE emplacement SET actif = $1 WHERE id = $2 RETURNING id';
 
-  try {
-    await client.query('BEGIN');
+  const result = await pool.query(requete, [actif, id]);
 
-    const actives = await client.query(
-      `SELECT id FROM reservation
-        WHERE emplacement_id = $1 AND statut IS DISTINCT FROM 'cancelled'
-        FOR UPDATE`,
-      [id],
-    );
-
-    if (actives.rowCount > 0) {
-      await client.query('ROLLBACK');
-      return { supprime: false, reservationsActives: true };
-    }
-
-    await client.query('DELETE FROM reservation WHERE emplacement_id = $1', [id]);
-    const result = await client.query('DELETE FROM emplacement WHERE id = $1', [id]);
-
-    await client.query('COMMIT');
-    return { supprime: result.rowCount > 0, reservationsActives: false };
-  } catch (erreur) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw erreur;
-  } finally {
-    client.release();
-  }
+  return result.rows[0] ? findPlotById(result.rows[0].id) : undefined;
 }

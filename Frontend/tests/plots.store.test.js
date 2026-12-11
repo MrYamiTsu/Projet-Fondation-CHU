@@ -15,27 +15,26 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('usePlotsStore.deletePlot', () => {
-  it('accepte une réponse 204 sans corps (backend Express)', async () => {
+describe('usePlotsStore.changerActif', () => {
+  it.each([false, true])('envoie actif = %s puis recharge toute la liste admin', async (actif) => {
     const store = usePlotsStore()
-    store.plots = [{ id: 5 }, { id: 6 }]
-    fetch.mockResolvedValue(new Response(null, { status: 204 }))
+    fetch
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 5, actif }]), { status: 200 }))
 
-    await expect(store.deletePlot(5)).resolves.toBe(true)
-    expect(store.plots).toEqual([{ id: 6 }])
-    expect(fetch.mock.calls[0][1].method).toBe('DELETE')
+    await store.changerActif(5, actif)
+
+    expect(fetch.mock.calls[0][0]).toMatch(/\/emplacements\/5\/actif$/)
+    expect(fetch.mock.calls[0][1]).toMatchObject({ method: 'PATCH', body: JSON.stringify({ actif }) })
+    expect(fetch.mock.calls[1][0]).toMatch(/\?tous=true$/)
+    expect(store.plots[0].actif).toBe(actif)
   })
 
-  it('affiche le message d’erreur du serveur (409)', async () => {
+  it('propage le message d’erreur du serveur sans recharger', async () => {
     const store = usePlotsStore()
-    store.plots = [{ id: 5 }]
-    fetch.mockResolvedValue(
-      new Response(JSON.stringify({ erreur: 'Impossible de supprimer un emplacement qui a des réservations' }), {
-        status: 409,
-      }),
-    )
+    fetch.mockResolvedValue(new Response(JSON.stringify({ erreur: 'Emplacement introuvable' }), { status: 404 }))
 
-    await expect(store.deletePlot(5)).rejects.toThrow('réservations')
-    expect(store.plots).toEqual([{ id: 5 }])
+    await expect(store.changerActif(5, false)).rejects.toThrow('Emplacement introuvable')
+    expect(fetch).toHaveBeenCalledOnce()
   })
 })

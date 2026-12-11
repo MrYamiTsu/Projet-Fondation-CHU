@@ -25,7 +25,7 @@ const REQUETE_PINS = `
          e.no_local_pavillon, e.lieu_specifique, e.description, e.valeur_toponymique,
          e.statut, e.type_lieu, e.categorie, e.superficie
     FROM pin_emplacement p
-    JOIN emplacement e ON p.emplacement_id = e.id
+    JOIN emplacement e ON p.emplacement_id = e.id AND e.actif
    WHERE p.etage_id = ANY($1::int[])
    ORDER BY p.id ASC
 `;

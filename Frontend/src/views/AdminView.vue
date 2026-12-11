@@ -137,6 +137,7 @@
               <option value="">Tous les statuts</option>
               <option value="available">Disponibles uniquement</option>
               <option value="reserved">Réservés uniquement</option>
+              <option value="inactive">Inactifs uniquement</option>
             </select>
 
             <span class="text-xs font-semibold text-slate-500 ml-2 hidden lg:inline">
@@ -173,6 +174,8 @@
                         class="w-12 h-10 rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0" />
                       <div>
                         <span class="font-bold text-slate-900 block text-sm">{{ plot.name }}</span>
+                        <span v-if="plot.actif === false"
+                          class="inline-block rounded-md bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white">Inactif</span>
                         <span class="text-[11px] text-slate-400">Ref: #{{ plot.id }}</span>
                       </div>
                     </div>
@@ -218,10 +221,11 @@
                         title="Modifier cet emplacement">
                         <i class="fa-solid fa-pen text-xs"></i>
                       </button>
-                      <button @click="confirmDeletePlot(plot)"
+                      <button @click="plotABasculer = plot"
                         class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 hover:border-red-200 flex items-center justify-center transition-colors cursor-pointer"
-                        title="Supprimer cet emplacement">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
+                        :title="plot.actif === false ? 'Réactiver cet emplacement' : 'Désactiver cet emplacement'"
+                        :aria-label="plot.actif === false ? 'Réactiver cet emplacement' : 'Désactiver cet emplacement'">
+                        <i :class="['fa-solid text-xs', plot.actif === false ? 'fa-rotate-left' : 'fa-ban']"></i>
                       </button>
                     </div>
                   </td>
@@ -506,12 +510,10 @@
       </div>
     </main>
 
-    <ConfirmDeleteModal :is-open="plotToDelete !== null" title="Supprimer cet emplacement ?"
-      :item-name="plotToDelete?.name || ''" :item-details="plotToDeleteDetails" :consequences="[
-        'L’emplacement disparaîtra du catalogue public et de l’administration.',
-        'Son repère sur le plan d’étage sera retiré.',
-        'Ses réservations annulées seront effacées de l’historique.',
-      ]" :on-confirm="deleteSelectedPlot" @deleted="onPlotDeleted" @close="plotToDelete = null" />
+    <ConfirmDeleteModal :is-open="plotABasculer !== null" :title="bascule.titre"
+      :item-name="plotABasculer?.name || ''" :item-details="plotABasculerDetails" :consequences="bascule.consequences"
+      :confirm-word="bascule.mot" :confirm-label="bascule.bouton" reversible
+      :on-confirm="basculerPlot" @deleted="apresBascule" @close="plotABasculer = null" />
 
     <ConfirmDeleteModal
       :is-open="etageToDelete !== null"
@@ -1264,6 +1266,8 @@ const filteredPlots = computed(() => {
       if (!matchName && !matchSector && !matchHospital) return false
     }
     if (filterHospital.value && p.hospital !== filterHospital.value) return false
+    if (filterStatus.value === 'inactive') return p.actif === false
+    if (filterStatus.value && p.actif === false) return false
     if (filterStatus.value === 'available' && !p.available) return false
     if (filterStatus.value === 'reserved' && p.available) return false
     return true
@@ -1279,29 +1283,48 @@ function toggleAvailability(plot) {
   )
 }
 
-// SUPPRESSION
-const plotToDelete = ref(null)
-const deletedPlotName = ref('')
+// ACTIVATION
+const plotABasculer = ref(null)
 
-const plotToDeleteDetails = computed(() => {
-  const plot = plotToDelete.value
+const BASCULES = {
+  desactiver: {
+    titre: 'Désactiver cet emplacement ?',
+    mot: 'DESACTIVER',
+    bouton: 'Désactiver',
+    succes: 'désactivé',
+    consequences: [
+      'L’emplacement disparaît du catalogue public, de la carte et des plans d’étage.',
+      'Aucune nouvelle réservation n’est possible.',
+      'Les réservations existantes, son image et son repère sont conservés.',
+    ],
+  },
+  reactiver: {
+    titre: 'Réactiver cet emplacement ?',
+    mot: 'REACTIVER',
+    bouton: 'Réactiver',
+    succes: 'réactivé',
+    consequences: [
+      'L’emplacement réapparaît dans le catalogue public, sur la carte et les plans d’étage.',
+      'Il peut de nouveau être réservé.',
+    ],
+  },
+}
+const bascule = computed(() => BASCULES[plotABasculer.value?.actif === false ? 'reactiver' : 'desactiver'])
+
+const plotABasculerDetails = computed(() => {
+  const plot = plotABasculer.value
   if (!plot) return ''
   return [plot.no_local_pavillon && `Local ${plot.no_local_pavillon}`, plot.hospital, plot.sector]
     .filter(Boolean)
     .join(' · ')
 })
 
-function confirmDeletePlot(plot) {
-  plotToDelete.value = plot
+function basculerPlot() {
+  return plotsStore.changerActif(plotABasculer.value.id, plotABasculer.value.actif === false)
 }
 
-async function deleteSelectedPlot() {
-  deletedPlotName.value = plotToDelete.value.name
-  await plotsStore.deletePlot(plotToDelete.value.id)
-}
-
-function onPlotDeleted() {
-  showToast(`Emplacement « ${deletedPlotName.value} » supprimé.`, 'success')
+function apresBascule() {
+  showToast(`Emplacement « ${plotABasculer.value.name} » ${bascule.value.succes}.`, 'success')
 }
 
 // MODAL GESTION EMPLACEMENT

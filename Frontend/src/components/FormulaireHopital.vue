@@ -289,7 +289,7 @@ function seReconnecter() {
           id="hopital-icone"
           v-model="formulaire.icone"
           libelle="Icône"
-          aide="Nom d’icône Font Awesome, par exemple fa-solid fa-eye. Vide : icône d’hôpital par défaut."
+          aide="Nom d’icône Font Awesome, par exemple fa-solid fa-eye. Vide : icône d’hôpital par défaut. "
           :erreur="erreursChamps.icone"
           autocomplete="off"
           spellcheck="false"
@@ -297,6 +297,15 @@ function seReconnecter() {
           @blur="validerChamp('icone')"
           @input="revaliderChamp('icone')"
         >
+          <template #aide>
+            <a
+              href="https://fontawesome.com/v6/search?o=r&m=free"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium text-fchu-paisible underline"
+            >Trouver une icône<span class="sr-only"> (s’ouvre dans un nouvel onglet)</span></a>
+            : copiez le nom affiché, par exemple fa-solid fa-heart-pulse.
+          </template>
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-fchu-paisible-soft text-lg text-fchu-paisible"
             aria-hidden="true"

@@ -101,7 +101,7 @@ export async function getHospitalEmplacements(id, inclureInactifs) {
     throw createError('Hôpital introuvable', 404);
   }
 
-  const emplacements = await findHospitalEmplacements(idValide);
+  const emplacements = await findHospitalEmplacements(idValide, inclureInactifs);
   return { hopital, emplacements };
 }
 

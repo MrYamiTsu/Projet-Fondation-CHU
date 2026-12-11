@@ -1,5 +1,5 @@
 import pool from '../_db.js';
-import { requireAdmin, sendError } from '../_http.js';
+import { requireAdmin, sendError, inclureInactifs } from '../_http.js';
 import { SELECT_EMPLACEMENT, emplacementParId, valeursEcrites } from '../_emplacements.js';
 
 export default async function handler(req, res) {
@@ -20,8 +20,17 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'GET') {
+    let tous;
     try {
-      const result = await pool.query(`${SELECT_EMPLACEMENT} ORDER BY emplacement.id ASC`);
+      tous = inclureInactifs(req);
+    } catch (err) {
+      return sendError(res, err);
+    }
+    try {
+      const result = await pool.query(
+        `${SELECT_EMPLACEMENT} WHERE $1 OR hopital.actif IS NOT FALSE ORDER BY emplacement.id ASC`,
+        [tous],
+      );
       return res.status(200).json(result.rows);
     } catch (err) {
       return sendError(res, err);

@@ -2,10 +2,7 @@ import * as EmplacementRepository from '../repository/emplacement.repository.mjs
 import { uploadImage, deleteImage, verifierImage } from '../utils/cloudinary.mjs';
 
 const UNIQUE_VIOLATION = '23505';
-const FOREIGN_KEY_VIOLATION = '23503';
 const TAILLE_MAX_IMAGE_MO = 5;
-const MESSAGE_RESERVATIONS_ACTIVES =
-  'Impossible de supprimer : cet emplacement a des réservations en attente ou confirmées. Annulez-les d’abord.';
 
 function createError(message, status) {
   const erreur = new Error(message);
@@ -66,10 +63,10 @@ export async function getPlotByLieu(lieu) {
   return EmplacementRepository.getPlotByDescription(lieuNettoye);
 }
 
-export async function getPlotById(id) {
+export async function getPlotById(id, inclureInactifs = false) {
   const emplacement = await EmplacementRepository.getPlotById(validateId(id));
 
-  if (!emplacement) {
+  if (!emplacement || (emplacement.actif === false && !inclureInactifs)) {
     throw createError('Aucun emplacement trouvé avec cet id', 404);
   }
 
@@ -112,34 +109,21 @@ export async function modifyPlot(id, donnees) {
   return emplacement;
 }
 
-export async function deleteAPlot(id) {
+export async function setPlotActif(id, donnees) {
   const idValide = validateId(id);
+  const actif = donnees?.actif;
 
-  // on garde l'image pour la supprimer de Cloudinary après la suppression ;
-  // si cette lecture échoue, la suppression de l'emplacement doit quand même se faire
-  const emplacement = await EmplacementRepository.getPlotById(idValide).catch(() => null);
-
-  let resultat;
-  try {
-    resultat = await EmplacementRepository.deletePlot(idValide);
-  } catch (erreur) {
-    if (erreur.code === FOREIGN_KEY_VIOLATION) {
-      throw createError(MESSAGE_RESERVATIONS_ACTIVES, 409);
-    }
-    throw erreur;
+  if (typeof actif !== 'boolean') {
+    throw createError('Le champ actif doit être vrai ou faux', 400);
   }
 
-  if (resultat.reservationsActives) {
-    throw createError(MESSAGE_RESERVATIONS_ACTIVES, 409);
-  }
+  const emplacement = await EmplacementRepository.updatePlotActif(idValide, actif);
 
-  if (!resultat.supprime) {
+  if (!emplacement) {
     throw createError('Emplacement introuvable', 404);
   }
 
-  if (emplacement?.image_public_id) {
-    await supprimerImageCloudinary(emplacement.image_public_id, "Suppression de l'image Cloudinary impossible");
-  }
+  return emplacement;
 }
 
 export async function addImageToPlot(id, fichier) {

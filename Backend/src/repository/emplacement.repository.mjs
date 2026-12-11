@@ -12,8 +12,8 @@ export async function getPlotById(id) {
     return await Emplacement.findPlotById(id);
 }
 
-export async function getAllPlots() {
-    return await Emplacement.findAllPlots();
+export async function getAllPlots(inclureInactifs) {
+    return await Emplacement.findAllPlots(inclureInactifs);
 }
 
 export async function getPlotByComposanteAndLieu(composanteId, lieu, ignoredId = null) {

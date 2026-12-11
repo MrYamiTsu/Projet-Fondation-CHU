@@ -46,8 +46,8 @@ describe('hopital.model', () => {
     const sql = derniereRequete();
     expect(sql).toContain('fl.fl * ff.ff * e.superficie AS superficie_ajuste');
     expect(sql).toContain('calculs.poid_relatif');
-    expect(sql).toContain('WHERE emplacement.composante_id = $1');
-    expect(pool.query.mock.calls[0][1]).toEqual([4]);
+    expect(sql).toContain('WHERE emplacement.composante_id = $1 AND ($2 OR emplacement.actif)');
+    expect(pool.query.mock.calls[0][1]).toEqual([4, false]);
   });
 
   const HOPITAL = {

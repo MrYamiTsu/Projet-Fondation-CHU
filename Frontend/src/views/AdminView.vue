@@ -223,9 +223,8 @@
                       </button>
                       <button @click="plotABasculer = plot"
                         class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 hover:border-red-200 flex items-center justify-center transition-colors cursor-pointer"
-                        :title="plot.actif === false ? 'Réactiver cet emplacement' : 'Désactiver cet emplacement'"
-                        :aria-label="plot.actif === false ? 'Réactiver cet emplacement' : 'Désactiver cet emplacement'">
-                        <i :class="['fa-solid text-xs', plot.actif === false ? 'fa-rotate-left' : 'fa-ban']"></i>
+                        title="Désactiver cet emplacement" aria-label="Désactiver cet emplacement">
+                        <i class="fa-solid fa-ban text-xs"></i>
                       </button>
                     </div>
                   </td>
@@ -242,6 +241,35 @@
           </div>
           <AfficherPlus v-if="resteAfficher" class="mb-4" @afficher="afficherPlus" />
         </div>
+
+        <details data-test="emplacements-inactifs" class="bg-white border border-slate-200 rounded-2xl shadow-xs">
+          <summary ref="titreEmplacementsInactifs" class="px-4 py-3 text-sm font-bold text-slate-700 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-[#122D5A]">
+            Emplacements inactifs ({{ plotsInactifs.length }})
+          </summary>
+          <p v-if="plotsInactifs.length === 0" class="px-4 pb-4 text-xs text-slate-500">
+            Aucun emplacement inactif ne correspond aux critères.
+          </p>
+          <ul v-else class="divide-y divide-slate-100 border-t border-slate-100">
+            <li
+              v-for="plot in plotsInactifs"
+              :key="plot.id"
+              class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900">{{ plot.name }}</p>
+                <p class="text-xs text-slate-500">{{ plot.hospital }} — {{ plot.sector }}</p>
+              </div>
+              <button
+                type="button"
+                @click="plotABasculer = plot"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <i class="fa-solid fa-rotate-left text-[11px]" aria-hidden="true"></i>
+                <span>Réactiver</span>
+              </button>
+            </li>
+          </ul>
+        </details>
       </div>
 
       <div v-if="activeTab === 'users'" class="space-y-4">
@@ -459,12 +487,12 @@
                 </button>
                 <button
                   type="button"
-                  @click="etageToDelete = etage"
-                  aria-label="Supprimer cet étage"
-                  title="Supprimer cet étage"
+                  @click="etageABasculer = etage"
+                  aria-label="Désactiver cet étage"
+                  title="Désactiver cet étage"
                   class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-200 text-slate-400 hover:text-red-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
                 >
-                  <i class="fa-solid fa-trash-can text-xs" aria-hidden="true"></i>
+                  <i class="fa-solid fa-ban text-xs" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -507,6 +535,40 @@
             Gérer les hôpitaux
           </router-link>
         </div>
+
+        <details
+          v-if="selectedAdminHospital"
+          data-test="etages-inactifs"
+          class="bg-white border border-slate-200 rounded-2xl shadow-xs"
+        >
+          <summary class="px-4 py-3 text-sm font-bold text-slate-700 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-[#122D5A]">
+            Étages inactifs ({{ etagesInactifs.length }})
+          </summary>
+          <p v-if="etagesInactifs.length === 0" class="px-4 pb-4 text-xs text-slate-500">
+            Aucun étage inactif pour cet hôpital.
+          </p>
+          <ul v-else class="divide-y divide-slate-100 border-t border-slate-100">
+            <li
+              v-for="etage in etagesInactifs"
+              :key="etage.id"
+              class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900">{{ etage.nom }} · Niveau {{ etage.niveau }}</p>
+                <p class="text-xs text-slate-500">{{ etage.acronyme }} — {{ etage.hopital_nom }}</p>
+                <p v-if="formaterAdresse(etage)" class="text-xs text-slate-400">{{ formaterAdresse(etage) }}</p>
+              </div>
+              <button
+                type="button"
+                @click="etageABasculer = etage"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <i class="fa-solid fa-rotate-left text-[11px]" aria-hidden="true"></i>
+                <span>Réactiver</span>
+              </button>
+            </li>
+          </ul>
+        </details>
       </div>
     </main>
 
@@ -516,16 +578,17 @@
       :on-confirm="basculerPlot" @deleted="apresBascule" @close="plotABasculer = null" />
 
     <ConfirmDeleteModal
-      :is-open="etageToDelete !== null"
-      title="Supprimer cet étage ?"
-      :item-name="etageToDelete?.nom || ''"
-      :item-details="etageToDelete ? `${selectedAdminHospital?.acronyme || ''} — Niveau ${etageToDelete.niveau}` : ''"
-      :consequences="[
-        'Le plan architectural associé sera supprimé.',
-        'Tous les repères d’emplacements placés sur cet étage seront retirés.',
-      ]"
-      :on-confirm="deleteSelectedEtage"
-      @close="etageToDelete = null"
+      :is-open="etageABasculer !== null"
+      :title="basculeEtage.titre"
+      :item-name="etageABasculer?.nom || ''"
+      :item-details="etageABasculer ? `${etageABasculer.acronyme || selectedAdminHospital?.acronyme || ''} — Niveau ${etageABasculer.niveau}` : ''"
+      :consequences="basculeEtage.consequences"
+      :confirm-word="basculeEtage.mot"
+      :confirm-label="basculeEtage.bouton"
+      reversible
+      :on-confirm="basculerEtage"
+      @deleted="apresBasculeEtage"
+      @close="etageABasculer = null"
     />
 
     <Teleport to="body">
@@ -1132,6 +1195,7 @@ import {
   formatMontant,
 } from '../composables/useCalculsEmplacement'
 import { validerPhoto } from '../utils/validationHopital'
+import { formaterAdresse } from '../utils/adresseHopital'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -1155,22 +1219,23 @@ const isEtageModalOpen = ref(false)
 const isCreateEtageModalOpen = ref(false)
 const isCreatingEtage = ref(false)
 const createEtageError = ref('')
-const etageToDelete = ref(null)
+const etageABasculer = ref(null)
 const createEtageForm = reactive({
   niveau: 0,
   nom: '',
 })
 
-const adminEtages = computed(() => etagesStore.etages)
+const adminEtages = computed(() => etagesStore.etages.filter((e) => e.actif !== false))
+const etagesInactifs = computed(() => etagesStore.etages.filter((e) => e.actif === false))
 
 async function selectAdminHospital(hopital) {
   selectedAdminHospital.value = hopital ?? null
-  await etagesStore.fetchEtagesByHospital(hopital?.id)
+  await etagesStore.fetchEtagesByHospital(hopital?.id, true)
 }
 
 function openCreateEtageModal() {
   if (!selectedAdminHospital.value) return
-  const niveaux = adminEtages.value.map((e) => Number(e.niveau)).filter(Number.isInteger)
+  const niveaux = etagesStore.etages.map((e) => Number(e.niveau)).filter(Number.isInteger)
   const prochainNiveau = niveaux.length > 0 ? Math.max(...niveaux) + 1 : 0
   createEtageForm.niveau = prochainNiveau
   createEtageForm.nom = ''
@@ -1203,11 +1268,33 @@ async function submitCreateEtage() {
   }
 }
 
-async function deleteSelectedEtage() {
-  if (!etageToDelete.value) return
-  const nom = etageToDelete.value.nom
-  await etagesStore.deleteEtage(etageToDelete.value.id)
-  showToast(`L’étage « ${nom} » a été supprimé.`)
+const BASCULES_ETAGE = {
+  desactiver: {
+    titre: 'Désactiver cet étage ?',
+    mot: 'DESACTIVER',
+    bouton: 'Désactiver',
+    succes: 'désactivé',
+    consequences: [
+      'L’étage disparaît de la carte et des plans publics.',
+      'Son plan et ses repères d’emplacements sont conservés.',
+    ],
+  },
+  reactiver: {
+    titre: 'Réactiver cet étage ?',
+    mot: 'REACTIVER',
+    bouton: 'Réactiver',
+    succes: 'réactivé',
+    consequences: ['L’étage réapparaît sur la carte et dans les plans publics, avec son plan et ses repères.'],
+  },
+}
+const basculeEtage = computed(() => BASCULES_ETAGE[etageABasculer.value?.actif === false ? 'reactiver' : 'desactiver'])
+
+function basculerEtage() {
+  return etagesStore.changerActif(etageABasculer.value.id, etageABasculer.value.actif === false)
+}
+
+function apresBasculeEtage() {
+  showToast(`L’étage « ${etageABasculer.value.nom} » a été ${basculeEtage.value.succes}.`)
 }
 
 function openEtageModal(etage) {
@@ -1256,7 +1343,7 @@ function formatShortPrice(val) {
   return `${new Intl.NumberFormat('fr-CA').format(val)} $`
 }
 
-const filteredPlots = computed(() => {
+const plotsRecherches = computed(() => {
   return plotsStore.plots.filter((p) => {
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase().trim()
@@ -1265,14 +1352,16 @@ const filteredPlots = computed(() => {
       const matchHospital = p.hospital?.toLowerCase().includes(q)
       if (!matchName && !matchSector && !matchHospital) return false
     }
-    if (filterHospital.value && p.hospital !== filterHospital.value) return false
-    if (filterStatus.value === 'inactive') return p.actif === false
-    if (filterStatus.value && p.actif === false) return false
-    if (filterStatus.value === 'available' && !p.available) return false
-    if (filterStatus.value === 'reserved' && p.available) return false
-    return true
+    return !filterHospital.value || p.hospital === filterHospital.value
   })
 })
+const plotsInactifs = computed(() => plotsRecherches.value.filter((p) => p.actif === false))
+const filteredPlots = computed(() => plotsRecherches.value.filter((p) => {
+  if (p.actif === false) return false
+  if (filterStatus.value === 'available') return p.available
+  if (filterStatus.value === 'reserved') return !p.available
+  return true
+}))
 const { visibles: plotsVisibles, resteAfficher, afficherPlus } = useAffichageProgressif(filteredPlots)
 
 // TOGGLE DISPONIBILITÉ
@@ -1323,8 +1412,11 @@ function basculerPlot() {
   return plotsStore.changerActif(plotABasculer.value.id, plotABasculer.value.actif === false)
 }
 
+const titreEmplacementsInactifs = ref(null)
+
 function apresBascule() {
   showToast(`Emplacement « ${plotABasculer.value.name} » ${bascule.value.succes}.`, 'success')
+  titreEmplacementsInactifs.value?.focus()
 }
 
 // MODAL GESTION EMPLACEMENT

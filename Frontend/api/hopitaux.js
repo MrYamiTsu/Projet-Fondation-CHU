@@ -185,7 +185,12 @@ async function changerActif(req, res, idBrut) {
     throw new HttpError(400, 'Le champ actif doit être vrai ou faux');
   }
 
-  const { rows } = await pool.query('UPDATE hopital SET actif = $1 WHERE id = $2 RETURNING *', [actif, id]);
+  const { rows } = await pool.query(
+    `WITH hopital_modifie AS (UPDATE hopital SET actif = $1 WHERE id = $2 RETURNING *),
+          emplacements AS (UPDATE emplacement SET actif = $1 WHERE composante_id = (SELECT id FROM hopital_modifie))
+     SELECT * FROM hopital_modifie`,
+    [actif, id],
+  );
   if (!rows[0]) {
     throw new HttpError(404, 'Hôpital introuvable');
   }

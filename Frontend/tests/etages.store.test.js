@@ -209,25 +209,46 @@ describe('Store des étages (useEtagesStore)', () => {
     expect(store.etages.map((e) => e.niveau)).toEqual([0, 2])
   })
 
-  it('supprime un étage de la liste', async () => {
+  it.each([
+    [false, 2],
+    [true, 1],
+  ])('changerActif(%s) garde l’étage dans la liste et met à jour son état', async (actif, idCourantAttendu) => {
     const store = useEtagesStore()
     store.etages = [
       { id: 1, hopital_id: 4, niveau: 0, nom: 'RDC', pins: [] },
       { id: 2, hopital_id: 4, niveau: 1, nom: '1er étage', pins: [] },
     ]
     store.currentEtage = store.etages[0]
+    fetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: 1, actif }) })
 
-    fetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ id: 1 }),
-    })
+    await store.changerActif(1, actif)
 
-    await store.deleteEtage(1)
+    expect(fetch.mock.calls[0][0]).toMatch(/\/etages\/1\/actif$/)
+    expect(fetch.mock.calls[0][1].method).toBe('PATCH')
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ actif })
+    expect(store.etages.map((e) => e.actif)).toEqual([actif, undefined])
+    expect(store.currentEtage.id).toBe(idCourantAttendu)
+  })
 
-    expect(fetch.mock.calls[0][1].method).toBe('DELETE')
-    expect(store.etages).toHaveLength(1)
-    expect(store.etages[0].id).toBe(2)
-    expect(store.currentEtage.id).toBe(2)
+  it('changerActif remonte le message du serveur et ne change rien', async () => {
+    const store = useEtagesStore()
+    store.etages = [{ id: 1, nom: 'RDC', pins: [] }]
+    fetch.mockResolvedValue({ ok: false, status: 403, json: async () => ({ message: 'Accès refusé' }) })
+
+    await expect(store.changerActif(1, false)).rejects.toThrow('Accès refusé')
+    expect(store.etages[0].actif).toBeUndefined()
+  })
+
+  it.each([
+    [false, /\/etages\?hopital_id=9$/, undefined],
+    [true, /\/etages\?hopital_id=9&tous=true$/, { headers: { Authorization: 'Bearer test-jwt-token' } }],
+  ])('fetchEtagesByHospital avec tous=%s', async (tous, url, options) => {
+    const store = useEtagesStore()
+    fetch.mockResolvedValue({ ok: true, status: 200, json: async () => [{ id: 1, niveau: 0 }] })
+
+    await store.fetchEtagesByHospital(9, tous)
+
+    expect(fetch.mock.calls[0][0]).toMatch(url)
+    expect(fetch.mock.calls[0][1]).toEqual(options)
   })
 })

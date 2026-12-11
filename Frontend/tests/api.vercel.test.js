@@ -332,6 +332,7 @@ describe('api/hopitaux', () => {
     const res = await appel(hopitaux, { method: 'PATCH', route: '3/actif', token: tokenAdmin, body: { actif } })
     expect(res.statusCode).toBe(200)
     expect(query.mock.calls[0][1]).toEqual([actif, 3])
+    expect(query.mock.calls[0][0]).toMatch(/UPDATE emplacement SET actif = \$1 WHERE composante_id = \(SELECT id FROM hopital_modifie\)/)
     expect(res.body.data.hopital.actif).toBe(actif)
   })
 
@@ -555,7 +556,62 @@ describe('api/etages', () => {
 
     expect(res.statusCode).toBe(200)
     expect(res.body).toEqual([{ id: 1, niveau: 0, pins: [] }])
-    expect(query.mock.calls[0][1]).toEqual([4])
+    expect(query.mock.calls[0][1]).toEqual([4, false])
+  })
+
+  it.each([
+    ['?nom=', { nom: 'CHUL' }, /AND etage\.actif/],
+    ['?hopital_id=', { hopital_id: '4' }, /AND \(\$2 OR etage\.actif\)/],
+  ])('GET %s exclut les étages inactifs du public', async (_cas, q, filtre) => {
+    query.mockResolvedValueOnce({ rows: [] })
+    await appel(etages, { query: q })
+    expect(query.mock.calls[0][0]).toMatch(filtre)
+  })
+
+  it.each([
+    ['admin', tokenAdmin, 200],
+    ['sans jeton', undefined, 401],
+    ['non admin', tokenUser, 403],
+  ])('GET ?hopital_id=&tous=true (%s)', async (_cas, token, status) => {
+    const inactif = { id: 3, actif: false, acronyme: 'CHUL', hopital_nom: 'Hôpital', ...ADRESSE }
+    query.mockResolvedValueOnce({ rows: [inactif] }).mockResolvedValueOnce({ rows: [] })
+    const res = await appel(etages, { query: { hopital_id: '4', tous: 'true' }, token })
+    expect(res.statusCode).toBe(status)
+    if (status !== 200) return expect(query).not.toHaveBeenCalled()
+    expect(query.mock.calls[0][1]).toEqual([4, true])
+    expect(query.mock.calls[0][0]).toMatch(/hopital\.adresse[\s\S]*JOIN hopital/)
+    expect(res.body).toEqual([{ ...inactif, pins: [] }])
+  })
+
+  it.each([
+    ['sans jeton', undefined, { actif: false }, 401],
+    ['non admin', tokenUser, { actif: false }, 403],
+    ['sans booléen', tokenAdmin, { actif: 'false' }, 400],
+  ])('PATCH /:id/actif refuse la requête %s', async (_cas, token, body, status) => {
+    const res = await appel(etages, { method: 'PATCH', route: '5/actif', token, body })
+    expect(res.statusCode).toBe(status)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('PATCH /:id/actif d’un étage inexistant → 404', async () => {
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await appel(etages, { method: 'PATCH', route: '99/actif', token: tokenAdmin, body: { actif: true } })
+    expect(res.statusCode).toBe(404)
+  })
+
+  it.each([false, true])('PATCH /:id/actif enregistre actif = %s sans DELETE', async (actif) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, actif, image_public_id: 'etages/plan' }] })
+    const res = await appel(etages, { method: 'PATCH', route: '5/actif', token: tokenAdmin, body: { actif } })
+    expect(res.statusCode).toBe(200)
+    expect(res.body.actif).toBe(actif)
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query.mock.calls[0]).toEqual(['UPDATE etage SET actif = $1 WHERE id = $2 RETURNING *', [actif, 5]])
+  })
+
+  it('DELETE /:id n’est plus accepté', async () => {
+    const res = await appel(etages, { method: 'DELETE', route: '5', token: tokenAdmin })
+    expect(res.statusCode).toBe(405)
+    expect(query).not.toHaveBeenCalled()
   })
 
   it.each(['abc', '0', '-2', '1.5', '', '3000000000', ['1', '2']])('GET ?hopital_id=%s → 400 sans requête', async (hopitalId) => {

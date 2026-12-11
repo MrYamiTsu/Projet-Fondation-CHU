@@ -49,6 +49,21 @@ describe('AdminHopitauxView', () => {
     expect(selection).toHaveBeenCalledWith({ id: 2, acronyme: 'HSFA', nom: 'Hôpital Saint-François d’Assise' })
   })
 
+  it('cache les options jusqu’à l’ouverture du menu et le referme avec Échap', async () => {
+    store.hopitaux = [{ id: 2, acronyme: 'HSFA', nom: 'HSFA', actif: true }]
+    const wrapper = await monter({ attachTo: document.body })
+    const declencheur = wrapper.find('li button[aria-expanded]')
+
+    expect(wrapper.find('li button:has(.fa-ban)').exists()).toBe(false)
+    await declencheur.trigger('click')
+    expect(declencheur.attributes('aria-expanded')).toBe('true')
+    await wrapper.find('li button:has(.fa-ban)').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('li button:has(.fa-ban)').exists()).toBe(false)
+    expect(document.activeElement).toBe(declencheur.element)
+    wrapper.unmount()
+  })
+
   it.each([
     ['désactive un hôpital actif', true, '.fa-ban', 'DESACTIVER', false],
     ['réactive un hôpital inactif', false, '.fa-rotate-left', 'REACTIVER', true],
@@ -58,6 +73,7 @@ describe('AdminHopitauxView', () => {
     const wrapper = await monter({ attachTo: document.body })
     const dialogue = () => document.body.querySelector('[role="alertdialog"]')
 
+    await wrapper.find('li button[aria-expanded]').trigger('click')
     await wrapper.find(`li button:has(${icone})`).trigger('click')
     dialogue().querySelectorAll('button')[1].click()
     await flushPromises()
@@ -84,7 +100,10 @@ describe('AdminHopitauxView', () => {
 
     const dialogue = (wrapper) => wrapper.find('[role="dialog"]')
     const ouvrirAjout = (wrapper) => wrapper.find('button:has(.fa-plus)').trigger('click')
-    const ouvrirModification = (wrapper) => wrapper.find('li button:has(.fa-pen-to-square)').trigger('click')
+    const ouvrirModification = async (wrapper) => {
+      await wrapper.find('li button[aria-expanded]').trigger('click')
+      await wrapper.find('li button:has(.fa-pen-to-square)').trigger('click')
+    }
 
     it('ouvre un formulaire d’ajout vide', async () => {
       const wrapper = await monterAvecModal()
@@ -220,6 +239,7 @@ describe('AdminHopitauxView', () => {
     }
 
     const boutonEnregistrer = (wrapper) => wrapper.find('li form button[type="submit"]')
+    const ouvrirMenu = (wrapper) => wrapper.find('li button[aria-expanded]').trigger('click')
     const boutonRetirer = (wrapper) => wrapper.find('li button:has(.fa-trash-can)')
 
     it('téléverse la photo choisie avec Enregistrer', async () => {
@@ -275,6 +295,7 @@ describe('AdminHopitauxView', () => {
       const retirer = vi.spyOn(store, 'retirerPhoto')
       const wrapper = await monterAvec(AVEC_PHOTO)
 
+      await ouvrirMenu(wrapper)
       await boutonRetirer(wrapper).trigger('click')
 
       expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull()
@@ -288,6 +309,7 @@ describe('AdminHopitauxView', () => {
         return { ...HOPITAL }
       })
       const wrapper = await monterAvec(AVEC_PHOTO)
+      await ouvrirMenu(wrapper)
       await boutonRetirer(wrapper).trigger('click')
       await flushPromises()
       const dialogue = () => document.body.querySelector('[role="alertdialog"]')
@@ -308,6 +330,7 @@ describe('AdminHopitauxView', () => {
     it('n’offre pas de retrait pour un hôpital sans photo', async () => {
       const wrapper = await monterAvec()
 
+      await ouvrirMenu(wrapper)
       expect(boutonRetirer(wrapper).exists()).toBe(false)
       wrapper.unmount()
     })

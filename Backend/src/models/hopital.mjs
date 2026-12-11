@@ -15,14 +15,15 @@ export async function findHospitalById(id) {
 }
 
 
-export async function findAllHospitals() {
+export async function findAllHospitals(inclureInactifs = false) {
   const request = `
     SELECT *
     FROM hopital
+    WHERE $1 OR actif
     ORDER BY id
   `;
 
-  const result = await pool.query(request);
+  const result = await pool.query(request, [inclureInactifs]);
 
   return result.rows;
 }
@@ -82,6 +83,20 @@ export async function updateHospital(id, {
   const result = await pool.query(request, [
     acronyme, nom, adresse, ville, province, code_postal, latitude, longitude, icone, nom_court, specialite, quartier, id,
   ]);
+
+  return result.rows[0];
+}
+
+
+export async function updateHospitalActif(id, actif) {
+  const request = `
+    UPDATE hopital
+    SET actif = $1
+    WHERE id = $2
+    RETURNING *
+  `;
+
+  const result = await pool.query(request, [actif, id]);
 
   return result.rows[0];
 }

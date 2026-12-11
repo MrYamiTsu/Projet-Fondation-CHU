@@ -12,7 +12,7 @@ vi.mock('../../src/models/emplacement.mjs', () => ({
   findPlotByComposanteAndLieu: vi.fn(),
   createPlot: vi.fn(),
   updatePlot: vi.fn(),
-  deletePlot: vi.fn(),
+  updatePlotActif: vi.fn(),
 }));
 
 const SECRET = 'secret-de-test';
@@ -49,41 +49,53 @@ describe('GET /emplacements et hôpitaux inactifs', () => {
   });
 });
 
-describe('DELETE /emplacements/:id', () => {
+describe('PATCH /emplacements/:id/actif', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it.each([
-    ['sans jeton', () => null, 401],
-    ['pour un utilisateur non administrateur', () => tokenUser, 403],
-  ])('refuse la suppression %s', async (_cas, jeton, status) => {
-    const requete = request(app).delete('/emplacements/5');
-    const res = await (jeton() ? requete.set('Authorization', `Bearer ${jeton()}`) : requete);
+    ['sans jeton', null, { actif: false }, 401],
+    ['par un utilisateur', 'user', { actif: false }, 403],
+    ['sans booléen', 'admin', { actif: 'false' }, 400],
+  ])('refuse la requête %s', async (_cas, role, corps, status) => {
+    const requete = request(app).patch('/api/emplacements/5/actif').send(corps);
+    const jeton = { admin: tokenAdmin, user: tokenUser }[role];
+    const res = await (jeton ? requete.set('Authorization', `Bearer ${jeton}`) : requete);
 
     expect(res.status).toBe(status);
-    expect(modele.deletePlot).not.toHaveBeenCalled();
+    expect(modele.updatePlotActif).not.toHaveBeenCalled();
   });
 
-  it('retourne 204 sans contenu quand un admin supprime un emplacement', async () => {
-    modele.deletePlot.mockResolvedValue({ supprime: true, reservationsActives: false });
+  it('retourne 404 si l’emplacement n’existe pas', async () => {
+    modele.updatePlotActif.mockResolvedValue(undefined);
 
     const res = await request(app)
-      .delete('/emplacements/5')
-      .set('Authorization', `Bearer ${tokenAdmin}`);
+      .patch('/api/emplacements/99/actif')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ actif: true });
 
-    expect(res.status).toBe(204);
-    expect(res.text).toBe('');
-    expect(modele.deletePlot).toHaveBeenCalledWith(5);
+    expect(res.status).toBe(404);
   });
 
-  it('est aussi disponible sous /api/emplacements/:id', async () => {
-    modele.deletePlot.mockResolvedValue({ supprime: true, reservationsActives: false });
+  it.each([false, true])('enregistre actif = %s sans supprimer la ligne', async (actif) => {
+    modele.updatePlotActif.mockResolvedValue({ id: 5, actif });
 
+    const res = await request(app)
+      .patch('/api/emplacements/5/actif')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ actif });
+
+    expect(res.status).toBe(200);
+    expect(modele.updatePlotActif).toHaveBeenCalledWith(5, actif);
+    expect(res.body.data.emplacement.actif).toBe(actif);
+  });
+
+  it('ne propose plus de DELETE sur un emplacement', async () => {
     const res = await request(app)
       .delete('/api/emplacements/5')
       .set('Authorization', `Bearer ${tokenAdmin}`);
 
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(404);
   });
 });

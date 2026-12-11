@@ -99,8 +99,11 @@ describe("Contrôleur des réservations", () => {
       expect(reponse.status).toHaveBeenCalledWith(201);
     });
 
-    it("refuse en 409 une réservation sur un emplacement d’un hôpital inactif", async () => {
-      getValeurToponymiqueEmplacement.mockResolvedValue({ valeur_toponymique: 36500, hopital_actif: false });
+    it.each([
+      ["d’un hôpital inactif", { hopital_actif: false, emplacement_actif: true }],
+      ["inactif", { hopital_actif: true, emplacement_actif: false }],
+    ])("refuse en 409 une réservation sur un emplacement %s", async (_cas, etat) => {
+      getValeurToponymiqueEmplacement.mockResolvedValue({ valeur_toponymique: 36500, ...etat });
 
       await reserver({ dateDebut: "2026-11-10", dateFin: "2026-11-15" });
 

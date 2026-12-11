@@ -6,6 +6,7 @@ import {
   parseId,
   routeSegments,
   requireAdmin,
+  inclureInactifs,
 } from './_http.js';
 import { uploadImage, deleteImage, lireImage } from './_cloudinary.js';
 
@@ -15,7 +16,8 @@ const MESSAGE_HOPITAL_ID = "Veuillez fournir un id d'hôpital entier positif val
 const ID_HOPITAL_MAX = 2147483647;
 
 const SELECT_ETAGES = `
-  SELECT etage.*, hopital.acronyme, hopital.nom AS hopital_nom
+  SELECT etage.*, hopital.acronyme, hopital.nom AS hopital_nom,
+         hopital.adresse, hopital.ville, hopital.province, hopital.code_postal
     FROM etage
     JOIN hopital ON etage.hopital_id = hopital.id
 `;
@@ -133,23 +135,23 @@ async function creerEtage(req, res) {
   }
 }
 
-async function supprimerEtage(req, res, idBrut) {
+async function changerActif(req, res, idBrut) {
   requireAdmin(req);
   const id = parseId(idBrut, MESSAGE_ID);
-  const { rows } = await pool.query('DELETE FROM etage WHERE id = $1 RETURNING *', [id]);
+  const actif = req.body?.actif;
+  if (typeof actif !== 'boolean') {
+    throw new HttpError(400, 'Le champ actif doit être vrai ou faux');
+  }
+
+  const { rows } = await pool.query('UPDATE etage SET actif = $1 WHERE id = $2 RETURNING *', [actif, id]);
   if (!rows[0]) {
     throw new HttpError(404, 'Étage non trouvé');
-  }
-  if (rows[0].image_public_id) {
-    await deleteImage(rows[0].image_public_id).catch((err) =>
-      console.error("Suppression de l'image Cloudinary impossible :", err),
-    );
   }
   return res.status(200).json(rows[0]);
 }
 
 export default async function handler(req, res) {
-  setCors(res, 'GET, POST, PUT, DELETE');
+  setCors(res, 'GET, POST, PUT, PATCH, DELETE');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -157,6 +159,10 @@ export default async function handler(req, res) {
 
   try {
     const [id, sousRoute, ...reste] = routeSegments(req);
+
+    if (sousRoute === 'actif' && reste.length === 0 && req.method === 'PATCH') {
+      return await changerActif(req, res, id);
+    }
 
     if (sousRoute !== undefined) {
       if (sousRoute !== 'image' || reste.length > 0) {
@@ -169,10 +175,6 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST' && id === undefined) {
       return await creerEtage(req, res);
-    }
-
-    if (req.method === 'DELETE' && id !== undefined) {
-      return await supprimerEtage(req, res, id);
     }
 
     if (req.method !== 'GET') {
@@ -201,8 +203,8 @@ export default async function handler(req, res) {
         throw new HttpError(400, MESSAGE_HOPITAL_ID);
       }
       const { rows } = await pool.query(
-        `${SELECT_ETAGES} WHERE etage.hopital_id = $1 ORDER BY etage.niveau ASC`,
-        [idHopital],
+        `${SELECT_ETAGES} WHERE etage.hopital_id = $1 AND ($2 OR etage.actif) ORDER BY etage.niveau ASC`,
+        [idHopital, inclureInactifs(req)],
       );
       return res.status(200).json(await ajouterPins(rows));
     }
@@ -213,7 +215,7 @@ export default async function handler(req, res) {
     }
 
     const { rows } = await pool.query(
-      `${SELECT_ETAGES} WHERE hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1 ORDER BY etage.niveau ASC`,
+      `${SELECT_ETAGES} WHERE (hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1) AND etage.actif ORDER BY etage.niveau ASC`,
       [`%${nom.trim()}%`],
     );
     return res.status(200).json(await ajouterPins(rows));

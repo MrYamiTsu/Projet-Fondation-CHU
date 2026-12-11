@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import pool from "../../src/db.mjs";
 import {
-  findEtageById, findAllEtageByHospital, findAllEtageByHopitalId, createEtage,
+  findEtageById, findAllEtageByHospital, findAllEtageByHopitalId, createEtage, updateEtageActif,
   AddImageToEtage, DeleteImageFromEtage,
 } from "../../src/models/etage.mjs";
 
@@ -69,8 +69,36 @@ describe("findAllEtageByHopitalId", () => {
 
     const result = await findAllEtageByHopitalId(4);
 
-    expect(pool.query.mock.calls[0][1]).toEqual([4]);
+    expect(pool.query.mock.calls[0][1]).toEqual([4, false]);
     expect(result.map((e) => e.pins.length)).toEqual([0, 1]);
+  });
+});
+
+describe("filtre des étages inactifs", () => {
+  it.each([
+    ["par nom", () => findAllEtageByHospital("CHUL"), /AND etage\.actif/],
+    ["par hôpital", () => findAllEtageByHopitalId(4), /AND \(\$2 OR etage\.actif\)/],
+  ])("exclut les inactifs de la liste %s et joint l'hôpital", async (_cas, appel, filtre) => {
+    pool.query.mockResolvedValueOnce({ rows: [] });
+    await appel();
+    expect(pool.query.mock.calls[0][0]).toMatch(filtre);
+    expect(pool.query.mock.calls[0][0]).toMatch(/hopital\.adresse[\s\S]*JOIN hopital/);
+  });
+
+  it.each([false, true])("findAllEtageByHopitalId transmet inclureInactifs = %s", async (tous) => {
+    pool.query.mockResolvedValueOnce({ rows: [] });
+    await findAllEtageByHopitalId(4, tous);
+    expect(pool.query.mock.calls[0][1]).toEqual([4, tous]);
+  });
+});
+
+describe("updateEtageActif", () => {
+  it("met à jour actif sans DELETE", async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ id: 5, actif: false }] });
+    expect(await updateEtageActif(5, false)).toEqual({ id: 5, actif: false });
+    expect(pool.query.mock.calls[0][0]).toMatch(/UPDATE etage\s+SET actif = \$1/);
+    expect(pool.query.mock.calls[0][0]).not.toMatch(/DELETE/i);
+    expect(pool.query.mock.calls[0][1]).toEqual([false, 5]);
   });
 });
 

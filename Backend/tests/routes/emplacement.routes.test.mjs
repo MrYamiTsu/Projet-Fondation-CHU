@@ -49,6 +49,34 @@ describe('GET /emplacements et hôpitaux inactifs', () => {
   });
 });
 
+describe('DELETE /emplacements/:id', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    modele.findAllPlots.mockResolvedValue([]);
+  });
+
+  it.each([
+    ['public', '/emplacements', null, 200, false],
+    ['admin avec tous=true', '/emplacements?tous=true', 'admin', 200, true],
+    ['tous=true sans jeton', '/emplacements?tous=true', null, 401, undefined],
+    ['tous=true non admin', '/emplacements?tous=true', 'user', 403, undefined],
+  ])('%s', async (_cas, chemin, role, status, inclureInactifs) => {
+    const requete = request(app).get(chemin);
+    const jeton = { admin: tokenAdmin, user: tokenUser }[role];
+    const res = await (jeton ? requete.set('Authorization', `Bearer ${jeton}`) : requete);
+
+    expect(res.status).toBe(status);
+    if (inclureInactifs === undefined) expect(modele.findAllPlots).not.toHaveBeenCalled();
+    else expect(modele.findAllPlots).toHaveBeenCalledWith(inclureInactifs);
+  });
+});
+
+describe('PATCH /emplacements/:id/actif', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+});
+
 describe('PATCH /emplacements/:id/actif', () => {
   beforeEach(() => {
     vi.clearAllMocks();

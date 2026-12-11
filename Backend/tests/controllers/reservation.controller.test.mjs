@@ -99,6 +99,15 @@ describe("Contrôleur des réservations", () => {
       expect(reponse.status).toHaveBeenCalledWith(201);
     });
 
+    it("refuse en 409 une réservation sur un emplacement d’un hôpital inactif", async () => {
+      getValeurToponymiqueEmplacement.mockResolvedValue({ valeur_toponymique: 36500, hopital_actif: false });
+
+      await reserver({ dateDebut: "2026-11-10", dateFin: "2026-11-15" });
+
+      expect(erreurTransmise()).toMatchObject({ status: 409 });
+      expect(createReservation).not.toHaveBeenCalled();
+    });
+
     it("transmet une erreur 404 sans créer de réservation si l’emplacement n’existe pas", async () => {
       getValeurToponymiqueEmplacement.mockResolvedValue(undefined);
 

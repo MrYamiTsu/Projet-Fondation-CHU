@@ -72,7 +72,7 @@ describe('droits sur les fonctions serverless', () => {
     ['PUT /hopitaux/1 sans jeton', hopitaux, { method: 'PUT', route: '1', body: {} }, 401],
     ['PUT /hopitaux/1 par un utilisateur', hopitaux, { method: 'PUT', route: '1', token: tokenUser, body: {} }, 403],
     ['POST /emplacements sans jeton', emplacements, { method: 'POST', body: {} }, 401],
-    ['DELETE /emplacements/5 sans jeton', emplacementParId, { method: 'DELETE', query: { id: '5' } }, 401],
+    ['PATCH /emplacements/5/actif sans jeton', emplacementParId, { method: 'PATCH', route: 'actif', query: { id: '5' }, body: { actif: false } }, 401],
     ['GET /emplacements/facteurs par un utilisateur', facteurs, { token: tokenUser }, 403],
   ])('%s → %i sans requête', async (_cas, handler, options, statut) => {
     const res = await appel(handler, options)
@@ -154,8 +154,11 @@ describe('api/reservations', () => {
     expect(query.mock.calls[2][1][4]).toBe(36500)
   })
 
-  it('POST / refuse une réservation sur un emplacement d’un hôpital inactif (409)', async () => {
-    query.mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500, hopital_actif: false }] })
+  it.each([
+    ['d’un hôpital inactif', { hopital_actif: false, emplacement_actif: true }],
+    ['inactif', { hopital_actif: true, emplacement_actif: false }],
+  ])('POST / refuse une réservation sur un emplacement %s (409)', async (_cas, etat) => {
+    query.mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500, ...etat }] })
     const res = await appel(reservations, {
       method: 'POST',
       token: tokenUser,
@@ -276,7 +279,7 @@ describe('api/hopitaux', () => {
       emplacements: [{ id: 9, superficie_ajuste: 875, poid_relatif: 0.2 }],
       count: 1,
     })
-    expect(query.mock.calls[1][1]).toEqual([2])
+    expect(query.mock.calls[1][1]).toEqual([2, false])
   })
 
   it('GET /:id/emplacements d’un hôpital inexistant → 404', async () => {
@@ -575,6 +578,33 @@ describe('api/emplacements GET et hôpitaux inactifs', () => {
     const res = await appel(emplacements, { query: q, token })
     expect(res.statusCode).toBe(status)
     expect(query.mock.calls[0]?.[1]).toEqual(params)
+    if (params) expect(query.mock.calls[0][0]).toMatch(/hopital\.actif IS NOT FALSE AND emplacement\.actif/)
+  })
+
+  it.each([
+    ['cache au public', {}, undefined, 404],
+    ['montre à un admin', { tous: 'true' }, tokenAdmin, 200],
+    ['refuse tous=true à un utilisateur', { tous: 'true' }, tokenUser, 403],
+  ])('GET /:id d’un emplacement inactif : %s', async (_cas, q, token, status) => {
+    query.mockResolvedValue({ rows: [{ id: 5, actif: false }] })
+    const res = await appel(emplacementParId, { query: { ...q, id: '5' }, token })
+    expect(res.statusCode).toBe(status)
+  })
+
+  it.each([
+    ['public', {}, undefined, [2, false]],
+    ['admin avec tous=true', { tous: 'true' }, tokenAdmin, [2, true]],
+  ])('GET /hopitaux/:id/emplacements filtre les emplacements inactifs : %s', async (_cas, q, token, params) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 2, actif: true }] }).mockResolvedValueOnce({ rows: [] })
+    await appel(hopitaux, { route: '2/emplacements', query: q, token })
+    expect(query.mock.calls[1][0]).toContain('($2 OR emplacement.actif)')
+    expect(query.mock.calls[1][1]).toEqual(params)
+  })
+
+  it('GET /etages ne renvoie pas les pins des emplacements inactifs', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 1, niveau: 0 }] }).mockResolvedValueOnce({ rows: [] })
+    await appel(etages, { query: { hopital_id: '4' } })
+    expect(query.mock.calls[1][0]).toContain('AND e.actif')
   })
 })
 
@@ -594,7 +624,7 @@ describe('api/emplacements (écritures protégées)', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
-  it.each(['GET', 'PUT', 'DELETE'])('%s /emplacements/abc → 400 sans requête', async (method) => {
+  it.each(['GET', 'PUT', 'PATCH'])('%s /emplacements/abc → 400 sans requête', async (method) => {
     const res = await appel(emplacementParId, { method, query: { id: 'abc' }, token: tokenAdmin, body: VALIDE })
     expect(res.statusCode).toBe(400)
     expect(query).not.toHaveBeenCalled()
@@ -627,63 +657,46 @@ describe('api/emplacements (écritures protégées)', () => {
 
 })
 
-describe('DELETE /api/emplacements/:id', () => {
-  const sql = () => query.mock.calls.map(([q]) => q.replace(/\s+/g, ' ').trim())
+describe('PATCH /api/emplacements/:id/actif', () => {
+  const patch = (token, body, id = '5', route = 'actif') =>
+    appel(emplacementParId, { method: 'PATCH', route, query: { id }, token, body })
 
-  it('supprime l’emplacement et ses réservations annulées (200)', async () => {
-    query
-      .mockResolvedValueOnce({})
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({ rowCount: 1 })
-      .mockResolvedValueOnce({ rowCount: 1 })
-      .mockResolvedValueOnce({})
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
-
-    expect(res.statusCode).toBe(200)
-    expect(sql()).toEqual([
-      'BEGIN',
-      expect.stringContaining("IS DISTINCT FROM 'cancelled'"),
-      'DELETE FROM reservation WHERE emplacement_id = $1',
-      'DELETE FROM emplacement WHERE id = $1',
-      'COMMIT',
-    ])
-    expect(release).toHaveBeenCalled()
-  })
-
-  it('409 s’il reste une réservation en attente ou confirmée, sans rien supprimer', async () => {
-    query
-      .mockResolvedValueOnce({})
-      .mockResolvedValueOnce({ rowCount: 1 })
-      .mockResolvedValueOnce({})
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
-
-    expect(res.statusCode).toBe(409)
-    expect(res.body.erreur).toContain('Annulez-les')
-    expect(sql().at(-1)).toBe('ROLLBACK')
-    expect(sql().some((q) => q.startsWith('DELETE'))).toBe(false)
+  it.each([
+    ['sans jeton', undefined, { actif: false }, 401],
+    ['par un utilisateur', tokenUser, { actif: false }, 403],
+    ['sans booléen', tokenAdmin, { actif: 'false' }, 400],
+  ])('refuse la requête %s sans requête SQL', async (_cas, token, body, status) => {
+    const res = await patch(token, body)
+    expect(res.statusCode).toBe(status)
+    expect(query).not.toHaveBeenCalled()
   })
 
   it('404 si l’emplacement n’existe pas', async () => {
-    query
-      .mockResolvedValueOnce({})
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({})
-    const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '99' }, token: tokenAdmin })
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await patch(tokenAdmin, { actif: true }, '99')
     expect(res.statusCode).toBe(404)
   })
 
-  it('409 si une réservation est créée pendant la suppression (23503)', async () => {
-    query
-      .mockResolvedValueOnce({})
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockResolvedValueOnce({ rowCount: 0 })
-      .mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }))
-      .mockResolvedValueOnce({})
+  it('404 hors de la route actif', async () => {
+    const res = await patch(tokenAdmin, { actif: true }, '5', 'image')
+    expect(res.statusCode).toBe(404)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([false, true])('enregistre actif = %s sans supprimer la ligne', async (actif) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5 }] }).mockResolvedValueOnce({ rows: [{ id: 5, actif }] })
+    const res = await patch(tokenAdmin, { actif })
+
+    expect(res.statusCode).toBe(200)
+    expect(query.mock.calls[0]).toEqual(['UPDATE emplacement SET actif = $1 WHERE id = $2 RETURNING id', [actif, 5]])
+    expect(query.mock.calls.some(([sql]) => /DELETE/i.test(sql))).toBe(false)
+    expect(res.body.data.emplacement.actif).toBe(actif)
+  })
+
+  it('DELETE n’est plus accepté (405)', async () => {
     const res = await appel(emplacementParId, { method: 'DELETE', query: { id: '5' }, token: tokenAdmin })
-    expect(res.statusCode).toBe(409)
-    expect(sql().at(-1)).toBe('ROLLBACK')
+    expect(res.statusCode).toBe(405)
+    expect(query).not.toHaveBeenCalled()
   })
 })
 

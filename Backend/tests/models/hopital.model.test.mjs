@@ -7,6 +7,7 @@ import {
   findHospitalEmplacements,
   createHospital,
   updateHospital,
+  updateHospitalActif,
 } from '../../src/models/hopital.mjs';
 
 vi.mock('../../src/db.mjs', () => ({
@@ -19,6 +20,15 @@ describe('hopital.model', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pool.query.mockResolvedValue({ rows: [] });
+  });
+
+  it.each([false, true])('met actif = %s sur l’hôpital et ses emplacements en une seule requête', async (actif) => {
+    pool.query.mockResolvedValueOnce({ rows: [{ id: 3, actif }] });
+
+    expect(await updateHospitalActif(3, actif)).toEqual({ id: 3, actif });
+    expect(pool.query).toHaveBeenCalledOnce();
+    expect(pool.query.mock.calls[0][1]).toEqual([actif, 3]);
+    expect(derniereRequete()).toMatch(/UPDATE emplacement SET actif = \$1 WHERE composante_id = \(SELECT id FROM hopital_modifie\)/);
   });
 
   it('retourne l’hôpital demandé par son id', async () => {

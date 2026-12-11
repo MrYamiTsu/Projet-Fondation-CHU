@@ -8,16 +8,16 @@ export async function getAllEtageByHospital(nom) {
     return await Etage.findAllEtageByHospital(nom);
 }
 
-export async function getAllEtageByHopitalId(hopitalId) {
-    return await Etage.findAllEtageByHopitalId(hopitalId);
+export async function getAllEtageByHopitalId(hopitalId, inclureInactifs) {
+    return await Etage.findAllEtageByHopitalId(hopitalId, inclureInactifs);
 }
 
 export async function createEtage(hopital_id, niveau, nom) {
     return await Etage.createEtage(hopital_id, niveau, nom);
 }
 
-export async function deleteEtage(id) {
-    return await Etage.deleteEtage(id);
+export async function updateEtageActif(id, actif) {
+    return await Etage.updateEtageActif(id, actif);
 }
 
 export async function addImageToEtage(etageId, imageUrl, imagePublicId) {

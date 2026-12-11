@@ -49,6 +49,31 @@ describe('AdminHopitauxView', () => {
     expect(selection).toHaveBeenCalledWith({ id: 2, acronyme: 'HSFA', nom: 'Hôpital Saint-François d’Assise' })
   })
 
+  it.each([
+    ['désactive un hôpital actif', true, '.fa-ban', 'DESACTIVER', false],
+    ['réactive un hôpital inactif', false, '.fa-rotate-left', 'REACTIVER', true],
+  ])('%s seulement après la double confirmation', async (_cas, actif, icone, mot, attendu) => {
+    const changer = vi.spyOn(store, 'changerActif').mockResolvedValue()
+    store.hopitaux = [{ id: 2, acronyme: 'HSFA', nom: 'HSFA', actif }]
+    const wrapper = await monter({ attachTo: document.body })
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    await wrapper.find(`li button:has(${icone})`).trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = mot
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(changer).not.toHaveBeenCalled()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+
+    expect(changer).toHaveBeenCalledWith(2, attendu)
+    expect(dialogue()).toBeNull()
+    wrapper.unmount()
+  })
+
   describe('modal d’ajout et de modification', () => {
     const CHUL = { id: 1, acronyme: 'CHUL', nom: 'CHUL', adresse: '2705 Boulevard Laurier', ville: 'Québec', province: 'QC', latitude: 46.7, longitude: -71.2 }
 

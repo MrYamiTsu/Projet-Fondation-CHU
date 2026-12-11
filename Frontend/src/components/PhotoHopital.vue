@@ -16,7 +16,6 @@ const toast = useToastStore()
 
 const selecteur = ref(null)
 const boutonEnregistrer = ref(null)
-const boutonRetirer = ref(null)
 const photo = ref(null)
 const apercu = ref('')
 const erreur = ref('')
@@ -99,8 +98,10 @@ function apresRetrait() {
 
 function fermerConfirmation() {
   confirmationOuverte.value = false
-  if (props.hopital.image_url) boutonRetirer.value?.focus()
+  rendreFocus()
 }
+
+defineExpose({ ouvrirSelecteur, demanderRetrait: () => { confirmationOuverte.value = true } })
 </script>
 
 <template>
@@ -158,28 +159,6 @@ function fermerConfirmation() {
       Annuler
     </button>
   </form>
-  <div v-else class="relative z-10 flex flex-wrap gap-2 px-3 pt-2.5">
-    <button
-      :id="idDeclencheur"
-      type="button"
-      :aria-describedby="descriptionErreur"
-      class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible disabled:opacity-50 border-slate-300 bg-white text-fchu-paisible hover:bg-slate-50"
-      @click="ouvrirSelecteur"
-    >
-      <i class="fa-solid fa-camera" aria-hidden="true"></i>
-      {{ hopital.image_url ? 'Changer la photo' : 'Ajouter une photo' }}<span class="sr-only"> — {{ nomCourt }}</span>
-    </button>
-    <button
-      v-if="hopital.image_url"
-      ref="boutonRetirer"
-      type="button"
-      class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible disabled:opacity-50 border-red-200 bg-white text-red-700 hover:bg-red-50"
-      @click="confirmationOuverte = true"
-    >
-      <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-      Retirer la photo<span class="sr-only"> — {{ nomCourt }}</span>
-    </button>
-  </div>
 
   <input
     ref="selecteur"

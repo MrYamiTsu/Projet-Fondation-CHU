@@ -261,3 +261,69 @@ describe('AdminView — étages inactifs', () => {
     wrapper.unmount()
   })
 })
+
+describe('AdminView — activation des comptes', () => {
+  const ACTIF = { id: 5, name: 'Ana Roy', email: 'ana@b.ca', admin: false, actif: true }
+  const INACTIF = { id: 6, name: 'Luc Gagnon', email: 'luc@b.ca', admin: false, actif: false }
+
+  async function ouvrirUtilisateurs() {
+    const authStore = useAuthStore()
+    vi.spyOn(authStore, 'fetchUsers').mockImplementation(async () => {
+      authStore.users = [ACTIF, INACTIF]
+    })
+    const wrapper = mount(AdminView, { attachTo: document.body, global: { stubs: { RouterLink: true, EtageImageModal: true } } })
+    await flushPromises()
+    await wrapper.findAll('button').find((bouton) => bouton.text().startsWith('Utilisateurs')).trigger('click')
+    return { wrapper, authStore }
+  }
+
+  it.each([
+    ['désactive un compte actif', 'button[aria-label="Désactiver ce compte"]', 'DESACTIVER', 5, false],
+    ['réactive un compte inactif', 'button[aria-label="Réactiver ce compte"]', 'REACTIVER', 6, true],
+  ])('%s seulement après la double confirmation', async (_cas, selecteur, mot, id, attendu) => {
+    const { wrapper, authStore } = await ouvrirUtilisateurs()
+    const changer = vi.spyOn(authStore, 'changerActif').mockResolvedValue({ success: true })
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    expect(wrapper.findAll(selecteur)).toHaveLength(1)
+    await wrapper.find(selecteur).trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = 'AUTRE'
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    expect(changer).not.toHaveBeenCalled()
+
+    saisie.value = mot
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+
+    expect(changer).toHaveBeenCalledWith(id, attendu)
+    expect(dialogue()).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('garde la fenêtre ouverte avec le message du serveur en cas de refus', async () => {
+    const { wrapper, authStore } = await ouvrirUtilisateurs()
+    vi.spyOn(authStore, 'changerActif').mockResolvedValue({ success: false, message: 'Au moins un administrateur actif doit être conservé' })
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    await wrapper.find('button[aria-label="Désactiver ce compte"]').trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = 'DESACTIVER'
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+
+    expect(dialogue().textContent).toContain('Au moins un administrateur actif doit être conservé')
+    wrapper.unmount()
+  })
+})

@@ -83,10 +83,10 @@ export async function getAllHospitals(inclureInactifs) {
   return findAllHospitals(inclureInactifs);
 }
 
-export async function getHospitalById(id) {
+export async function getHospitalById(id, inclureInactifs = false) {
   const hopital = await findHospitalById(validateId(id, 'Veuillez fournir un id valide'));
 
-  if (!hopital) {
+  if (!hopital || (hopital.actif === false && !inclureInactifs)) {
     throw createError('Aucun hôpital trouvé avec cet id', 404);
   }
 

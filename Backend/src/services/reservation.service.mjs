@@ -85,6 +85,12 @@ async function lireEmplacement(emplacementId) {
   if (!emplacement) {
     throw creerErreur("Emplacement introuvable", 404);
   }
+  if (emplacement.hopital_actif === false) {
+    throw creerErreur(MESSAGE_HOPITAL_INACTIF, 409);
+  }
+  if (emplacement.emplacement_actif === false) {
+    throw creerErreur(MESSAGE_EMPLACEMENT_INACTIF, 409);
+  }
 
   return emplacement;
 }
@@ -135,12 +141,6 @@ export async function addReservation(utilisateurId, { emplacementId, dateDebut, 
   validerPeriode(dateDebut, dateFin);
 
   const emplacement = await lireEmplacement(idEmplacement);
-  if (emplacement.hopital_actif === false) {
-    throw creerErreur(MESSAGE_HOPITAL_INACTIF, 409);
-  }
-  if (emplacement.emplacement_actif === false) {
-    throw creerErreur(MESSAGE_EMPLACEMENT_INACTIF, 409);
-  }
   const prix = calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
   await verifierDisponibilite(idEmplacement, dateDebut, dateFin);
 
@@ -201,6 +201,7 @@ export async function approveReservation(id) {
     throw creerErreur(MESSAGE_INTROUVABLE, 404);
   }
 
+  await lireEmplacement(demande.emplacement_id);
   await verifierDisponibilite(
     demande.emplacement_id,
     demande.date_debut,

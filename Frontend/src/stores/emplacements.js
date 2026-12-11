@@ -33,7 +33,7 @@ export const useEmplacementsStore = defineStore('emplacements', () => {
 
   async function fetchHospitals() {
     try {
-      const reponse = await fetch(`${API_URL}/hopitaux`, {
+      const reponse = await fetch(`${API_URL}/hopitaux?tous=true`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       })
       const resultat = await reponse.json().catch(() => null)

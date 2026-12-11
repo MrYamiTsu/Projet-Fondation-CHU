@@ -6,7 +6,7 @@ import {
   getAllPlots,
   addPlot,
   modifyPlot,
-  deletePlot,
+  setPlotActif,
   getFacteurs,
   addImageToPlot,
   deleteImageFromPlot,
@@ -26,7 +26,7 @@ router.get("/recherche", getPlotByLieu);
 
 router.get("/facteurs", verifyToken, requireAdmin, getFacteurs);
 
-router.get("/:id", validatePlotId, getPlotById);
+router.get("/:id", requireAdminSiTous, validatePlotId, getPlotById);
 
 router.post("/", verifyToken, requireAdmin, validatePlot, addPlot);
 
@@ -39,7 +39,7 @@ router.put(
   modifyPlot,
 );
 
-router.delete("/:id", verifyToken, requireAdmin, validatePlotId, deletePlot);
+router.patch("/:id/actif", verifyToken, requireAdmin, validatePlotId, setPlotActif);
 
 router.put(
   "/:id/image",

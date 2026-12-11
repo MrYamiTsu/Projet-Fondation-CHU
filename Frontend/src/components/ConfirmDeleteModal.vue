@@ -43,7 +43,7 @@
                   Étape {{ step }} sur 2
                 </p>
                 <h3 :id="titleId" class="mt-0.5 text-base font-bold text-slate-900">
-                  {{ step === 1 ? title : 'Cette action est définitive' }}
+                  {{ step === 1 || reversible ? title : 'Cette action est définitive' }}
                 </h3>
               </div>
             </div>
@@ -62,7 +62,7 @@
                     <i class="fa-solid fa-minus text-[9px] text-red-400 mt-1"></i>
                     <span>{{ consequence }}</span>
                   </li>
-                  <li class="flex gap-2 font-semibold text-slate-800">
+                  <li v-if="!reversible" class="flex gap-2 font-semibold text-slate-800">
                     <i class="fa-solid fa-minus text-[9px] text-red-400 mt-1"></i>
                     <span>Aucune restauration possible après la suppression.</span>
                   </li>
@@ -70,7 +70,7 @@
               </template>
 
               <template v-else>
-                <p class="text-sm text-slate-600">
+                <p v-if="!reversible" class="text-sm text-slate-600">
                   <span class="font-semibold text-slate-900">{{ itemName }}</span>
                   sera supprimé immédiatement et pour de bon.
                 </p>
@@ -137,7 +137,7 @@
               @click="confirm"
             >
               <i v-if="isDeleting" class="fa-solid fa-circle-notch fa-spin text-[11px]"></i>
-              <span>{{ isDeleting ? 'Suppression…' : 'Supprimer définitivement' }}</span>
+              <span>{{ isDeleting ? (reversible ? 'En cours…' : 'Suppression…') : confirmLabel }}</span>
             </button>
           </div>
         </div>
@@ -156,6 +156,8 @@ const props = defineProps({
   itemDetails: { type: String, default: '' },
   consequences: { type: Array, default: () => [] },
   confirmWord: { type: String, default: 'SUPPRIMER' },
+  confirmLabel: { type: String, default: 'Supprimer définitivement' },
+  reversible: { type: Boolean, default: false },
   onConfirm: { type: Function, required: true },
 })
 

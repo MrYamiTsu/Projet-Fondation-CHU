@@ -173,23 +173,39 @@ async function changerRole(req, res, admin, idBrut) {
   return sendSuccess(req, res, 200, 'Rôle modifié avec succès', { utilisateur });
 }
 
-async function desactiver(req, res, admin, idBrut) {
+// Même requête que updateUserActif dans Backend/src/models/auth.mjs.
+async function changerActif(req, res, admin, idBrut) {
   const id = idAutreUtilisateur(admin, idBrut, 'Vous ne pouvez pas désactiver votre propre compte');
+  const actif = req.body?.actif;
+  if (typeof actif !== 'boolean') {
+    throw new HttpError(400, 'Le champ actif doit être vrai ou faux');
+  }
 
   const { rows } = await pool.query(
-    `UPDATE utilisateur
-        SET actif = FALSE, updated_at = NOW()
-      WHERE id = $1 AND ${CONSERVE_UN_ADMIN_ACTIF}
-      RETURNING ${COLONNES_PUBLIQUES}`,
-    [id],
+    `WITH utilisateur_modifie AS (
+       UPDATE utilisateur
+          SET actif = $2::boolean, updated_at = NOW()
+        WHERE id = $1 AND ($2::boolean OR ${CONSERVE_UN_ADMIN_ACTIF})
+        RETURNING ${COLONNES_PUBLIQUES}
+     ), reservations_annulees AS (
+       UPDATE reservation
+          SET statut = 'cancelled'
+        WHERE utilisateur_id = (SELECT id FROM utilisateur_modifie WHERE NOT actif)
+          AND statut IN ('pending', 'confirmed')
+          AND date_fin >= CURRENT_DATE
+     )
+     SELECT * FROM utilisateur_modifie`,
+    [id, actif],
   );
   const utilisateur = await exigerModification(rows, id);
-  return sendSuccess(req, res, 200, 'Compte désactivé avec succès', { utilisateur });
+  const message = utilisateur.actif ? 'Compte réactivé avec succès' : 'Compte désactivé avec succès';
+  return sendSuccess(req, res, 200, message, { utilisateur });
 }
 
 const ROUTES = {
   '': { GET: lister, POST: inviter },
-  ':id': { PUT: modifier, DELETE: desactiver },
+  ':id': { PUT: modifier },
+  ':id/actif': { PATCH: changerActif },
   ':id/role': { PATCH: changerRole },
   ':id/reset-password': { POST: reinitialiserMotDePasse },
 };
@@ -212,7 +228,7 @@ export default async function handler(req, res) {
     return changePassword(req, res);
   }
 
-  setCors(res, 'GET, POST, PUT, PATCH, DELETE');
+  setCors(res, 'GET, POST, PUT, PATCH');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();

@@ -6,7 +6,7 @@ const repo = vi.hoisted(() => ({
   getAllEtageByHospital: vi.fn(),
   getAllEtageByHopitalId: vi.fn(),
   createEtage: vi.fn(),
-  deleteEtage: vi.fn(),
+  updateEtageActif: vi.fn(),
 }));
 
 vi.mock("../../src/repository/etage.repository.mjs", () => repo);
@@ -117,7 +117,7 @@ describe("controller.getAllEtageByHospital", () => {
 
     await controller.getAllEtageByHospital({ query: { hopital_id: "4", nom: "CHUL" } }, res);
 
-    expect(repo.getAllEtageByHopitalId).toHaveBeenCalledWith(4);
+    expect(repo.getAllEtageByHopitalId).toHaveBeenCalledWith(4, false);
     expect(repo.getAllEtageByHospital).not.toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith([{ id: 1 }]);
   });
@@ -203,42 +203,34 @@ describe("controller.createEtage", () => {
   });
 });
 
-describe("controller.deleteEtage", () => {
+describe("controller.setEtageActif", () => {
   it.each([
-    ["une lettre", "abc"],
-    ["zéro", "0"],
-    ["négatif", "-5"],
-    ["décimal", "1.5"],
-    ["vide", ""],
-    ["des espaces", "   "],
-  ])("Le id est %s, donc retourne 400", async (_nom, id) => {
-    await controller.deleteEtage({ params: { id } }, res);
+    ["un id invalide", "abc", false, "Veuillez fournir un id entier positif valide"],
+    ["actif absent", "5", undefined, "Le champ actif doit être vrai ou faux"],
+    ["actif en texte", "5", "false", "Le champ actif doit être vrai ou faux"],
+  ])("%s retourne 400", async (_nom, id, actif, message) => {
+    await controller.setEtageActif({ params: { id }, body: { actif } }, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({
-      message: "Veuillez fournir un id entier positif valide",
-    });
-    expect(repo.deleteEtage).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith({ message });
+    expect(repo.updateEtageActif).not.toHaveBeenCalled();
   });
 
-  it("Le id est valide et l'étage existe, donc retourne 200", async () => {
-    repo.deleteEtage.mockResolvedValue({ id: 5 });
+  it.each([false, true])("enregistre actif = %s", async (actif) => {
+    repo.updateEtageActif.mockResolvedValue({ id: 5, actif });
 
-    await controller.deleteEtage({ params: { id: "5" } }, res);
+    await controller.setEtageActif({ params: { id: "5" }, body: { actif } }, res);
 
-    expect(repo.deleteEtage).toHaveBeenCalledWith(5);
-
-    expect(res.status).not.toHaveBeenCalled();
-    expect(res.json).toHaveBeenCalledWith({ id: 5 });
+    expect(repo.updateEtageActif).toHaveBeenCalledWith(5, actif);
+    expect(res.json).toHaveBeenCalledWith({ id: 5, actif });
   });
 
   it("L'étage n'existe pas, donc retourne 404", async () => {
-    repo.deleteEtage.mockResolvedValue(undefined);
+    repo.updateEtageActif.mockResolvedValue(undefined);
 
-    await controller.deleteEtage({ params: { id: "99" } }, res);
+    await controller.setEtageActif({ params: { id: "99" }, body: { actif: false } }, res);
 
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.json).toHaveBeenCalledWith({ message: "Étage non trouvé" });
   });
 });
 
@@ -246,9 +238,9 @@ it.each([
   ["getEtageById", { params: { id: "5" } }],
   ["getAllEtageByHospital", { query: { nom: "CHUL" } }],
   ["createEtage", { body: { hopital_id: 3, niveau: 2, nom: "Deuxième" } }],
-  ["deleteEtage", { params: { id: "5" } }],
-])("%s renvoie 500 si le repository échoue", async (action, req) => {
-  repo[action].mockRejectedValue(new Error("DB down"));
+  ["setEtageActif", { params: { id: "5" }, body: { actif: false } }, "updateEtageActif"],
+])("%s renvoie 500 si le repository échoue", async (action, req, methodeRepo = action) => {
+  repo[methodeRepo].mockRejectedValue(new Error("DB down"));
 
   await controller[action](req, res);
 

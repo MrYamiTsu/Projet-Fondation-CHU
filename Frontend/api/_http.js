@@ -83,6 +83,14 @@ export function requireAdmin(req) {
   return user;
 }
 
+export function inclureInactifs(req) {
+  if (req.query?.tous !== 'true') {
+    return false;
+  }
+  requireAdmin(req);
+  return true;
+}
+
 export function parseId(value, message) {
   const nombre = Number(value);
 

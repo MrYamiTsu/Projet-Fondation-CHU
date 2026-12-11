@@ -1,10 +1,10 @@
 import pool from '../_db.js';
-import { requireAdmin, sendError, parseId } from '../_http.js';
+import { requireAdmin, sendError, parseId, inclureInactifs, HttpError } from '../_http.js';
 import { emplacementParId, valeursEcrites } from '../_emplacements.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, PATCH, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
@@ -23,8 +23,9 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
+      const tous = inclureInactifs(req);
       const emplacement = await emplacementParId(id);
-      if (!emplacement) {
+      if (!emplacement || (emplacement.actif === false && !tous)) {
         return res.status(404).json({ erreur: 'Emplacement introuvable' });
       }
       return res.status(200).json(emplacement);
@@ -67,38 +68,24 @@ export default async function handler(req, res) {
     }
   }
 
-  if (req.method === 'DELETE') {
-    const messageReservations =
-      'Impossible de supprimer : cet emplacement a des réservations en attente ou confirmées. Annulez-les d’abord.';
-    const client = await pool.connect();
+  if (req.method === 'PATCH') {
     try {
-      await client.query('BEGIN');
-      const actives = await client.query(
-        `SELECT id FROM reservation
-          WHERE emplacement_id = $1 AND statut IS DISTINCT FROM 'cancelled'
-          FOR UPDATE`,
-        [id],
-      );
-      if (actives.rowCount > 0) {
-        await client.query('ROLLBACK');
-        return res.status(409).json({ erreur: messageReservations });
+      if (req.query?.route !== 'actif') {
+        throw new HttpError(404, 'Route introuvable');
       }
-      await client.query('DELETE FROM reservation WHERE emplacement_id = $1', [id]);
-      const result = await client.query('DELETE FROM emplacement WHERE id = $1', [id]);
-      await client.query('COMMIT');
-
-      if (result.rowCount === 0) {
-        return res.status(404).json({ erreur: 'Emplacement introuvable' });
+      const actif = req.body?.actif;
+      if (typeof actif !== 'boolean') {
+        throw new HttpError(400, 'Le champ actif doit être vrai ou faux');
       }
-      return res.status(200).json({ message: 'Emplacement supprimé' });
+      const result = await pool.query('UPDATE emplacement SET actif = $1 WHERE id = $2 RETURNING id', [actif, id]);
+      if (!result.rows[0]) {
+        throw new HttpError(404, 'Emplacement introuvable');
+      }
+      const emplacement = await emplacementParId(id);
+      const message = actif ? 'Emplacement réactivé avec succès' : 'Emplacement désactivé avec succès';
+      return res.status(200).json({ success: true, message, data: { emplacement } });
     } catch (err) {
-      await client.query('ROLLBACK').catch(() => {});
-      if (err.code === '23503') {
-        return res.status(409).json({ erreur: messageReservations });
-      }
       return sendError(res, err);
-    } finally {
-      client.release();
     }
   }
 

@@ -12,6 +12,7 @@ vi.mock('../../src/models/hopital.mjs', () => ({
   createHospital: vi.fn(),
   updateHospital: vi.fn(),
   updateHospitalImage: vi.fn(),
+  updateHospitalActif: vi.fn(),
 }));
 
 vi.mock('../../src/utils/cloudinary.mjs', async (importOriginal) => ({
@@ -126,6 +127,80 @@ describe('GET /hopitaux/:id/emplacements', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.emplacements).toEqual([{ id: 4 }]);
+  });
+});
+
+describe('hôpitaux inactifs', () => {
+  const avecJeton = (requete, jeton) => (jeton ? requete.set('Authorization', `Bearer ${jeton}`) : requete);
+
+  it.each([
+    ['sans paramètre', '/hopitaux', false],
+    ['pour un admin avec tous=true', '/hopitaux?tous=true', true],
+  ])('GET /hopitaux %s demande les inactifs = %s', async (_cas, chemin, inclureInactifs) => {
+    modele.findAllHospitals.mockResolvedValue([]);
+
+    const res = await avecJeton(request(app).get(chemin), inclureInactifs && tokenAdmin);
+
+    expect(res.status).toBe(200);
+    expect(modele.findAllHospitals).toHaveBeenCalledWith(inclureInactifs);
+  });
+
+  it.each([
+    ['sans jeton', () => null, 401],
+    ['pour un utilisateur non administrateur', () => tokenUser, 403],
+  ])('GET /hopitaux?tous=true refuse %s', async (_cas, jeton, status) => {
+    const res = await avecJeton(request(app).get('/hopitaux?tous=true'), jeton());
+
+    expect(res.status).toBe(status);
+    expect(modele.findAllHospitals).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['cache au public', '/hopitaux/1/emplacements', null, 404],
+    ['montre à un admin', '/hopitaux/1/emplacements?tous=true', 'admin', 200],
+  ])('GET emplacements d’un hôpital inactif : %s', async (_cas, chemin, jeton, status) => {
+    modele.findHospitalById.mockResolvedValue({ id: 1, ...HOPITAL, actif: false });
+    modele.findHospitalEmplacements.mockResolvedValue([{ id: 4 }]);
+
+    const res = await avecJeton(request(app).get(chemin), jeton && tokenAdmin);
+
+    expect(res.status).toBe(status);
+  });
+});
+
+describe('PATCH /hopitaux/:id/actif', () => {
+  const changer = (jeton, corps, id = '3') =>
+    (jeton ? request(app).patch(`/api/hopitaux/${id}/actif`).set('Authorization', `Bearer ${jeton}`)
+      : request(app).patch(`/api/hopitaux/${id}/actif`)).send(corps);
+
+  it.each([
+    ['sans jeton', () => null, { actif: false }, 401],
+    ['pour un utilisateur non administrateur', () => tokenUser, { actif: false }, 403],
+    ['sans booléen', () => tokenAdmin, { actif: 'false' }, 400],
+    ['sans corps', () => tokenAdmin, {}, 400],
+  ])('refuse la requête %s', async (_cas, jeton, corps, status) => {
+    const res = await changer(jeton(), corps);
+
+    expect(res.status).toBe(status);
+    expect(modele.updateHospitalActif).not.toHaveBeenCalled();
+  });
+
+  it('retourne 404 pour un hôpital inexistant', async () => {
+    modele.updateHospitalActif.mockResolvedValue(undefined);
+
+    const res = await changer(tokenAdmin, { actif: true });
+
+    expect(res.status).toBe(404);
+  });
+
+  it.each([false, true])('enregistre actif = %s', async (actif) => {
+    modele.updateHospitalActif.mockResolvedValue({ id: 3, actif });
+
+    const res = await changer(tokenAdmin, { actif });
+
+    expect(res.status).toBe(200);
+    expect(modele.updateHospitalActif).toHaveBeenCalledWith(3, actif);
+    expect(res.body.data.hopital.actif).toBe(actif);
   });
 });
 

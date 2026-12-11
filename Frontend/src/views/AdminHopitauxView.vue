@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useHopitauxStore } from '../stores/hopitaux'
 import { formatMontant } from '../composables/useCalculsEmplacement'
@@ -7,6 +7,8 @@ import { formaterAdresse } from '../utils/adresseHopital'
 import ModalHopital from '../components/ModalHopital.vue'
 import PhotoHopital from '../components/PhotoHopital.vue'
 import BoutonIcone from '../components/BoutonIcone.vue'
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
+import { useToastStore } from '../stores/toast'
 import AfficherPlus from '../components/AfficherPlus.vue'
 import { useAffichageProgressif } from '../composables/useAffichageProgressif'
 
@@ -23,13 +25,48 @@ const {
 
 const { visibles, resteAfficher, afficherPlus } = useAffichageProgressif(emplacements)
 const modal = ref(null)
+const aBasculer = ref(null)
+const toast = useToastStore()
+
+const BASCULES = {
+  desactiver: {
+    titre: 'Désactiver cet hôpital ?',
+    mot: 'DESACTIVER',
+    bouton: 'Désactiver',
+    succes: 'Hôpital désactivé',
+    consequences: [
+      'L’hôpital disparaît de la carte et de la liste publique.',
+      'Aucune nouvelle réservation n’est possible sur ses emplacements.',
+      'Les réservations existantes sont conservées.',
+    ],
+  },
+  reactiver: {
+    titre: 'Réactiver cet hôpital ?',
+    mot: 'REACTIVER',
+    bouton: 'Réactiver',
+    succes: 'Hôpital réactivé',
+    consequences: [
+      'L’hôpital réapparaît sur la carte et dans la liste publique.',
+      'Ses emplacements peuvent de nouveau être réservés.',
+    ],
+  },
+}
+const bascule = computed(() => BASCULES[aBasculer.value?.actif === false ? 'reactiver' : 'desactiver'])
+
+function basculer() {
+  return store.changerActif(aBasculer.value.id, aBasculer.value.actif === false)
+}
+
+function apresBascule() {
+  toast.show(`${bascule.value.succes} — ${aBasculer.value.nom}`)
+}
 
 const afficher = (valeur) => (valeur == null || valeur === '' ? '—' : valeur)
 const afficherMontant = (valeur) => (valeur == null ? '—' : formatMontant.format(valeur))
 
 onMounted(() => {
   store.reinitialiser()
-  store.fetchHopitaux()
+  store.fetchHopitaux(true)
 })
 </script>
 
@@ -72,7 +109,7 @@ onMounted(() => {
           <p v-if="chargement" role="status" class="mt-3 text-sm text-slate-600">Chargement des hôpitaux…</p>
           <div v-else-if="erreur" role="alert" class="mt-3 text-sm text-red-700">
             <p>{{ erreur }}</p>
-            <button type="button" class="mt-2 underline cursor-pointer" @click="store.fetchHopitaux">Réessayer</button>
+            <button type="button" class="mt-2 underline cursor-pointer" @click="store.fetchHopitaux(true)">Réessayer</button>
           </div>
           <p v-else-if="!hopitaux.length" class="mt-3 text-sm text-slate-600">
             Aucun hôpital enregistré. Ajoutez-en un avec le bouton « Ajouter un hôpital ».
@@ -87,6 +124,12 @@ onMounted(() => {
                 : 'border-slate-200 hover:border-slate-300'"
             >
               <PhotoHopital :hopital="hopital" />
+              <span
+                v-if="hopital.actif === false"
+                class="absolute right-2 top-2 rounded-md bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white shadow-xs"
+              >
+                Inactif
+              </span>
               <div class="absolute bottom-2 right-2 z-10">
                 <BoutonIcone
                   icone="fa-pen-to-square"
@@ -106,6 +149,19 @@ onMounted(() => {
                   {{ formaterAdresse(hopital) }}
                 </span>
               </button>
+              <div class="relative z-10 px-3 pb-1.5">
+                <button
+                  type="button"
+                  class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fchu-paisible"
+                  :class="hopital.actif === false
+                    ? 'border-fchu-paisible bg-white text-fchu-paisible hover:bg-slate-50'
+                    : 'border-red-200 bg-white text-red-700 hover:bg-red-50'"
+                  @click="aBasculer = hopital"
+                >
+                  <i :class="['fa-solid', hopital.actif === false ? 'fa-rotate-left' : 'fa-ban']" aria-hidden="true"></i>
+                  {{ hopital.actif === false ? 'Réactiver' : 'Désactiver' }}<span class="sr-only"> — {{ hopital.acronyme || hopital.nom }}</span>
+                </button>
+              </div>
             </li>
           </ul>
         </section>
@@ -169,6 +225,18 @@ onMounted(() => {
       </div>
 
       <ModalHopital v-if="modal" :hopital="modal.hopital" @fermer="modal = null" />
+      <ConfirmDeleteModal
+        :is-open="aBasculer !== null"
+        :title="bascule.titre"
+        :item-name="aBasculer?.nom ?? ''"
+        :consequences="bascule.consequences"
+        :confirm-word="bascule.mot"
+        :confirm-label="bascule.bouton"
+        reversible
+        :on-confirm="basculer"
+        @deleted="apresBascule"
+        @close="aBasculer = null"
+      />
     </main>
   </div>
 </template>

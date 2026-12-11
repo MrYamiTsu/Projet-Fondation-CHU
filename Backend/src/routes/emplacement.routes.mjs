@@ -15,12 +15,12 @@ import {
   validatePlot,
   validatePlotId,
 } from "../middlewares/emplacement.middleware.mjs";
-import { verifyToken, requireAdmin } from "../middlewares/auth.middleware.mjs";
+import { verifyToken, requireAdmin, requireAdminSiTous } from "../middlewares/auth.middleware.mjs";
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
-router.get("/", getAllPlots);
+router.get("/", requireAdminSiTous, getAllPlots);
 
 router.get("/recherche", getPlotByLieu);
 

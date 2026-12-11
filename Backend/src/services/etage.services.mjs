@@ -31,7 +31,7 @@ export async function getAllEtageByHospital(nom) {
   return await EtageRepository.getAllEtageByHospital(nom.trim());
 }
 
-export async function getAllEtageByHopitalId(hopitalId) {
+export async function getAllEtageByHopitalId(hopitalId, inclureInactifs = false) {
   if (
     typeof hopitalId !== "string" ||
     hopitalId.trim() === "" ||
@@ -46,7 +46,7 @@ export async function getAllEtageByHopitalId(hopitalId) {
     throw erreur;
   }
 
-  return await EtageRepository.getAllEtageByHopitalId(Number(hopitalId));
+  return await EtageRepository.getAllEtageByHopitalId(Number(hopitalId), inclureInactifs);
 }
 
 export async function createEtage(hopital_id, niveau, nom) {
@@ -88,7 +88,7 @@ export async function createEtage(hopital_id, niveau, nom) {
   }
 }
 
-export async function deleteEtage(id) {
+export async function setEtageActif(id, actif) {
   if (
     typeof id !== "string" ||
     id.trim() === "" ||
@@ -100,14 +100,17 @@ export async function deleteEtage(id) {
     throw erreur;
   }
 
-  const etage = await EtageRepository.deleteEtage(Number(id));
+  if (typeof actif !== "boolean") {
+    const erreur = new Error("Le champ actif doit être vrai ou faux");
+    erreur.status = 400;
+    throw erreur;
+  }
 
-  if (etage && etage.image_public_id) {
-    try {
-      await deleteImage(etage.image_public_id);
-    } catch (error) {
-      console.error("Suppression de l'image Cloudinary impossible :", error);
-    }
+  const etage = await EtageRepository.updateEtageActif(Number(id), actif);
+  if (!etage) {
+    const erreur = new Error("Étage non trouvé");
+    erreur.status = 404;
+    throw erreur;
   }
 
   return etage;

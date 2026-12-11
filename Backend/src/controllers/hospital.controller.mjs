@@ -13,7 +13,7 @@ export async function getHospitalById(req, res, next) {
 
 export async function getAllHospitals(req, res, next) {
   try {
-    const hopitaux = await hopitalService.getAllHospitals();
+    const hopitaux = await hopitalService.getAllHospitals(req.query?.tous === 'true');
 
     return envoyerSucces(req, res, 200, 'Hôpitaux récupérés avec succès', {
       hopitaux,
@@ -26,7 +26,10 @@ export async function getAllHospitals(req, res, next) {
 
 export async function getHospitalEmplacements(req, res, next) {
   try {
-    const { hopital, emplacements } = await hopitalService.getHospitalEmplacements(req.params.id);
+    const { hopital, emplacements } = await hopitalService.getHospitalEmplacements(
+      req.params.id,
+      req.query?.tous === 'true',
+    );
 
     return envoyerSucces(req, res, 200, 'Emplacements récupérés avec succès', {
       hopital,
@@ -53,6 +56,17 @@ export async function modifyHospital(req, res, next) {
     const hopital = await hopitalService.modifyHospital(req.params.id, req.body);
 
     return envoyerSucces(req, res, 200, 'Hôpital modifié avec succès', { hopital });
+  } catch (erreur) {
+    return next(erreur);
+  }
+}
+
+export async function setHospitalActif(req, res, next) {
+  try {
+    const hopital = await hopitalService.setHospitalActif(req.params.id, req.body);
+    const message = hopital.actif ? 'Hôpital réactivé avec succès' : 'Hôpital désactivé avec succès';
+
+    return envoyerSucces(req, res, 200, message, { hopital });
   } catch (erreur) {
     return next(erreur);
   }

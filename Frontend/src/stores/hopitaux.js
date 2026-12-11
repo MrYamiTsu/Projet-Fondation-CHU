@@ -54,13 +54,19 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
   const reconnexionRequise = ref(false)
   let demandeEmplacements = 0
 
-  async function fetchHopitaux() {
+  function lireEnAdmin(chemin) {
+    return fetch(`${API_URL}${chemin}?tous=true`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    })
+  }
+
+  async function fetchHopitaux(tous = false) {
     chargement.value = true
     erreur.value = ''
 
     try {
       const resultat = await lireReponse(
-        await fetch(`${API_URL}/hopitaux`),
+        await (tous ? lireEnAdmin('/hopitaux') : fetch(`${API_URL}/hopitaux`)),
         'Impossible de charger les hôpitaux',
       )
       if (!Array.isArray(resultat?.data?.hopitaux)) {
@@ -106,6 +112,23 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
       const message = cause.status === 401 ? MESSAGE_SESSION_EXPIREE : getErrorMessage(cause)
       throw Object.assign(new Error(message), { status: cause.status })
     }
+  }
+
+  async function changerActif(id, actif) {
+    const token = localStorage.getItem('token')
+    if (!token) throw Object.assign(new Error(MESSAGE_SESSION_EXPIREE), { status: 401 })
+
+    try {
+      const reponse = await envoyerEnAdmin(`/hopitaux/${encodeURIComponent(id)}/actif`, token, {
+        method: 'PATCH',
+        corps: { actif },
+      })
+      await lireReponse(reponse, actif ? 'Échec de la réactivation' : 'Échec de la désactivation')
+    } catch (cause) {
+      const message = cause.status === 401 ? MESSAGE_SESSION_EXPIREE : getErrorMessage(cause)
+      throw Object.assign(new Error(message), { status: cause.status })
+    }
+    await fetchHopitaux(true)
   }
 
   function televerserPhoto(id, fichier) {
@@ -196,7 +219,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
 
     try {
       const resultat = await lireReponse(
-        await fetch(`${API_URL}/hopitaux/${encodeURIComponent(hopital.id)}/emplacements`),
+        await lireEnAdmin(`/hopitaux/${encodeURIComponent(hopital.id)}/emplacements`),
         'Impossible de charger les emplacements',
       )
       if (!Array.isArray(resultat?.data?.emplacements)) {
@@ -236,6 +259,7 @@ export const useHopitauxStore = defineStore('hopitaux', () => {
     modifierHopital,
     televerserPhoto,
     retirerPhoto,
+    changerActif,
     selectionnerHopital,
     reinitialiser,
   }

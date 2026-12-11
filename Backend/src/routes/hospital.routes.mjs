@@ -20,7 +20,7 @@ router.get('/', requireAdminSiTous, getAllHospitals);
 
 router.get('/:id/emplacements', requireAdminSiTous, getHospitalEmplacements);
 
-router.get('/:id', getHospitalById);
+router.get('/:id', requireAdminSiTous, getHospitalById);
 
 router.post('/', verifyToken, requireAdmin, addHospital);
 

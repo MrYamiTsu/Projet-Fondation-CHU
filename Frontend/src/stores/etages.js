@@ -15,7 +15,7 @@ export const useEtagesStore = defineStore('etages', () => {
   const loading = ref(false)
   const error = ref(null)
 
-  async function fetchEtagesByHospital(hopitalId) {
+  async function fetchEtagesByHospital(hopitalId, tous = false) {
     if (!hopitalId) {
       etages.value = []
       currentEtage.value = null
@@ -29,9 +29,11 @@ export const useEtagesStore = defineStore('etages', () => {
     try {
       let data = null
       try {
-        let res = await fetch(`${API_BASE}/api/etages?hopital_id=${encodeURIComponent(hopitalId)}`)
+        const requete = `etages?hopital_id=${encodeURIComponent(hopitalId)}${tous ? '&tous=true' : ''}`
+        const options = tous ? { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } } : undefined
+        let res = await fetch(`${API_BASE}/api/${requete}`, options)
         if (!res.ok && res.status === 404) {
-          res = await fetch(`${API_BASE}/etages?hopital_id=${encodeURIComponent(hopitalId)}`)
+          res = await fetch(`${API_BASE}/${requete}`, options)
         }
         if (res.ok) {
           data = await res.json()
@@ -146,7 +148,7 @@ export const useEtagesStore = defineStore('etages', () => {
     }
   }
 
-  async function deleteEtage(etageId) {
+  async function changerActif(etageId, actif) {
     if (!etageId) {
       throw new Error("Identifiant d'étage requis")
     }
@@ -156,31 +158,27 @@ export const useEtagesStore = defineStore('etages', () => {
 
     try {
       const token = localStorage.getItem('token')
-      const headers = {}
+      const headers = { 'Content-Type': 'application/json' }
       if (token) {
         headers['Authorization'] = `Bearer ${token}`
       }
+      const options = { method: 'PATCH', headers, body: JSON.stringify({ actif }) }
 
-      let res = await fetch(`${API_BASE}/api/etages/${etageId}`, {
-        method: 'DELETE',
-        headers,
-      })
+      let res = await fetch(`${API_BASE}/api/etages/${etageId}/actif`, options)
 
       if (!res.ok && res.status === 404) {
-        res = await fetch(`${API_BASE}/etages/${etageId}`, {
-          method: 'DELETE',
-          headers,
-        })
+        res = await fetch(`${API_BASE}/etages/${etageId}/actif`, options)
       }
 
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        throw new Error(data.message || data.erreur || data.error || "Erreur lors de la suppression de l'étage")
+        const echec = actif ? "Erreur lors de la réactivation de l'étage" : "Erreur lors de la désactivation de l'étage"
+        throw new Error(data.message || data.erreur || data.error || echec)
       }
 
-      etages.value = etages.value.filter((e) => Number(e.id) !== Number(etageId))
-      if (currentEtage.value && Number(currentEtage.value.id) === Number(etageId)) {
-        currentEtage.value = etages.value[0] || null
+      etages.value = etages.value.map((e) => (Number(e.id) === Number(etageId) ? { ...e, actif } : e))
+      if (!actif && Number(currentEtage.value?.id) === Number(etageId)) {
+        currentEtage.value = etages.value.find((e) => e.actif !== false) || null
       }
       return data
     } catch (err) {
@@ -458,7 +456,7 @@ export const useEtagesStore = defineStore('etages', () => {
     selectPin,
     clearSelection,
     createEtage,
-    deleteEtage,
+    changerActif,
     uploadEtageImage,
     deleteEtageImage,
     createPin,

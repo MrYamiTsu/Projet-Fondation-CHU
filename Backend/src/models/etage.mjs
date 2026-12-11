@@ -32,7 +32,7 @@ export async function findEtageById(id) {
       e.categorie,
       e.superficie
     FROM pin_emplacement p
-    JOIN emplacement e ON p.emplacement_id = e.id
+    JOIN emplacement e ON p.emplacement_id = e.id AND e.actif
     WHERE p.etage_id = $1
     ORDER BY p.id ASC
   `, [id]);
@@ -89,7 +89,7 @@ async function ajouterPins(etages) {
         e.categorie,
         e.superficie
       FROM pin_emplacement p
-      JOIN emplacement e ON p.emplacement_id = e.id
+      JOIN emplacement e ON p.emplacement_id = e.id AND e.actif
       WHERE p.etage_id = ANY($1::int[])
       ORDER BY p.id ASC
     `, [etageIds]);

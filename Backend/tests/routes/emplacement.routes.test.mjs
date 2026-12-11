@@ -75,12 +75,6 @@ describe('PATCH /emplacements/:id/actif', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
-});
-
-describe('PATCH /emplacements/:id/actif', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
 
   it.each([
     ['sans jeton', null, { actif: false }, 401],

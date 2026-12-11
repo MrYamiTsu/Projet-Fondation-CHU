@@ -9,7 +9,7 @@ vi.mock('../../src/models/auth.mjs', () => ({
   findUserById: vi.fn(),
   createInvitedUser: vi.fn(),
   updateRole: vi.fn(),
-  deactivateUser: vi.fn(),
+  updateUserActif: vi.fn(),
 }));
 
 const SECRET = 'secret-de-test';
@@ -49,13 +49,37 @@ describe('gestion des utilisateurs réservée aux administrateurs', () => {
   it.each([
     ['post', '/auth/users'],
     ['patch', '/auth/users/5/role'],
-    ['delete', '/auth/users/5'],
+    ['patch', '/auth/users/5/actif'],
   ])('%s %s refuse sans jeton (401) et un non-admin (403)', async (methode, chemin) => {
-    expect((await request(app)[methode](chemin).send({ role: 'user' })).status).toBe(401);
-    expect((await request(app)[methode](chemin).set('Authorization', `Bearer ${tokenUser}`).send({ role: 'user' })).status).toBe(403);
+    const corps = { role: 'user', actif: true };
+    expect((await request(app)[methode](chemin).send(corps)).status).toBe(401);
+    expect((await request(app)[methode](chemin).set('Authorization', `Bearer ${tokenUser}`).send(corps)).status).toBe(403);
     expect(modele.createInvitedUser).not.toHaveBeenCalled();
     expect(modele.updateRole).not.toHaveBeenCalled();
-    expect(modele.deactivateUser).not.toHaveBeenCalled();
+    expect(modele.updateUserActif).not.toHaveBeenCalled();
+  });
+
+  it('PATCH /auth/users/:id/actif réactive un compte (200) et renvoie 404 s’il est introuvable', async () => {
+    const reactiver = () => request(app)
+      .patch('/auth/users/5/actif')
+      .set('Authorization', `Bearer ${tokenAdmin}`)
+      .send({ actif: true });
+    modele.updateUserActif.mockResolvedValueOnce({ id: 5, actif: true });
+
+    const res = await reactiver();
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Compte réactivé avec succès');
+    expect(modele.updateUserActif).toHaveBeenCalledWith(5, true);
+
+    modele.updateUserActif.mockResolvedValueOnce(undefined);
+    modele.findUserById.mockResolvedValueOnce(undefined);
+    expect((await reactiver()).status).toBe(404);
+  });
+
+  it('DELETE /auth/users/:id n’existe plus (404)', async () => {
+    const res = await request(app).delete('/auth/users/5').set('Authorization', `Bearer ${tokenAdmin}`);
+    expect(res.status).toBe(404);
   });
 
   it('POST /auth/users valide le corps avant d’écrire (400)', async () => {

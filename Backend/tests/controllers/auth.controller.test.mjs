@@ -12,7 +12,7 @@ import {
   getUsers as getUsersService,
   createInvitedUser,
   updateRole,
-  deactivateUser as deactivateUserRepository
+  updateUserActif
 } from '../../src/models/auth.mjs';
 
 import * as AuthController from '../../src/controllers/auth.controller.mjs';
@@ -29,7 +29,7 @@ vi.mock('../../src/models/auth.mjs', () => ({
   getUsers: vi.fn(),
   createInvitedUser: vi.fn(),
   updateRole: vi.fn(),
-  deactivateUser: vi.fn()
+  updateUserActif: vi.fn()
 }));
 
 vi.mock('bcrypt', () => ({
@@ -506,35 +506,39 @@ describe('auth.controller', () => {
     });
   });
 
-  describe('deactivateUser', () => {
-    const desactiver = (id) => appeler('deactivateUser', { params: { id }, user: { id: 1, role: 'admin' } });
+  describe('setUserActif', () => {
+    const changerActif = (id, body) => appeler('setUserActif', { params: { id }, body, user: { id: 1, role: 'admin' } });
 
-    it('désactive le compte sans le supprimer', async () => {
-      deactivateUserRepository.mockResolvedValue({ ...profilPublic, id: 5, actif: false });
+    it.each([false, true])('enregistre actif = %s sans supprimer le compte', async (actif) => {
+      updateUserActif.mockResolvedValue({ ...profilPublic, id: 5, actif });
 
-      await desactiver('5');
+      await changerActif('5', { actif });
 
-      expect(deactivateUserRepository).toHaveBeenCalledWith(5);
+      expect(updateUserActif).toHaveBeenCalledWith(5, actif);
       expect(deleteUserRepository).not.toHaveBeenCalled();
       expect(reponse.status).toHaveBeenCalledWith(200);
-      expect(donneesReponse().utilisateur.actif).toBe(false);
+      expect(donneesReponse().utilisateur.actif).toBe(actif);
     });
 
-    it('refuse de désactiver son propre compte (403)', async () => {
-      await desactiver('1');
+    it.each([
+      ['son propre compte', '1', { actif: false }, 403],
+      ['un actif qui n’est pas un booléen', '5', { actif: 'false' }, 400],
+      ['un corps absent', '5', undefined, 400],
+    ])('refuse %s sans écrire', async (_cas, id, body, statut) => {
+      await changerActif(id, body);
 
-      expect(erreurTransmise()?.status).toBe(403);
-      expect(deactivateUserRepository).not.toHaveBeenCalled();
+      expect(erreurTransmise()?.status).toBe(statut);
+      expect(updateUserActif).not.toHaveBeenCalled();
     });
 
     it.each([
       ['l’utilisateur est introuvable', undefined, 404],
       ['il retirerait le dernier administrateur actif', { id: 5 }, 409],
     ])('renvoie une erreur quand %s', async (_cas, existant, statut) => {
-      deactivateUserRepository.mockResolvedValue(undefined);
+      updateUserActif.mockResolvedValue(undefined);
       findUserById.mockResolvedValue(existant);
 
-      await desactiver('5');
+      await changerActif('5', { actif: false });
 
       expect(erreurTransmise()?.status).toBe(statut);
     });

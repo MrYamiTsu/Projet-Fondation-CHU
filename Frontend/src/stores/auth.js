@@ -181,8 +181,12 @@ export const useAuthStore = defineStore('auth', () => {
     )
   }
 
-  function deleteUser(userId) {
-    return modifierPuisRafraichir(`/${userId}`, { method: 'DELETE' }, 'Impossible de désactiver ce compte.')
+  function changerActif(userId, actif) {
+    return modifierPuisRafraichir(
+      `/${userId}/actif`,
+      { method: 'PATCH', body: { actif } },
+      actif ? 'Impossible de réactiver ce compte.' : 'Impossible de désactiver ce compte.',
+    )
   }
 
   async function addUser({ prenom, nom, email, admin = false }) {
@@ -425,7 +429,7 @@ export const useAuthStore = defineStore('auth', () => {
     closeLogin,
     hasExpiredSession,
     toggleUserAdmin,
-    deleteUser,
+    changerActif,
     addUser,
     fetchUsers,
     updateUser,

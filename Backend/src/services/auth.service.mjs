@@ -124,8 +124,11 @@ export async function changeUserRole(userId, role) {
   return exigerModification(await AuthRepository.updateRole(userId, role), userId);
 }
 
-export async function deactivateUser(userId) {
-  return exigerModification(await AuthRepository.deactivateUser(userId), userId);
+export async function setUserActif(userId, actif) {
+  if (typeof actif !== 'boolean') {
+    throw creerErreur('Le champ actif doit être vrai ou faux', 400);
+  }
+  return exigerModification(await AuthRepository.updateUserActif(userId, actif), userId);
 }
 
 export async function updateProfile(userId, { nom, prenom, email, password }) {

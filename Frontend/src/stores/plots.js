@@ -44,11 +44,13 @@ export const usePlotsStore = defineStore('plots', () => {
     plots.value.reduce((acc, p) => acc + (Number(p.price) || 0), 0),
   )
 
-  async function getPlots() {
+  async function getPlots(tous = false) {
     isLoading.value = true
     errorMessage.value = ''
     try {
-      const res = await fetch(API_URL)
+      const res = tous
+        ? await fetch(`${API_URL}?tous=true`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+        : await fetch(API_URL)
       const data = await res.json()
       if (!res.ok) throw new Error(data.erreur || data.message || 'Erreur lors du chargement des emplacements')
       plots.value = data.map(formatPlot)

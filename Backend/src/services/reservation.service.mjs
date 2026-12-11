@@ -21,6 +21,8 @@ const MESSAGE_ID_RESERVATION = "Identifiant de réservation invalide";
 const MESSAGE_ID_EMPLACEMENT = "Identifiant d'emplacement invalide";
 const MESSAGE_CONFLIT = "Cet emplacement est déjà réservé pour cette période";
 const MESSAGE_INTROUVABLE = "Réservation introuvable";
+// Message à garder synchronisé avec api/reservations.js.
+const MESSAGE_HOPITAL_INACTIF = "Cet hôpital est désactivé : ses emplacements ne peuvent plus être réservés";
 
 
 function creerErreur(message, status) {
@@ -76,13 +78,18 @@ async function verifierDisponibilite(emplacementId, dateDebut, dateFin, idAIgnor
   }
 }
 
-async function calculerPrix(emplacementId, dateDebut, dateFin) {
+async function lireEmplacement(emplacementId) {
   const emplacement = await getValeurToponymiqueEmplacement(emplacementId);
 
   if (!emplacement) {
     throw creerErreur("Emplacement introuvable", 404);
   }
 
+  return emplacement;
+}
+
+async function calculerPrix(emplacementId, dateDebut, dateFin) {
+  const emplacement = await lireEmplacement(emplacementId);
   return calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
 }
 
@@ -126,7 +133,11 @@ export async function addReservation(utilisateurId, { emplacementId, dateDebut, 
   const idEmplacement = validerId(emplacementId, MESSAGE_ID_EMPLACEMENT);
   validerPeriode(dateDebut, dateFin);
 
-  const prix = await calculerPrix(idEmplacement, dateDebut, dateFin);
+  const emplacement = await lireEmplacement(idEmplacement);
+  if (emplacement.hopital_actif === false) {
+    throw creerErreur(MESSAGE_HOPITAL_INACTIF, 409);
+  }
+  const prix = calculerPrixReservation(emplacement.valeur_toponymique, dateDebut, dateFin);
   await verifierDisponibilite(idEmplacement, dateDebut, dateFin);
 
   return createReservation(idEmplacement, utilisateurId, dateDebut, dateFin, prix);

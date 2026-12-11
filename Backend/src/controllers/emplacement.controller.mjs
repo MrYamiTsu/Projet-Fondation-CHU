@@ -33,7 +33,7 @@ export async function getFacteurs(req, res, next) {
 
 export async function getAllPlots(req, res, next) {
   try {
-    const emplacements = await plotService.getAllPlots();
+    const emplacements = await plotService.getAllPlots(req.query?.tous === 'true');
 
     return res.status(200).json(emplacements);
   } catch (erreur) {

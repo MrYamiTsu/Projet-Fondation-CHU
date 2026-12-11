@@ -154,6 +154,17 @@ describe('api/reservations', () => {
     expect(query.mock.calls[2][1][4]).toBe(36500)
   })
 
+  it('POST / refuse une réservation sur un emplacement d’un hôpital inactif (409)', async () => {
+    query.mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500, hopital_actif: false }] })
+    const res = await appel(reservations, {
+      method: 'POST',
+      token: tokenUser,
+      body: { emplacementId: 4, dateDebut: '2027-01-01', dateFin: '2027-01-10' },
+    })
+    expect(res.statusCode).toBe(409)
+    expect(query).toHaveBeenCalledTimes(1)
+  })
+
   it('POST / refuse une date de fin avant la date de début (400)', async () => {
     const res = await appel(reservations, {
       method: 'POST',
@@ -273,6 +284,52 @@ describe('api/hopitaux', () => {
     const res = await appel(hopitaux, { route: '99/emplacements' })
     expect(res.statusCode).toBe(404)
     expect(query).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['public', {}, undefined, 200, [false]],
+    ['admin avec tous=true', { tous: 'true' }, tokenAdmin, 200, [true]],
+    ['tous=true sans jeton', { tous: 'true' }, undefined, 401, undefined],
+    ['tous=true non admin', { tous: 'true' }, tokenUser, 403, undefined],
+  ])('GET liste %s', async (_cas, q, token, status, params) => {
+    query.mockResolvedValue({ rows: [] })
+    const res = await appel(hopitaux, { query: q, token })
+    expect(res.statusCode).toBe(status)
+    expect(query.mock.calls[0]?.[1]).toEqual(params)
+  })
+
+  it.each([
+    ['cache au public', {}, undefined, 404],
+    ['montre à un admin', { tous: 'true' }, tokenAdmin, 200],
+  ])('GET /:id/emplacements d’un hôpital inactif : %s', async (_cas, q, token, status) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 2, actif: false }] }).mockResolvedValueOnce({ rows: [] })
+    const res = await appel(hopitaux, { route: '2/emplacements', query: q, token })
+    expect(res.statusCode).toBe(status)
+  })
+
+  it.each([
+    ['sans jeton', undefined, { actif: false }, 401],
+    ['par un utilisateur', tokenUser, { actif: false }, 403],
+    ['sans booléen', tokenAdmin, { actif: 'false' }, 400],
+    ['sans corps', tokenAdmin, undefined, 400],
+  ])('PATCH /:id/actif refuse la requête %s', async (_cas, token, body, status) => {
+    const res = await appel(hopitaux, { method: 'PATCH', route: '3/actif', token, body })
+    expect(res.statusCode).toBe(status)
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it('PATCH /:id/actif d’un hôpital inexistant → 404', async () => {
+    query.mockResolvedValueOnce({ rows: [] })
+    const res = await appel(hopitaux, { method: 'PATCH', route: '99/actif', token: tokenAdmin, body: { actif: true } })
+    expect(res.statusCode).toBe(404)
+  })
+
+  it.each([false, true])('PATCH /:id/actif enregistre actif = %s', async (actif) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 3, actif }] })
+    const res = await appel(hopitaux, { method: 'PATCH', route: '3/actif', token: tokenAdmin, body: { actif } })
+    expect(res.statusCode).toBe(200)
+    expect(query.mock.calls[0][1]).toEqual([actif, 3])
+    expect(res.body.data.hopital.actif).toBe(actif)
   })
 
   it('GET /abc/emplacements → 400 sans requête', async () => {
@@ -506,6 +563,19 @@ describe('api/etages', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
+})
+
+describe('api/emplacements GET et hôpitaux inactifs', () => {
+  it.each([
+    ['public', {}, undefined, 200, [false]],
+    ['admin avec tous=true', { tous: 'true' }, tokenAdmin, 200, [true]],
+    ['tous=true non admin', { tous: 'true' }, tokenUser, 403, undefined],
+  ])('%s', async (_cas, q, token, status, params) => {
+    query.mockResolvedValue({ rows: [] })
+    const res = await appel(emplacements, { query: q, token })
+    expect(res.statusCode).toBe(status)
+    expect(query.mock.calls[0]?.[1]).toEqual(params)
+  })
 })
 
 describe('api/emplacements (écritures protégées)', () => {

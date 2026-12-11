@@ -361,7 +361,7 @@
                       <i class="fa-solid fa-pen"></i>
                     </button>
 
-                    <button v-if="user.actif" @click="deleteUserAccount(user)" :disabled="authStore.currentUser?.email === user.email"
+                    <button v-if="user.actif" @click="utilisateurABasculer = user" :disabled="authStore.currentUser?.email === user.email"
                       :class="[
                         'w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors',
                         authStore.currentUser?.email === user.email
@@ -369,6 +369,11 @@
                           : 'bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600 border border-slate-200 hover:border-red-200 cursor-pointer',
                       ]" title="Désactiver ce compte" aria-label="Désactiver ce compte">
                       <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                    <button v-else type="button" @click="utilisateurABasculer = user" aria-label="Réactiver ce compte"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 cursor-pointer inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-rotate-left text-[10px]" aria-hidden="true"></i>
+                      <span>Réactiver</span>
                     </button>
                   </div>
                 </td>
@@ -586,6 +591,20 @@
       :on-confirm="basculerEtage"
       @deleted="apresBasculeEtage"
       @close="etageABasculer = null"
+    />
+
+    <ConfirmDeleteModal
+      :is-open="utilisateurABasculer !== null"
+      :title="basculeUtilisateur.titre"
+      :item-name="utilisateurABasculer?.name || ''"
+      :item-details="utilisateurABasculer?.email || ''"
+      :consequences="basculeUtilisateur.consequences"
+      :confirm-word="basculeUtilisateur.mot"
+      :confirm-label="basculeUtilisateur.bouton"
+      reversible
+      :on-confirm="basculerUtilisateur"
+      @deleted="apresBasculeUtilisateur"
+      @close="utilisateurABasculer = null"
     />
 
     <Teleport to="body">
@@ -1572,9 +1591,7 @@ const pendingUserAction = ref(null)
 const pendingUserActionRoleDetail = computed(() => {
   const pending = pendingUserAction.value
   if (!pending) return ''
-  if (pending.action === 'promote') return 'Utilisateur → Administrateur'
-  if (pending.action === 'demote') return 'Administrateur → Utilisateur'
-  return pending.user?.admin ? 'Rôle actuel : Administrateur' : 'Rôle actuel : Utilisateur'
+  return pending.action === 'promote' ? 'Utilisateur → Administrateur' : 'Administrateur → Utilisateur'
 })
 
 function toggleAdminRole(user) {
@@ -1588,26 +1605,47 @@ function toggleAdminRole(user) {
   }
 }
 
-function deleteUserAccount(user) {
-  if (isCurrentUser(user)) return
-  pendingUserAction.value = {
-    action: 'delete',
-    user,
+const utilisateurABasculer = ref(null)
+
+const BASCULES_UTILISATEUR = {
+  desactiver: {
+    titre: 'Désactiver ce compte ?',
+    mot: 'DESACTIVER',
+    bouton: 'Désactiver',
+    succes: 'désactivé',
+    consequences: [
+      'Cet utilisateur ne pourra plus se connecter.',
+      'Ses réservations en cours et à venir seront annulées et les plages libérées.',
+    ],
+  },
+  reactiver: {
+    titre: 'Réactiver ce compte ?',
+    mot: 'REACTIVER',
+    bouton: 'Réactiver',
+    succes: 'réactivé',
+    consequences: [
+      'Cet utilisateur pourra de nouveau se connecter.',
+      'Ses réservations annulées ne sont pas restaurées.',
+    ],
+  },
+}
+const basculeUtilisateur = computed(() => BASCULES_UTILISATEUR[utilisateurABasculer.value?.actif === false ? 'reactiver' : 'desactiver'])
+
+async function basculerUtilisateur() {
+  const utilisateur = utilisateurABasculer.value
+  const res = await authStore.changerActif(utilisateur.id, !utilisateur.actif)
+  if (!res.success) {
+    throw new Error(res.message)
   }
+}
+
+function apresBasculeUtilisateur() {
+  showToast(`Compte de ${utilisateurABasculer.value.name} ${basculeUtilisateur.value.succes}.`)
 }
 
 async function executePendingUserAction() {
   const pending = pendingUserAction.value
   if (!pending) return
-
-  if (pending.action === 'delete') {
-    const res = await authStore.deleteUser(pending.user.id)
-    if (!res.success) {
-      throw new Error(res.message || 'Impossible de désactiver ce compte.')
-    }
-    showToast(`Compte de ${pending.user.name} désactivé.`)
-    return
-  }
 
   const res = await authStore.toggleUserAdmin(pending.user)
   if (!res.success) {

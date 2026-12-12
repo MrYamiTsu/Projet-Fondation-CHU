@@ -5,6 +5,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AdminHopitauxView from '../src/views/AdminHopitauxView.vue'
 import { useHopitauxStore } from '../src/stores/hopitaux.js'
+import { useEtagesStore } from '../src/stores/etages.js'
 
 let store
 
@@ -103,6 +104,62 @@ describe('AdminHopitauxView', () => {
     expect(dialogue()).toBeNull()
     expect(document.activeElement).toBe(wrapper.find('[data-test="hopitaux-inactifs"] summary').element)
     wrapper.unmount()
+  })
+
+  describe('onglets du panneau de l’hôpital sélectionné', () => {
+    const HSFA = { id: 2, acronyme: 'HSFA', nom: 'Saint-François', actif: true }
+
+    async function selectionner() {
+      vi.spyOn(store, 'selectionnerHopital').mockImplementation(async (hopital) => {
+        store.hopitalSelectionne = hopital
+      })
+      const charger = vi.spyOn(useEtagesStore(), 'fetchEtagesByHospital').mockResolvedValue()
+      store.hopitaux = [HSFA]
+      const wrapper = await monter({ attachTo: document.body, global: { stubs: { RouterLink: true, EtageImageModal: true } } })
+      await wrapper.find('li button[aria-pressed]').trigger('click')
+      await flushPromises()
+      return { wrapper, charger }
+    }
+
+    const onglets = (wrapper) => wrapper.findAll('[role="tablist"] [role="tab"]')
+    const selectionnes = (wrapper) => onglets(wrapper).map((o) => o.attributes('aria-selected'))
+
+    it('n’affiche pas d’onglets sans hôpital sélectionné', async () => {
+      const wrapper = await monter()
+
+      expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    })
+
+    it('ouvre les emplacements, puis charge les étages de l’hôpital sélectionné dans le second onglet', async () => {
+      const { wrapper, charger } = await selectionner()
+
+      expect(selectionnes(wrapper)).toEqual(['true', 'false'])
+      expect(wrapper.find('#panneau-emplacements[role="tabpanel"]').exists()).toBe(true)
+      expect(charger).not.toHaveBeenCalled()
+
+      await onglets(wrapper)[1].trigger('click')
+      await flushPromises()
+
+      expect(selectionnes(wrapper)).toEqual(['false', 'true'])
+      expect(wrapper.find('#panneau-emplacements').exists()).toBe(false)
+      expect(wrapper.find('#panneau-etages[role="tabpanel"]').attributes('aria-labelledby')).toBe(onglets(wrapper)[1].attributes('id'))
+      expect(charger).toHaveBeenCalledWith(2, true)
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['ArrowRight', 'Flèche droite'],
+      ['ArrowLeft', 'Flèche gauche, en bouclant'],
+    ])('passe à l’autre onglet et lui donne le focus avec %s (%s)', async (touche) => {
+      const { wrapper } = await selectionner()
+
+      await onglets(wrapper)[0].trigger('keydown', { key: touche })
+
+      expect(selectionnes(wrapper)).toEqual(['false', 'true'])
+      expect(onglets(wrapper).map((o) => o.attributes('tabindex'))).toEqual(['-1', '0'])
+      expect(document.activeElement).toBe(onglets(wrapper)[1].element)
+      wrapper.unmount()
+    })
   })
 
   describe('modal d’ajout et de modification', () => {

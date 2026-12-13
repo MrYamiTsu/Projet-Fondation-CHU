@@ -2,6 +2,8 @@
 
 /* Normes graphiques officielles — Fondation du CHU de Québec (Version 09.09.2026) */
 @theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
   /* Couleurs officielles */
   --color-fchu-espoir: #31F5FF;
   --color-fchu-paisible: #122D5A;
@@ -152,4 +154,29 @@ button:not(:disabled):not(.no-press):active,
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(18, 45, 90, 0.45);
+}
+
+@media print {
+  html,
+  body {
+    font-family: "Inter", Arial, Helvetica, sans-serif !important;
+    color: #0f172a;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  table,
+  tr {
+    break-inside: avoid;
+  }
+
+  #__vue-devtools-container__,
+  .vue-devtools__anchor {
+    display: none !important;
+  }
 }

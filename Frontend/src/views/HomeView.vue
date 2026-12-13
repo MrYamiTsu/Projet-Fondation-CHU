@@ -1,6 +1,6 @@
 <template>
   <div
-    class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-800 selection:bg-fchu-paisible selection:text-white">
+    class="min-h-screen pb-12 bg-slate-50 text-slate-800 selection:bg-fchu-paisible selection:text-white">
     <div>
       <div v-if="accessAlert" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <div class="p-4 rounded-2xl flex items-center justify-between gap-4 border shadow-lg" :class="accessAlert.type === 'danger'
@@ -68,27 +68,6 @@
         </div>
       </main>
     </div>
-
-    <footer class="mt-12 border-t border-white/10 bg-fchu-paisible text-white/80">
-      <div class="mx-auto flex max-w-[1440px] flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
-        <div class="flex items-center gap-3.5">
-          <div class="py-0.5 pr-1 shrink-0">
-            <img
-              :src="logoEspoir"
-              alt="Fondation du CHU de Québec"
-              class="fchu-logo h-9 w-auto"
-            />
-          </div>
-          <div class="border-l border-white/15 pl-3.5">
-            <p class="text-sm font-semibold text-white">Fondation du CHU de Québec</p>
-            <p class="text-xs text-white/65">Gestion des espaces et commandites</p>
-          </div>
-        </div>
-        <p class="text-xs text-white/60">
-          &copy; {{ new Date().getFullYear() }} Fondation du CHU de Québec
-        </p>
-      </div>
-    </footer>
   </div>
 </template>
 
@@ -99,7 +78,6 @@ import Map from '../components/Map.vue'
 import Valuation from '../components/Valuation.vue'
 import PlotList from '../components/PlotList.vue'
 import PlotFilters from '../components/PlotFilter.vue'
-import logoEspoir from '../assets/brand/FCHUQC_logo-Espoir-144.png'
 
 import { hospitalPins } from '../data/mockData.js'
 import { hopitauxPourCarte } from '../utils/hopitauxCarte.js'

@@ -198,7 +198,14 @@ onUnmounted(store.clearMessages)
           </fieldset>
         </div>
 
-        <p v-if="erreur" role="alert" class="text-sm font-medium text-red-700">{{ erreur }}</p>
+        <div
+          v-if="erreur"
+          role="alert"
+          class="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+        >
+          <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+          <span>{{ erreur }}</span>
+        </div>
 
         <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
           <RouterLink

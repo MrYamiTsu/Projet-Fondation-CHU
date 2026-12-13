@@ -196,3 +196,192 @@ export const USER_GUIDE_SECTIONS = [
     },
   },
 ]
+
+export const ADMIN_GUIDE_SECTIONS = [
+  {
+    id: 'admin-role',
+    numero: '1',
+    icon: 'fa-solid fa-shield-halved',
+    titre: 'Votre rôle et accès à l’administration',
+    intro:
+      'En tant qu’administrateur, vous gérez le contenu du site : les emplacements, les hôpitaux, les plans d’étages, les réservations et les comptes utilisateurs. Vous conservez également toutes les fonctionnalités d’un utilisateur standard.',
+    etapes: [
+      'Connectez-vous avec votre compte administrateur.',
+      'Ouvrez le menu Administration en haut de la page pour accéder à : Tableau de bord, Ajouter un emplacement, Gérer les hôpitaux, Réservations en attente et Toutes les réservations.',
+    ],
+    callouts: [
+      {
+        type: 'info',
+        titre: 'Accès protégé',
+        texte:
+          'Si une personne sans droits d’administrateur tente d’ouvrir une page d’administration, elle est automatiquement redirigée vers l’accueil.',
+      },
+    ],
+  },
+  {
+    id: 'admin-dashboard',
+    numero: '2',
+    icon: 'fa-solid fa-chart-line',
+    titre: 'Le tableau de bord',
+    intro: 'En haut du tableau de bord, quatre indicateurs clés résument la situation en temps réel :',
+    puces: [
+      'Total des espaces : nombre total d’emplacements et d’hôpitaux.',
+      'Disponibles : emplacements encore libres et leur pourcentage.',
+      'Attribués / Réservés : emplacements déjà pris.',
+      'Potentiel philanthropique : valeur cumulée de l’ensemble des emplacements.',
+    ],
+    note: 'Sous ces indicateurs, trois onglets permettent de gérer les Emplacements, les Utilisateurs et les Plans d’étages.',
+  },
+  {
+    id: 'admin-emplacements',
+    numero: '3',
+    icon: 'fa-solid fa-building-circle-check',
+    titre: 'Gérer les emplacements',
+    sousSections: [
+      {
+        titre: 'Rechercher et filtrer',
+        puces: [
+          'Dans l’onglet Emplacements, saisissez un nom ou un secteur dans la barre de recherche.',
+          'Filtrez par hôpital ou par statut (disponibles ou réservés).',
+        ],
+      },
+      {
+        titre: 'Ajouter un emplacement',
+        etapes: [
+          'Cliquez sur Ajouter un emplacement (dans le tableau de bord ou le menu Administration).',
+          'Remplissez les champs obligatoires (*) : Hôpital, Lieu spécifique (nom), Facteur de localisation (FL) et Facteur de fréquentation (FF).',
+          'Complétez les champs facultatifs au besoin : numéro de local, type de lieu, catégorie, statut, description, superficie, commentaire.',
+          'Valorisation totale : saisissez ce montant pour calculer automatiquement la superficie ajustée, le poids relatif et la valeur toponymique (ce montant sert uniquement au calcul et n’est pas enregistré).',
+          'Image (facultatif) : téléversez une photo (JPEG, PNG ou WebP, 4 Mo maximum).',
+          'Cliquez sur Ajouter l’emplacement.',
+        ],
+      },
+      {
+        titre: 'Modifier, changer le statut ou supprimer',
+        puces: [
+          'Modifier : cliquez sur l’icône crayon, mettez à jour les champs ou l’image (remplacer ou supprimer l’image actuelle), puis cliquez sur Enregistrer les modifications.',
+          'Changer rapidement le statut : dans la colonne Statut d’attribution, cliquez sur Disponible ou Réservé pour basculer d’un état à l’autre.',
+          'Voir la page publique : cliquez sur la flèche pour visualiser la fiche telle que vue par les visiteurs.',
+          'Supprimer : cliquez sur la poubelle puis confirmez. La suppression est impossible si l’emplacement possède encore des réservations en attente ou confirmées.',
+        ],
+      },
+    ],
+    callouts: [
+      {
+        type: 'warning',
+        titre: 'Points importants',
+        texte:
+          'Deux emplacements d’un même hôpital ne peuvent pas porter le même nom. La suppression d’un emplacement est définitive et efface également son image.',
+      },
+    ],
+  },
+  {
+    id: 'admin-plans',
+    numero: '4',
+    icon: 'fa-solid fa-layer-group',
+    titre: "Gérer les plans d'étages et les pins",
+    sousSections: [
+      {
+        titre: "Téléverser ou modifier le plan d'un étage",
+        etapes: [
+          'Dans le tableau de bord, ouvrez l’onglet Plans d’étages et choisissez un hôpital.',
+          'Sur la carte de l’étage, cliquez sur Téléverser un plan (ou Changer le plan).',
+          'Cliquez dans la zone ou glissez l’image du plan (JPEG, PNG ou WebP, 4 Mo maximum), puis cliquez sur Enregistrer le plan.',
+          'Pour retirer un plan, ouvrez la même fenêtre et cliquez sur Supprimer le plan actuel.',
+        ],
+      },
+      {
+        titre: 'Placer les emplacements (pins) sur le plan',
+        etapes: [
+          'Depuis la page Accueil, sélectionnez un hôpital puis l’étage souhaité.',
+          'Cliquez sur Placer un pin, puis cliquez sur le plan à l’endroit exact de l’emplacement.',
+          'Dans la fenêtre, choisissez l’emplacement à associer (le filtre Non placés affiche ceux qui ne sont pas encore positionnés) et confirmez.',
+          'Si l’emplacement était déjà placé ailleurs, le site vous avertit et son point est déplacé au nouvel endroit.',
+        ],
+      },
+    ],
+    note: 'Pour retirer un point, cliquez dessus puis sur Supprimer ce pin. Vous pouvez aussi modifier le plan directement depuis l’accueil via Modifier le plan.',
+    callouts: [
+      {
+        type: 'warning',
+        titre: 'Suppression d’un plan',
+        texte: 'Supprimer un plan d’étage retire également tous les points (pins) placés sur cet étage.',
+      },
+    ],
+  },
+  {
+    id: 'admin-hopitaux',
+    numero: '5',
+    icon: 'fa-solid fa-hospital-user',
+    titre: 'Gérer les hôpitaux',
+    intro: 'Ouvrez Administration → Gérer les hôpitaux pour consulter, ajouter ou modifier les établissements.',
+    sousSections: [
+      {
+        titre: 'Consulter les emplacements d’un hôpital',
+        puces: [
+          'Cliquez sur un hôpital dans la liste pour afficher en dessous le tableau de tous ses emplacements (local, catégorie, statut et valeur).',
+        ],
+      },
+      {
+        titre: 'Ajouter ou modifier un hôpital',
+        etapes: [
+          'Cliquez sur Ajouter un hôpital (ou sur le crayon d’un hôpital existant pour le modifier).',
+          'Remplissez les champs obligatoires (*) : acronyme, nom, numéro et rue, ville, province, latitude et longitude.',
+          'Pour trouver les coordonnées : cliquez sur Ouvrir l’adresse dans Google Maps, faites un clic droit sur le bâtiment, cliquez sur les deux nombres pour les copier, puis collez le premier dans Latitude et le second (avec son signe moins) dans Longitude.',
+          'Ajoutez au besoin le code postal, nom court, spécialité, quartier, icône et photo, puis enregistrez.',
+        ],
+      },
+    ],
+    callouts: [
+      {
+        type: 'info',
+        titre: 'Unicité de l’acronyme',
+        texte: 'Deux hôpitaux ne peuvent pas partager le même acronyme.',
+      },
+    ],
+  },
+  {
+    id: 'admin-reservations',
+    numero: '6',
+    icon: 'fa-solid fa-clipboard-check',
+    titre: 'Gérer les réservations',
+    intro: 'Ouvrez Administration → Réservations en attente (ou Toutes les réservations).',
+    sousSections: [
+      {
+        titre: 'Filtrer et actualiser',
+        puces: [
+          'Utilisez les boutons de statut pour afficher les réservations En attente, Confirmées ou Annulées (le compteur s’affiche sur chaque bouton).',
+          'Cliquez sur Actualiser pour recharger la liste.',
+        ],
+      },
+      {
+        titre: 'Confirmer ou annuler une réservation',
+        etapes: [
+          'Pour confirmer une demande En attente : cliquez sur Confirmer, vérifiez le résumé (emplacement, utilisateur, dates), puis validez.',
+          'Pour annuler une réservation En attente ou Confirmée : cliquez sur Annuler, vérifiez le résumé, puis validez.',
+        ],
+      },
+    ],
+    callouts: [
+      {
+        type: 'tip',
+        titre: 'Sécurité de la confirmation',
+        texte:
+          'La fenêtre de confirmation se ferme automatiquement après 20 secondes sans action afin d’éviter toute modification involontaire. Une réservation annulée ne peut plus être modifiée.',
+      },
+    ],
+  },
+  {
+    id: 'admin-utilisateurs',
+    numero: '7',
+    icon: 'fa-solid fa-users-gear',
+    titre: 'Gérer les utilisateurs',
+    intro:
+      'L’onglet Utilisateurs du tableau de bord répertorie tous les comptes avec leur nom, courriel et rôle (Administrateur ou Utilisateur).',
+    puces: [
+      'Recherchez rapidement un compte par nom ou par courriel.',
+      'Gérez les rôles, l’état des comptes (activation / désactivation) ou réinitialisez un mot de passe pour générer un mot de passe temporaire à transmettre à l’utilisateur.',
+      'Par sécurité, la modification ou désactivation de votre propre compte administrateur est bloquée.',
+    ],
+  },
+]

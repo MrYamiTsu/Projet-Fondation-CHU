@@ -62,6 +62,14 @@
                 Tableau de bord
               </RouterLink>
             </li>
+            <li v-if="isAdmin">
+              <RouterLink
+                :to="{ name: 'guide', query: { tab: 'admin' } }"
+                class="text-white/80 transition-colors hover:text-white"
+              >
+                Guide administrateur
+              </RouterLink>
+            </li>
             <li>
               <a
                 href="https://fondationduchudequebec.org"

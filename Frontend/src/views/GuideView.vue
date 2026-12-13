@@ -13,10 +13,14 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 class="text-2xl font-semibold tracking-tight text-fchu-paisible sm:text-3xl">
-              Guide d'utilisation
+              {{ activeTab === 'admin' ? "Guide d'utilisation — Administrateur" : "Guide d'utilisation" }}
             </h1>
             <p class="mt-1.5 max-w-2xl text-sm text-slate-600">
-              Consulter les emplacements à nommer dans les hôpitaux du CHU de Québec et soumettre une demande de réservation.
+              {{
+                activeTab === 'admin'
+                  ? 'Gestion des emplacements, des plans d’étages, des hôpitaux, des réservations et des comptes.'
+                  : 'Consulter les emplacements à nommer dans les hôpitaux du CHU de Québec et soumettre une demande de réservation.'
+              }}
             </p>
           </div>
 
@@ -27,6 +31,42 @@
           >
             <i class="fa-solid fa-print text-[11px]" aria-hidden="true"></i>
             Imprimer
+          </button>
+        </div>
+
+        <div
+          v-if="isAdmin"
+          role="tablist"
+          aria-label="Choisir le guide"
+          class="-mb-6 mt-6 flex gap-6 print:hidden"
+        >
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'user'"
+            class="no-press cursor-pointer border-b-2 pb-3 text-sm font-medium transition-colors"
+            :class="
+              activeTab === 'user'
+                ? 'border-fchu-paisible text-fchu-paisible'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            "
+            @click="selectTab('user')"
+          >
+            Guide de l'utilisateur
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'admin'"
+            class="no-press cursor-pointer border-b-2 pb-3 text-sm font-medium transition-colors"
+            :class="
+              activeTab === 'admin'
+                ? 'border-fchu-paisible text-fchu-paisible'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            "
+            @click="selectTab('admin')"
+          >
+            Guide de l'administrateur
           </button>
         </div>
       </div>
@@ -213,12 +253,24 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { RouterLink } from 'vue-router'
-import { USER_GUIDE_SECTIONS } from '../data/guideContent.js'
+import { ref, computed, watch } from 'vue'
+import { storeToRefs } from 'pinia'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth.js'
+import { USER_GUIDE_SECTIONS, ADMIN_GUIDE_SECTIONS } from '../data/guideContent.js'
 
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const { isAdmin } = storeToRefs(authStore)
+
+const activeTab = ref(route.query.tab === 'admin' && isAdmin.value ? 'admin' : 'user')
 const searchQuery = ref('')
 const activeSectionId = ref(USER_GUIDE_SECTIONS[0].id)
+
+const currentSections = computed(() =>
+  activeTab.value === 'admin' && isAdmin.value ? ADMIN_GUIDE_SECTIONS : USER_GUIDE_SECTIONS,
+)
 
 function sectionMatchesQuery(section, normalized) {
   const parts = [
@@ -240,9 +292,18 @@ function sectionMatchesQuery(section, normalized) {
 
 const filteredSections = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return USER_GUIDE_SECTIONS
-  return USER_GUIDE_SECTIONS.filter((section) => sectionMatchesQuery(section, q))
+  if (!q) return currentSections.value
+  return currentSections.value.filter((section) => sectionMatchesQuery(section, q))
 })
+
+function selectTab(tab) {
+  if (tab === 'admin' && !isAdmin.value) return
+  activeTab.value = tab
+  searchQuery.value = ''
+  const nextSections = tab === 'admin' ? ADMIN_GUIDE_SECTIONS : USER_GUIDE_SECTIONS
+  activeSectionId.value = nextSections[0]?.id || ''
+  router.replace({ name: 'guide', query: tab === 'admin' ? { tab: 'admin' } : {} })
+}
 
 function scrollToSection(id) {
   activeSectionId.value = id
@@ -255,4 +316,17 @@ function scrollToSection(id) {
 function imprimerGuide() {
   window.print()
 }
+
+watch(
+  () => [route.query.tab, isAdmin.value],
+  ([tab, admin]) => {
+    if (tab === 'admin' && admin) {
+      activeTab.value = 'admin'
+      activeSectionId.value = ADMIN_GUIDE_SECTIONS[0].id
+    } else {
+      activeTab.value = 'user'
+      activeSectionId.value = USER_GUIDE_SECTIONS[0].id
+    }
+  },
+)
 </script>

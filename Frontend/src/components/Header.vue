@@ -126,6 +126,16 @@
                 >
                   Toutes les réservations
                 </RouterLink>
+
+                <div class="my-1 border-t border-slate-100" role="separator"></div>
+
+                <RouterLink
+                  :to="{ name: 'guide', query: { tab: 'admin' } }"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Guide administrateur
+                </RouterLink>
               </div>
             </Transition>
           </div>
@@ -319,6 +329,12 @@
               class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
             >
               Toutes les réservations
+            </RouterLink>
+            <RouterLink
+              :to="{ name: 'guide', query: { tab: 'admin' } }"
+              class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              Guide administrateur
             </RouterLink>
           </div>
 

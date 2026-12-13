@@ -1,22 +1,25 @@
 <template>
-  <header class="sticky top-0 z-40 border-b border-white/10 bg-fchu-paisible">
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-fchu-paisible print:hidden">
     <div class="h-[3px] w-full bg-fchu-espoir"></div>
 
-    <div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+    <div
+      class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
+    >
       <RouterLink to="/" class="flex shrink-0 items-center gap-3">
         <div class="py-1 pr-0.5 shrink-0">
-          <img
-            :src="logoEspoir"
-            alt="Fondation du CHU de Québec"
-            class="fchu-logo h-10 w-auto"
-          />
+          <img :src="logoEspoir" alt="Fondation du CHU de Québec" class="fchu-logo h-10 w-auto" />
         </div>
-        <span class="hidden lg:inline border-l border-white/20 pl-3 text-sm font-medium text-white/85 whitespace-nowrap">
+        <span
+          class="hidden lg:inline border-l border-white/20 pl-3 text-sm font-medium text-white/85 whitespace-nowrap"
+        >
           Espaces et commandites
         </span>
       </RouterLink>
 
-      <nav aria-label="Navigation principale" class="hidden md:flex items-center gap-2 text-sm font-medium text-white/85">
+      <nav
+        aria-label="Navigation principale"
+        class="hidden md:flex items-center gap-2 text-sm font-medium text-white/85"
+      >
         <RouterLink
           to="/"
           class="whitespace-nowrap rounded-md px-3 py-1.5 transition-colors hover:bg-white/10 hover:text-white"
@@ -44,7 +47,11 @@
               @click="toggleAdminMenu"
             >
               Administration
-              <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="{ 'rotate-180': adminOpen }" aria-hidden="true"></i>
+              <i
+                class="fa-solid fa-chevron-down text-[10px] transition-transform"
+                :class="{ 'rotate-180': adminOpen }"
+                aria-hidden="true"
+              ></i>
             </button>
 
             <Transition
@@ -60,56 +67,65 @@
                 role="menu"
                 class="absolute right-0 z-50 mt-2 w-60 origin-top-right overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
               >
-              <p class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400" role="presentation">
-                Emplacements
-              </p>
-              <RouterLink
-                to="/admin"
-                role="menuitem"
-                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
-              >
-                Tableau de bord
-              </RouterLink>
-              <RouterLink
-                :to="{ name: 'ajouter-emplacement' }"
-                role="menuitem"
-                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
-              >
-                Ajouter un emplacement
-              </RouterLink>
+                <p
+                  class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400"
+                  role="presentation"
+                >
+                  Emplacements
+                </p>
+                <RouterLink
+                  to="/admin"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Tableau de bord
+                </RouterLink>
+                <RouterLink
+                  :to="{ name: 'ajouter-emplacement' }"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Ajouter un emplacement
+                </RouterLink>
 
-              <div class="my-1 border-t border-slate-100" role="separator"></div>
+                <div class="my-1 border-t border-slate-100" role="separator"></div>
 
-              <p class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400" role="presentation">
-                Hôpitaux
-              </p>
-              <RouterLink
-                :to="{ name: 'admin-hopitaux' }"
-                role="menuitem"
-                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
-              >
-                Gérer les hôpitaux
-              </RouterLink>
+                <p
+                  class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400"
+                  role="presentation"
+                >
+                  Hôpitaux
+                </p>
+                <RouterLink
+                  :to="{ name: 'admin-hopitaux' }"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Gérer les hôpitaux
+                </RouterLink>
 
-              <div class="my-1 border-t border-slate-100" role="separator"></div>
+                <div class="my-1 border-t border-slate-100" role="separator"></div>
 
-              <p class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400" role="presentation">
-                Réservations
-              </p>
-              <RouterLink
-                :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
-                role="menuitem"
-                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
-              >
-                Réservations en attente
-              </RouterLink>
-              <RouterLink
-                :to="{ name: 'admin-reservations' }"
-                role="menuitem"
-                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
-              >
-                Toutes les réservations
-              </RouterLink>
+                <p
+                  class="px-4 pb-1 pt-2 text-[11px] font-semibold text-slate-400"
+                  role="presentation"
+                >
+                  Réservations
+                </p>
+                <RouterLink
+                  :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Réservations en attente
+                </RouterLink>
+                <RouterLink
+                  :to="{ name: 'admin-reservations' }"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Toutes les réservations
+                </RouterLink>
               </div>
             </Transition>
           </div>
@@ -131,7 +147,11 @@
               <span class="max-w-[140px] truncate text-xs font-medium">
                 {{ userDisplayName }}
               </span>
-              <i class="fa-solid fa-chevron-down text-[10px] text-white/70 transition-transform" :class="{ 'rotate-180': userMenuOpen }" aria-hidden="true"></i>
+              <i
+                class="fa-solid fa-chevron-down text-[10px] text-white/70 transition-transform"
+                :class="{ 'rotate-180': userMenuOpen }"
+                aria-hidden="true"
+              ></i>
             </button>
 
             <Transition
@@ -147,41 +167,49 @@
                 role="menu"
                 class="absolute right-0 z-50 mt-2 w-52 origin-top-right overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
               >
-              <div class="border-b border-slate-100 px-4 py-2">
-                <p class="truncate text-xs font-semibold text-slate-900">
-                  {{ isAdmin ? 'Administrateur' : 'Membre' }}
-                </p>
-                <p v-if="currentUser.email" class="truncate text-[11px] text-slate-500">
-                  {{ currentUser.email }}
-                </p>
-              </div>
+                <div class="border-b border-slate-100 px-4 py-2">
+                  <p class="truncate text-xs font-semibold text-slate-900">
+                    {{ isAdmin ? 'Administrateur' : 'Membre' }}
+                  </p>
+                  <p v-if="currentUser.email" class="truncate text-[11px] text-slate-500">
+                    {{ currentUser.email }}
+                  </p>
+                </div>
 
-              <RouterLink
-                to="/mes-reservations"
-                role="menuitem"
-                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
-              >
-                Mes réservations
-              </RouterLink>
+                <RouterLink
+                  to="/mes-reservations"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Mes réservations
+                </RouterLink>
 
-              <RouterLink
-                to="/profil"
-                role="menuitem"
-                class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
-              >
-                Mon profil
-              </RouterLink>
+                <RouterLink
+                  to="/profil"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Mon profil
+                </RouterLink>
 
-              <div class="my-1 border-t border-slate-100"></div>
+                <RouterLink
+                  to="/guide"
+                  role="menuitem"
+                  class="block px-4 py-2 text-sm text-slate-700 hover:bg-fchu-paisible-soft hover:text-fchu-paisible"
+                >
+                  Guide d'utilisation
+                </RouterLink>
 
-              <button
-                type="button"
-                role="menuitem"
-                class="block w-full cursor-pointer px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                @click="deconnecter"
-              >
-                Se déconnecter
-              </button>
+                <div class="my-1 border-t border-slate-100"></div>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="block w-full cursor-pointer px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                  @click="deconnecter"
+                >
+                  Se déconnecter
+                </button>
               </div>
             </Transition>
           </div>
@@ -205,7 +233,10 @@
           aria-label="Ouvrir le menu"
           @click="mobileMenuOpen = !mobileMenuOpen"
         >
-          <i :class="mobileMenuOpen ? 'fa-solid fa-xmark text-base' : 'fa-solid fa-bars text-base'" aria-hidden="true"></i>
+          <i
+            :class="mobileMenuOpen ? 'fa-solid fa-xmark text-base' : 'fa-solid fa-bars text-base'"
+            aria-hidden="true"
+          ></i>
         </button>
       </div>
     </div>
@@ -218,88 +249,97 @@
       leave-from-class="opacity-100 translate-y-0"
       leave-to-class="opacity-0 -translate-y-2"
     >
-      <div v-if="mobileMenuOpen" class="md:hidden border-t border-white/10 bg-fchu-paisible-dark px-4 py-3 space-y-1 text-sm">
-      <RouterLink
-        to="/"
-        class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+      <div
+        v-if="mobileMenuOpen"
+        class="md:hidden border-t border-white/10 bg-fchu-paisible-dark px-4 py-3 space-y-1 text-sm"
       >
-        Accueil
-      </RouterLink>
-      <RouterLink
-        to="/#emplacements"
-        class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
-      >
-        Emplacements
-      </RouterLink>
+        <RouterLink
+          to="/"
+          class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+        >
+          Accueil
+        </RouterLink>
+        <RouterLink
+          to="/#emplacements"
+          class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+        >
+          Emplacements
+        </RouterLink>
+        <RouterLink
+          to="/guide"
+          class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+        >
+          Guide
+        </RouterLink>
 
-      <template v-if="isAuthenticated && currentUser">
-        <div class="my-2 border-t border-white/10 pt-2 space-y-1">
-          <RouterLink
-            to="/mes-reservations"
-            class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
-          >
-            Mes réservations
-          </RouterLink>
-          <RouterLink
-            to="/profil"
-            class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
-          >
-            Mon profil
-          </RouterLink>
-        </div>
-
-        <div v-if="isAdmin" class="my-2 border-t border-white/10 pt-2 space-y-1">
-          <p class="px-3 py-1 text-xs font-semibold text-fchu-espoir">Administration</p>
-          <RouterLink
-            to="/admin"
-            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
-          >
-            Tableau de bord
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'ajouter-emplacement' }"
-            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
-          >
-            Ajouter un emplacement
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'admin-hopitaux' }"
-            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
-          >
-            Gérer les hôpitaux
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
-            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
-          >
-            Réservations en attente
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'admin-reservations' }"
-            class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
-          >
-            Toutes les réservations
-          </RouterLink>
-        </div>
-
-        <div class="mt-2 flex items-center justify-between border-t border-white/10 pt-3 px-3">
-          <div class="min-w-0">
-            <p class="truncate text-xs font-semibold text-white">
-              {{ userDisplayName }}
-            </p>
-            <p v-if="currentUser.email" class="truncate text-[11px] text-white/75">
-              {{ currentUser.email }}
-            </p>
+        <template v-if="isAuthenticated && currentUser">
+          <div class="my-2 border-t border-white/10 pt-2 space-y-1">
+            <RouterLink
+              to="/mes-reservations"
+              class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              Mes réservations
+            </RouterLink>
+            <RouterLink
+              to="/profil"
+              class="block rounded-md px-3 py-2 font-medium text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              Mon profil
+            </RouterLink>
           </div>
-          <button
-            type="button"
-            class="cursor-pointer rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10"
-            @click="deconnecter"
-          >
-            Déconnexion
-          </button>
-        </div>
-      </template>
+
+          <div v-if="isAdmin" class="my-2 border-t border-white/10 pt-2 space-y-1">
+            <p class="px-3 py-1 text-xs font-semibold text-fchu-espoir">Administration</p>
+            <RouterLink
+              to="/admin"
+              class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              Tableau de bord
+            </RouterLink>
+            <RouterLink
+              :to="{ name: 'ajouter-emplacement' }"
+              class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              Ajouter un emplacement
+            </RouterLink>
+            <RouterLink
+              :to="{ name: 'admin-hopitaux' }"
+              class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              Gérer les hôpitaux
+            </RouterLink>
+            <RouterLink
+              :to="{ name: 'admin-reservations', query: { statut: 'pending' } }"
+              class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              Réservations en attente
+            </RouterLink>
+            <RouterLink
+              :to="{ name: 'admin-reservations' }"
+              class="block rounded-md px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              Toutes les réservations
+            </RouterLink>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between border-t border-white/10 pt-3 px-3">
+            <div class="min-w-0">
+              <p class="truncate text-xs font-semibold text-white">
+                {{ userDisplayName }}
+              </p>
+              <p v-if="currentUser.email" class="truncate text-[11px] text-white/75">
+                {{ currentUser.email }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="cursor-pointer rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/10"
+              @click="deconnecter"
+            >
+              Déconnexion
+            </button>
+          </div>
+        </template>
       </div>
     </Transition>
   </header>
@@ -378,9 +418,12 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', closeOnEscape)
 })
 
-watch(() => route.fullPath, () => {
-  adminOpen.value = false
-  userMenuOpen.value = false
-  mobileMenuOpen.value = false
-})
+watch(
+  () => route.fullPath,
+  () => {
+    adminOpen.value = false
+    userMenuOpen.value = false
+    mobileMenuOpen.value = false
+  },
+)
 </script>

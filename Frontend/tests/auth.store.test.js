@@ -27,7 +27,8 @@ describe('gestion des utilisateurs (store auth)', () => {
   it.each([
     ['promeut un utilisateur', (s) => s.toggleUserAdmin({ id: 5, admin: false }), '/users/5/role', 'PATCH', { role: 'admin' }],
     ['rétrograde un administrateur', (s) => s.toggleUserAdmin({ id: 5, admin: true }), '/users/5/role', 'PATCH', { role: 'user' }],
-    ['désactive un compte', (s) => s.deleteUser(5), '/users/5', 'DELETE', undefined],
+    ['désactive un compte', (s) => s.changerActif(5, false), '/users/5/actif', 'PATCH', { actif: false }],
+    ['réactive un compte', (s) => s.changerActif(5, true), '/users/5/actif', 'PATCH', { actif: true }],
   ])('%s sur le serveur puis recharge la liste', async (_cas, agir, chemin, method, body) => {
     fetch.mockResolvedValueOnce(reponse(true, { data: {} })).mockResolvedValueOnce(LISTE)
     const store = useAuthStore()
@@ -57,7 +58,7 @@ describe('gestion des utilisateurs (store auth)', () => {
   it('ne recharge pas la liste et transmet le message du serveur en cas de refus', async () => {
     fetch.mockResolvedValueOnce(reponse(false, { erreur: 'Au moins un administrateur actif doit être conservé' }))
 
-    const res = await useAuthStore().deleteUser(5)
+    const res = await useAuthStore().changerActif(5, false)
 
     expect(res).toEqual({ success: false, message: 'Au moins un administrateur actif doit être conservé' })
     expect(fetch).toHaveBeenCalledTimes(1)

@@ -69,14 +69,23 @@ export async function updateRole(userId, role) {
   return result.rows[0];
 }
 
-export async function deactivateUser(userId) {
+export async function updateUserActif(userId, actif) {
   const requete = `
-    UPDATE utilisateur
-    SET actif = FALSE, updated_at = NOW()
-    WHERE id = $1 AND ${CONSERVE_UN_ADMIN_ACTIF}
-    RETURNING ${COLONNES_PUBLIQUES}
+    WITH utilisateur_modifie AS (
+      UPDATE utilisateur
+      SET actif = $2::boolean, updated_at = NOW()
+      WHERE id = $1 AND ($2::boolean OR ${CONSERVE_UN_ADMIN_ACTIF})
+      RETURNING ${COLONNES_PUBLIQUES}
+    ), reservations_annulees AS (
+      UPDATE reservation
+      SET statut = 'cancelled'
+      WHERE utilisateur_id = (SELECT id FROM utilisateur_modifie WHERE NOT actif)
+        AND statut IN ('pending', 'confirmed')
+        AND date_fin >= CURRENT_DATE
+    )
+    SELECT * FROM utilisateur_modifie
   `;
-  const result = await pool.query(requete, [userId]);
+  const result = await pool.query(requete, [userId, actif]);
   return result.rows[0];
 }
 

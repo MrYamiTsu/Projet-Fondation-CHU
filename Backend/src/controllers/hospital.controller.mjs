@@ -3,7 +3,7 @@ import { envoyerSucces } from '../utils/reponse.mjs';
 
 export async function getHospitalById(req, res, next) {
   try {
-    const hopital = await hopitalService.getHospitalById(req.params.id);
+    const hopital = await hopitalService.getHospitalById(req.params.id, req.query?.tous === 'true');
 
     return envoyerSucces(req, res, 200, 'Hôpital récupéré avec succès', { hopital });
   } catch (erreur) {

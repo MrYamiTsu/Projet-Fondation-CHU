@@ -2,6 +2,20 @@ import * as PinRepository from "../repository/pin.repository.mjs";
 import * as EtageRepository from "../repository/etage.repository.mjs";
 
 
+function verifierPinPlacable(etage, emplacement) {
+  const message =
+    emplacement.composante_id !== etage.hopital_id
+      ? "Cet emplacement n'appartient pas à l'hôpital de cet étage"
+      : etage.actif === false || emplacement.actif === false
+        ? "Impossible de placer un pin sur un étage ou un emplacement désactivé"
+        : null;
+  if (message) {
+    const erreur = new Error(message);
+    erreur.status = 409;
+    throw erreur;
+  }
+}
+
 export async function createPin(etage_id, emplacement_id, x, y) {
   if (
     typeof etage_id !== "number" ||
@@ -59,6 +73,8 @@ export async function createPin(etage_id, emplacement_id, x, y) {
     erreur.status = 404;
     throw erreur;
   }
+
+  verifierPinPlacable(etage, emplacement);
 
   const pin = await PinRepository.createPin(
     etage.hopital_id,

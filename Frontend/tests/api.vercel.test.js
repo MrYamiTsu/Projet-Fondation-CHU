@@ -245,11 +245,29 @@ describe('api/reservations', () => {
   it('PATCH /:id/confirm par un admin', async () => {
     query
       .mockResolvedValueOnce({ rows: [{ id: 5, emplacement_id: 4, date_debut: '2027-01-01', date_fin: '2027-01-05' }] })
+      .mockResolvedValueOnce({ rows: [{ valeur_toponymique: 36500, hopital_actif: true, emplacement_actif: true }] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ id: 5, statut: 'confirmed' }] })
     const res = await appel(reservations, { method: 'PATCH', route: '5/confirm', token: tokenAdmin })
     expect(res.statusCode).toBe(200)
     expect(res.body.data.reservation.statut).toBe('confirmed')
+  })
+
+  it.each([
+    ['PATCH /:id/confirm', { method: 'PATCH', route: '5/confirm', token: tokenAdmin }],
+    ['PUT /me/:id', { method: 'PUT', route: 'me/5', token: tokenUser, body: { dateDebut: '2027-03-01', dateFin: '2027-03-10' } }],
+  ])('%s refuse une réservation en attente sur un élément désactivé (409)', async (_cas, requete) => {
+    for (const etat of [{ hopital_actif: false }, { emplacement_actif: false }]) {
+      query.mockReset()
+      query.mockImplementation(async (sql) => {
+        if (/FROM emplacement e/.test(sql)) return { rows: [{ valeur_toponymique: 36500, ...etat }] }
+        if (/UPDATE/.test(sql)) return { rows: [{ id: 5 }] }
+        return { rows: [{ id: 5, utilisateur_id: 7, statut: 'pending', emplacement_id: 4, date_debut: '2027-01-01', date_fin: '2027-01-05' }] }
+      })
+      const res = await appel(reservations, requete)
+      expect(res.statusCode).toBe(409)
+      expect(query.mock.calls.some(([sql]) => /UPDATE/.test(sql))).toBe(false)
+    }
   })
 
   it('route inconnue → 404 JSON (jamais de HTML)', async () => {
@@ -307,6 +325,16 @@ describe('api/hopitaux', () => {
   ])('GET /:id/emplacements d’un hôpital inactif : %s', async (_cas, q, token, status) => {
     query.mockResolvedValueOnce({ rows: [{ id: 2, actif: false }] }).mockResolvedValueOnce({ rows: [] })
     const res = await appel(hopitaux, { route: '2/emplacements', query: q, token })
+    expect(res.statusCode).toBe(status)
+  })
+
+  it.each([
+    ['cache au public', {}, undefined, 404],
+    ['montre à un admin', { tous: 'true' }, tokenAdmin, 200],
+    ['refuse tous=true sans jeton', { tous: 'true' }, undefined, 401],
+  ])('GET /:id d’un hôpital inactif : %s', async (_cas, q, token, status) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 2, actif: false }] })
+    const res = await appel(hopitaux, { route: '2', query: q, token })
     expect(res.statusCode).toBe(status)
   })
 
@@ -560,8 +588,8 @@ describe('api/etages', () => {
   })
 
   it.each([
-    ['?nom=', { nom: 'CHUL' }, /AND etage\.actif/],
-    ['?hopital_id=', { hopital_id: '4' }, /AND \(\$2 OR etage\.actif\)/],
+    ['?nom=', { nom: 'CHUL' }, /AND etage\.actif AND hopital\.actif/],
+    ['?hopital_id=', { hopital_id: '4' }, /AND \(\$2 OR \(etage\.actif AND hopital\.actif\)\)/],
   ])('GET %s exclut les étages inactifs du public', async (_cas, q, filtre) => {
     query.mockResolvedValueOnce({ rows: [] })
     await appel(etages, { query: q })
@@ -728,9 +756,17 @@ describe('PATCH /api/emplacements/:id/actif', () => {
   })
 
   it('404 si l’emplacement n’existe pas', async () => {
-    query.mockResolvedValueOnce({ rows: [] })
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] })
     const res = await patch(tokenAdmin, { actif: true }, '99')
     expect(res.statusCode).toBe(404)
+  })
+
+  it('409 pour réactiver un emplacement dont l’hôpital est désactivé', async () => {
+    query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ id: 5, actif: false }] })
+    const res = await patch(tokenAdmin, { actif: true })
+    expect(res.statusCode).toBe(409)
+    expect(res.body.message).toContain("Réactivez d'abord l'hôpital.")
+    expect(query.mock.calls[0][0]).toMatch(/NOT \$1 OR EXISTS \(SELECT 1 FROM hopital WHERE id = emplacement\.composante_id AND actif\)/)
   })
 
   it('404 hors de la route actif', async () => {
@@ -744,7 +780,7 @@ describe('PATCH /api/emplacements/:id/actif', () => {
     const res = await patch(tokenAdmin, { actif })
 
     expect(res.statusCode).toBe(200)
-    expect(query.mock.calls[0]).toEqual(['UPDATE emplacement SET actif = $1 WHERE id = $2 RETURNING id', [actif, 5]])
+    expect(query.mock.calls[0][1]).toEqual([actif, 5])
     expect(query.mock.calls.some(([sql]) => /DELETE/i.test(sql))).toBe(false)
     expect(res.body.data.emplacement.actif).toBe(actif)
   })
@@ -860,7 +896,7 @@ describe('/api/auth/users (admin)', () => {
     ['GET', undefined],
     ['POST', undefined],
     ['PUT', '5'],
-    ['DELETE', '5'],
+    ['PATCH', '5/actif'],
     ['PATCH', '5/role'],
     ['POST', '5/reset-password'],
   ])('%s refuse sans jeton (401) et un non-admin (403)', async (method, route) => {
@@ -940,6 +976,7 @@ describe('/api/auth/users (admin)', () => {
   it.each([
     ['POST', '5/role', 405],
     ['DELETE', undefined, 405],
+    ['DELETE', '5', 405],
     ['PATCH', '5', 405],
     ['GET', '5/inconnu', 404],
     ['GET', '5/role/plus', 404],
@@ -949,9 +986,9 @@ describe('/api/auth/users (admin)', () => {
     expect(query).not.toHaveBeenCalled()
   })
 
-  it('autorise PATCH et DELETE dans les en-têtes CORS', async () => {
+  it('autorise PATCH dans les en-têtes CORS', async () => {
     const res = await appel(utilisateurs, { method: 'OPTIONS' })
-    expect(res.headers['Access-Control-Allow-Methods']).toMatch(/PATCH.*DELETE/)
+    expect(res.headers['Access-Control-Allow-Methods']).toContain('PATCH')
   })
 })
 
@@ -1000,12 +1037,12 @@ describe('POST /api/auth/users (invitation)', () => {
 
 describe.each([
   ['PATCH', '5/role', { role: 'user' }],
-  ['DELETE', '5', undefined],
+  ['PATCH', '5/actif', { actif: false }],
 ])('%s /api/auth/users/%s', (method, route, body) => {
   const agir = (r = route, b = body) => appel(utilisateurs, { method, route: r, token: tokenAdmin, body: b })
 
   it('renvoie l’utilisateur modifié', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: 5, role: 'user', actif: method !== 'DELETE' }] })
+    query.mockResolvedValueOnce({ rows: [{ id: 5, role: 'user', actif: !route.endsWith('actif') }] })
     const res = await agir()
     expect(res.statusCode).toBe(200)
     expect(res.body.data.utilisateur.id).toBe(5)
@@ -1032,6 +1069,46 @@ describe.each([
 describe('PATCH /api/auth/users/:id/role', () => {
   it.each([['inconnu', 'root'], ['absent', undefined]])('refuse un rôle %s (400) sans écrire', async (_cas, role) => {
     const res = await appel(utilisateurs, { method: 'PATCH', route: '5/role', token: tokenAdmin, body: { role } })
+    expect(res.statusCode).toBe(400)
+    expect(query).not.toHaveBeenCalled()
+  })
+})
+
+describe('PATCH /api/auth/users/:id/actif', () => {
+  const changerActif = (actif) => appel(utilisateurs, { method: 'PATCH', route: '5/actif', token: tokenAdmin, body: { actif } })
+  const requete = () => query.mock.calls[0][0].replace(/\s+/g, ' ')
+
+  it.each([
+    [false, 'Compte désactivé avec succès'],
+    [true, 'Compte réactivé avec succès'],
+  ])('enregistre actif = %s et les réservations en une seule requête', async (actif, message) => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, actif }] })
+    const res = await changerActif(actif)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.message).toBe(message)
+    expect(query).toHaveBeenCalledOnce()
+    expect(query.mock.calls[0][1]).toEqual([5, actif])
+  })
+
+  it('annule seulement les réservations pending et confirmed non terminées d’un compte désactivé', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, actif: false }] })
+    await changerActif(false)
+
+    expect(requete()).toMatch(
+      /UPDATE reservation SET statut = 'cancelled' WHERE utilisateur_id = \(SELECT id FROM utilisateur_modifie WHERE NOT actif\) AND statut IN \('pending', 'confirmed'\) AND date_fin >= CURRENT_DATE/,
+    )
+  })
+
+  it('ne garde le dernier administrateur actif que pour une désactivation', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 5, actif: true }] })
+    await changerActif(true)
+
+    expect(requete()).toMatch(/WHERE id = \$1 AND \(\$2::boolean OR \( role <> 'admin' OR NOT actif OR EXISTS/)
+  })
+
+  it.each([['une chaîne', 'false'], ['une valeur absente', undefined]])('refuse %s (400) sans écrire', async (_cas, actif) => {
+    const res = await changerActif(actif)
     expect(res.statusCode).toBe(400)
     expect(query).not.toHaveBeenCalled()
   })

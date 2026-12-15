@@ -6,7 +6,6 @@ import { createPinia, setActivePinia } from 'pinia'
 import AdminView from '../src/views/AdminView.vue'
 import { useHopitauxStore } from '../src/stores/hopitaux.js'
 import { usePlotsStore } from '../src/stores/plots.js'
-import { useEtagesStore } from '../src/stores/etages.js'
 import { useAuthStore } from '../src/stores/auth.js'
 
 vi.mock('vue-router', () => ({
@@ -19,22 +18,19 @@ const HOPITAUX = [
 ]
 
 let hopitauxStore
-let etagesStore
 
 beforeEach(() => {
   setActivePinia(createPinia())
   useAuthStore().currentUser = { role: 'admin' }
   hopitauxStore = useHopitauxStore()
-  etagesStore = useEtagesStore()
   vi.spyOn(usePlotsStore(), 'getPlots').mockResolvedValue()
-  vi.spyOn(etagesStore, 'fetchEtagesByHospital').mockResolvedValue()
   vi.spyOn(hopitauxStore, 'fetchHopitaux').mockImplementation(async () => {
     hopitauxStore.hopitaux = HOPITAUX
   })
 })
 
 async function monter() {
-  const wrapper = mount(AdminView, { global: { stubs: { RouterLink: true, EtageImageModal: true } } })
+  const wrapper = mount(AdminView, { global: { stubs: { RouterLink: true } } })
   await flushPromises()
   return wrapper
 }
@@ -49,20 +45,12 @@ describe('AdminView — hôpitaux tirés de la base de données', () => {
     expect(valeurs).toEqual(['', 'HDQ', 'NOUV'])
   })
 
-  it('affiche d’abord les plans d’étages du premier hôpital chargé', async () => {
-    await monter()
-
-    expect(etagesStore.fetchEtagesByHospital).toHaveBeenCalledWith(4, true)
-  })
-
-  it('charge les plans d’étages de l’hôpital choisi par son id', async () => {
+  it('renvoie vers la gestion des hôpitaux pour les plans d’étages', async () => {
     const wrapper = await monter()
-    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
 
-    const [, deuxiemeHopital] = wrapper.findAll('div.flex-wrap > button')
-    await deuxiemeHopital.trigger('click')
+    const lien = wrapper.findAllComponents({ name: 'RouterLink' }).find((l) => l.vm.$attrs.to?.name === 'admin-hopitaux')
 
-    expect(etagesStore.fetchEtagesByHospital).toHaveBeenLastCalledWith(9, true)
+    expect(lien).toBeDefined()
   })
 
   it('signale l’échec du chargement des hôpitaux et permet de réessayer', async () => {
@@ -82,55 +70,141 @@ describe('AdminView — hôpitaux tirés de la base de données', () => {
 
     expect(hopitauxStore.fetchHopitaux).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(etagesStore.fetchEtagesByHospital).toHaveBeenLastCalledWith(4, true)
   })
 })
 
-describe('AdminView — aucun hôpital', () => {
-  it('propose d’aller gérer les hôpitaux quand la liste chargée est vide', async () => {
-    hopitauxStore.fetchHopitaux.mockImplementationOnce(async () => {
-      hopitauxStore.hopitaux = []
-    })
+describe('AdminView — activation d’un emplacement', () => {
+  it.each([
+    ['', 2],
+    ['available', 1],
+    ['reserved', 1],
+  ])('le filtre de statut « %s » garde %i emplacement(s) actif(s)', async (statut, attendu) => {
+    const plotsStore = usePlotsStore()
+    plotsStore.plots = [
+      { id: 1, name: 'A', hospital: 'HDQ', available: true, actif: true },
+      { id: 2, name: 'B', hospital: 'HDQ', available: false, actif: true },
+      { id: 3, name: 'C', hospital: 'HDQ', available: true, actif: false },
+    ]
     const wrapper = await monter()
-    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
 
-    const etat = wrapper.find('[data-test="aucun-hopital"]')
-    expect(etat.exists()).toBe(true)
-    expect(etat.findComponent({ name: 'RouterLink' }).vm.$attrs.to).toEqual({ name: 'admin-hopitaux' })
+    await wrapper.findAll('select')[1].setValue(statut)
+
+    expect(wrapper.findAll('tbody button:has(.fa-ban)')).toHaveLength(attendu)
+    expect(wrapper.find('tbody').text()).not.toContain('C')
   })
 
-  it('n’affiche pas cet état si le chargement a échoué', async () => {
-    hopitauxStore.fetchHopitaux.mockImplementationOnce(async () => {
-      hopitauxStore.erreur = 'Serveur injoignable. Vérifiez votre connexion.'
-    })
+  it('range les inactifs dans leur section, filtrés par la recherche et l’hôpital', async () => {
+    const plotsStore = usePlotsStore()
+    plotsStore.plots = [
+      { id: 1, name: 'Aile A', hospital: 'HDQ', sector: 'Urgence', available: true, actif: true },
+      { id: 2, name: 'Aile B', hospital: 'HDQ', sector: 'Cardio', available: true, actif: false },
+      { id: 3, name: 'Aile C', hospital: 'CHUL', sector: 'Pédiatrie', available: true, actif: false },
+    ]
     const wrapper = await monter()
-    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
+    const section = () => wrapper.find('[data-test="emplacements-inactifs"]')
 
-    expect(wrapper.find('[data-test="aucun-hopital"]').exists()).toBe(false)
-  })
-})
+    expect(section().element.open).toBe(false)
+    expect(section().text()).toContain('Cardio')
+    expect(section().findAll('li button')).toHaveLength(2)
+    expect(wrapper.find('tbody').text()).not.toContain('Aile B')
 
-describe('AdminView — hôpital sans étage', () => {
-  async function ouvrirPlans() {
-    const wrapper = await monter()
-    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
-    return wrapper
-  }
-
-  it('n’affiche plus le chargement sans fin une fois la réponse vide reçue', async () => {
-    const wrapper = await ouvrirPlans()
-
-    expect(wrapper.find('.fa-spinner').exists()).toBe(false)
-    expect(wrapper.find('[data-test="aucun-etage"]').exists()).toBe(true)
+    await wrapper.find('input[type="text"]').setValue('pédiatrie')
+    expect(section().findAll('li')).toHaveLength(1)
+    expect(section().text()).toContain('CHUL')
   })
 
-  it('affiche le chargement tant que les étages sont demandés', async () => {
-    const wrapper = await ouvrirPlans()
-    etagesStore.loading = true
+  it.each([
+    ['désactive un emplacement actif', true, 'tbody button:has(.fa-ban)', 'DESACTIVER', false],
+    ['réactive un emplacement inactif depuis la section', false, '[data-test="emplacements-inactifs"] li button', 'REACTIVER', true],
+  ])('%s seulement après la double confirmation', async (_cas, actif, selecteur, mot, attendu) => {
+    const plotsStore = usePlotsStore()
+    const changer = vi.spyOn(plotsStore, 'changerActif').mockResolvedValue()
+    plotsStore.plots = [{ id: 5, name: 'Aile A', hospital: 'HDQ', available: true, actif }]
+    const wrapper = mount(AdminView, { attachTo: document.body, global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    await wrapper.find(selecteur).trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = mot
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(changer).not.toHaveBeenCalled()
+    dialogue().querySelectorAll('button')[1].click()
     await flushPromises()
 
-    expect(wrapper.find('.fa-spinner').exists()).toBe(true)
-    expect(wrapper.find('[data-test="aucun-etage"]').exists()).toBe(false)
+    expect(changer).toHaveBeenCalledWith(5, attendu)
+    expect(dialogue()).toBeNull()
+    expect(document.activeElement).toBe(wrapper.find('[data-test="emplacements-inactifs"] summary').element)
+    wrapper.unmount()
+  })
+})
+
+describe('AdminView — activation des comptes', () => {
+  const ACTIF = { id: 5, name: 'Ana Roy', email: 'ana@b.ca', admin: false, actif: true }
+  const INACTIF = { id: 6, name: 'Luc Gagnon', email: 'luc@b.ca', admin: false, actif: false }
+
+  async function ouvrirUtilisateurs() {
+    const authStore = useAuthStore()
+    vi.spyOn(authStore, 'fetchUsers').mockImplementation(async () => {
+      authStore.users = [ACTIF, INACTIF]
+    })
+    const wrapper = mount(AdminView, { attachTo: document.body, global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.findAll('button').find((bouton) => bouton.text().startsWith('Utilisateurs')).trigger('click')
+    return { wrapper, authStore }
+  }
+
+  it.each([
+    ['désactive un compte actif', 'button[aria-label="Désactiver ce compte"]', 'DESACTIVER', 5, false],
+    ['réactive un compte inactif', 'button[aria-label="Réactiver ce compte"]', 'REACTIVER', 6, true],
+  ])('%s seulement après la double confirmation', async (_cas, selecteur, mot, id, attendu) => {
+    const { wrapper, authStore } = await ouvrirUtilisateurs()
+    const changer = vi.spyOn(authStore, 'changerActif').mockResolvedValue({ success: true })
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    expect(wrapper.findAll(selecteur)).toHaveLength(1)
+    await wrapper.find(selecteur).trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = 'AUTRE'
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    expect(changer).not.toHaveBeenCalled()
+
+    saisie.value = mot
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+
+    expect(changer).toHaveBeenCalledWith(id, attendu)
+    expect(dialogue()).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('garde la fenêtre ouverte avec le message du serveur en cas de refus', async () => {
+    const { wrapper, authStore } = await ouvrirUtilisateurs()
+    vi.spyOn(authStore, 'changerActif').mockResolvedValue({ success: false, message: 'Au moins un administrateur actif doit être conservé' })
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    await wrapper.find('button[aria-label="Désactiver ce compte"]').trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = 'DESACTIVER'
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+
+    expect(dialogue().textContent).toContain('Au moins un administrateur actif doit être conservé')
+    wrapper.unmount()
   })
 })
 

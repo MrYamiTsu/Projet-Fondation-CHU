@@ -20,8 +20,8 @@ export async function updateRole(userId, role) {
     return await Auth.updateRole(userId, role);
 }
 
-export async function deactivateUser(userId) {
-    return await Auth.deactivateUser(userId);
+export async function updateUserActif(userId, actif) {
+    return await Auth.updateUserActif(userId, actif);
 }
 
 export async function updateProfile(userId, nom, prenom, email, passwordHash) {

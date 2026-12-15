@@ -92,7 +92,8 @@ describe('emplacement.model', () => {
       pool.query.mockResolvedValueOnce({ rows: [{ id: 5 }] }).mockResolvedValueOnce({ rows: [{ id: 5, actif: false }] });
 
       await expect(updatePlotActif(5, false)).resolves.toEqual({ id: 5, actif: false });
-      expect(pool.query.mock.calls[0]).toEqual(['UPDATE emplacement SET actif = $1 WHERE id = $2 RETURNING id', [false, 5]]);
+      expect(pool.query.mock.calls[0][0]).toMatch(/NOT \$1 OR EXISTS \(SELECT 1 FROM hopital WHERE id = emplacement\.composante_id AND actif\)/);
+      expect(pool.query.mock.calls[0][1]).toEqual([false, 5]);
       expect(pool.query.mock.calls.some(([sql]) => /DELETE/i.test(sql))).toBe(false);
     });
 

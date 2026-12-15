@@ -9,7 +9,7 @@ import {
   changePassword,
   inviteUser,
   changeUserRole,
-  deactivateUser,
+  setUserActif,
 } from '../controllers/auth.controller.mjs';
 
 import {
@@ -37,7 +37,7 @@ router.put('/users/:id', verifyToken, requireAdmin, updateUserByAdmin);
 
 router.patch('/users/:id/role', verifyToken, requireAdmin, changeUserRole);
 
-router.delete('/users/:id', verifyToken, requireAdmin, deactivateUser);
+router.patch('/users/:id/actif', verifyToken, requireAdmin, setUserActif);
 
 router.post('/users/:id/reset-password', verifyToken, requireAdmin, resetUserPassword);
 

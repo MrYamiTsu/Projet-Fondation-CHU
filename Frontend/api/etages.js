@@ -203,7 +203,7 @@ export default async function handler(req, res) {
         throw new HttpError(400, MESSAGE_HOPITAL_ID);
       }
       const { rows } = await pool.query(
-        `${SELECT_ETAGES} WHERE etage.hopital_id = $1 AND ($2 OR etage.actif) ORDER BY etage.niveau ASC`,
+        `${SELECT_ETAGES} WHERE etage.hopital_id = $1 AND ($2 OR (etage.actif AND hopital.actif)) ORDER BY etage.niveau ASC`,
         [idHopital, inclureInactifs(req)],
       );
       return res.status(200).json(await ajouterPins(rows));
@@ -215,7 +215,7 @@ export default async function handler(req, res) {
     }
 
     const { rows } = await pool.query(
-      `${SELECT_ETAGES} WHERE (hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1) AND etage.actif ORDER BY etage.niveau ASC`,
+      `${SELECT_ETAGES} WHERE (hopital.nom ILIKE $1 OR hopital.acronyme ILIKE $1) AND etage.actif AND hopital.actif ORDER BY etage.niveau ASC`,
       [`%${nom.trim()}%`],
     );
     return res.status(200).json(await ajouterPins(rows));

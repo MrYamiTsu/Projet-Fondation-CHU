@@ -193,6 +193,31 @@ describe("Contrôleur des réservations", () => {
     });
   });
 
+  it.each([
+    ["confirmée", () => approveReservation({ params: { id: "2" } }, reponse, next), confirmReservation],
+    [
+      "modifiée",
+      () =>
+        updateMyReservation(
+          { user: { id: utilisateurId }, params: { id: "2" }, body: { dateDebut: "2026-12-01", dateFin: "2026-12-05" } },
+          reponse,
+          next,
+        ),
+      updateMyPendingReservation,
+    ],
+  ])("une réservation en attente sur un élément désactivé ne peut pas être %s (409)", async (_cas, agir, ecriture) => {
+    for (const etat of [{ hopital_actif: false }, { emplacement_actif: false }]) {
+      getReservationById.mockResolvedValue(maReservationEnAttente);
+      getReservationsByEmplacementId.mockResolvedValue([maReservationEnAttente]);
+      getValeurToponymiqueEmplacement.mockResolvedValue({ valeur_toponymique: 36500, ...etat });
+
+      await agir();
+
+      expect(erreurTransmise()).toMatchObject({ status: 409 });
+    }
+    expect(ecriture).not.toHaveBeenCalled();
+  });
+
   it("getMyReservations retourne les réservations de l’utilisateur connecté", async () => {
     getReservationsByUserId.mockResolvedValue([maReservationEnAttente]);
 

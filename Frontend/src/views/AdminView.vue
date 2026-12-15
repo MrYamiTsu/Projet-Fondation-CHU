@@ -92,14 +92,10 @@
         ]">
           <span>Utilisateurs ({{ authStore.users.length }})</span>
         </button>
-        <button @click="activeTab = 'etages'" :class="[
-          'pb-3 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px flex items-center gap-2 cursor-pointer',
-          activeTab === 'etages'
-            ? 'border-fchu-paisible text-fchu-paisible'
-            : 'border-transparent text-slate-500 hover:text-slate-700',
-        ]">
-          <span>Plans d'étages</span>
-        </button>
+        <RouterLink :to="{ name: 'admin-hopitaux' }"
+          class="ml-auto pb-3 text-xs font-medium text-fchu-paisible hover:text-fchu-paisible-dark hover:underline whitespace-nowrap">
+          Gérer les plans d'étages &rarr;
+        </RouterLink>
       </div>
 
       <p v-if="hopitauxStore.chargement" role="status" class="text-xs text-slate-500">Chargement des hôpitaux…</p>
@@ -223,9 +219,8 @@
                       </button>
                       <button @click="plotABasculer = plot"
                         class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 hover:border-red-200 flex items-center justify-center transition-colors cursor-pointer"
-                        :title="plot.actif === false ? 'Réactiver cet emplacement' : 'Désactiver cet emplacement'"
-                        :aria-label="plot.actif === false ? 'Réactiver cet emplacement' : 'Désactiver cet emplacement'">
-                        <i :class="['fa-solid text-xs', plot.actif === false ? 'fa-rotate-left' : 'fa-ban']"></i>
+                        title="Désactiver cet emplacement" aria-label="Désactiver cet emplacement">
+                        <i class="fa-solid fa-ban text-xs"></i>
                       </button>
                     </div>
                   </td>
@@ -242,6 +237,35 @@
           </div>
           <AfficherPlus v-if="resteAfficher" class="mb-4" @afficher="afficherPlus" />
         </div>
+
+        <details data-test="emplacements-inactifs" class="bg-white border border-slate-200 rounded-2xl shadow-xs">
+          <summary ref="titreEmplacementsInactifs" class="px-4 py-3 text-sm font-bold text-slate-700 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-[#122D5A]">
+            Emplacements inactifs ({{ plotsInactifs.length }})
+          </summary>
+          <p v-if="plotsInactifs.length === 0" class="px-4 pb-4 text-xs text-slate-500">
+            Aucun emplacement inactif ne correspond aux critères.
+          </p>
+          <ul v-else class="divide-y divide-slate-100 border-t border-slate-100">
+            <li
+              v-for="plot in plotsInactifs"
+              :key="plot.id"
+              class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900">{{ plot.name }}</p>
+                <p class="text-xs text-slate-500">{{ plot.hospital }} — {{ plot.sector }}</p>
+              </div>
+              <button
+                type="button"
+                @click="plotABasculer = plot"
+                class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <i class="fa-solid fa-rotate-left text-[11px]" aria-hidden="true"></i>
+                <span>Réactiver</span>
+              </button>
+            </li>
+          </ul>
+        </details>
       </div>
 
       <div v-if="activeTab === 'users'" class="space-y-4">
@@ -336,7 +360,7 @@
                       <i class="fa-solid fa-pen"></i>
                     </button>
 
-                    <button v-if="user.actif" @click="deleteUserAccount(user)" :disabled="authStore.currentUser?.email === user.email"
+                    <button v-if="user.actif" @click="utilisateurABasculer = user" :disabled="authStore.currentUser?.email === user.email"
                       :class="[
                         'w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors',
                         authStore.currentUser?.email === user.email
@@ -345,202 +369,17 @@
                       ]" title="Désactiver ce compte" aria-label="Désactiver ce compte">
                       <i class="fa-solid fa-trash-can"></i>
                     </button>
+                    <button v-else type="button" @click="utilisateurABasculer = user" aria-label="Réactiver ce compte"
+                      class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 cursor-pointer inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-rotate-left text-[10px]" aria-hidden="true"></i>
+                      <span>Réactiver</span>
+                    </button>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
-
-      <div v-if="activeTab === 'etages'" class="space-y-6">
-        <div
-          class="bg-white border border-slate-200/90 p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-[#122D5A] text-white flex items-center justify-center text-xs font-bold">
-              <i class="fa-solid fa-hospital"></i>
-            </div>
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">
-                Établissement sélectionné
-              </h3>
-              <p class="text-xs text-slate-500">
-                Gérez et mettez à jour les plans architecturaux de chaque étage
-              </p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2 flex-wrap">
-            <button
-              v-for="h in hopitauxStore.hopitaux"
-              :key="h.id"
-              type="button"
-              @click="selectAdminHospital(h)"
-              :class="[
-                'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1.5',
-                selectedAdminHospital?.id === h.id
-                  ? 'bg-[#122D5A] text-white border-[#122D5A] shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50',
-              ]"
-            >
-              <span>{{ h.acronyme }}</span>
-              <span class="text-[10px] font-medium opacity-80">&bull; {{ h.nom }}</span>
-            </button>
-          </div>
-        </div>
-
-        <div
-          v-if="selectedAdminHospital"
-          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div>
-            <h3 class="text-sm font-bold text-slate-900">
-              Étages — {{ selectedAdminHospital.acronyme }}
-            </h3>
-            <p class="text-xs text-slate-500">
-              {{ adminEtages.length }} étage{{ adminEtages.length > 1 ? 's' : '' }} configuré{{ adminEtages.length > 1 ? 's' : '' }} pour {{ selectedAdminHospital.nom }}
-            </p>
-          </div>
-          <button
-            type="button"
-            data-test="bouton-ajouter-etage"
-            @click="openCreateEtageModal"
-            class="px-3.5 py-2 bg-fchu-paisible hover:bg-fchu-paisible-dark text-white font-semibold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-          >
-            <i class="fa-solid fa-plus text-[11px] text-fchu-espoir" aria-hidden="true"></i>
-            <span>Ajouter un étage</span>
-          </button>
-        </div>
-
-        <div v-if="adminEtages.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div v-for="etage in adminEtages" :key="etage.id"
-            class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
-            <div
-              class="relative h-44 bg-slate-100 flex items-center justify-center border-b border-slate-100 p-2 overflow-hidden">
-              <img v-if="etage.image_url" :src="etage.image_url" :alt="etage.nom" class="w-full h-full object-contain"
-                loading="lazy" />
-              <div v-else class="text-center p-4 space-y-1">
-                <i class="fa-solid fa-image text-slate-300 text-3xl"></i>
-                <p class="text-xs font-semibold text-slate-500">Aucun plan configuré</p>
-                <p class="text-[10px] text-slate-400">Grille architecturale affichée</p>
-              </div>
-
-              <span
-                class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#122D5A]/90 text-white text-[10px] font-black tracking-wider">
-                Niveau {{ etage.niveau }}
-              </span>
-
-              <span v-if="etage.image_url"
-                class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-2xs">
-                <i class="fa-solid fa-cloud-arrow-up text-[9px]"></i>
-                <span>En ligne</span>
-              </span>
-            </div>
-
-            <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
-              <div>
-                <h4 class="text-sm font-bold text-slate-900 leading-snug">
-                  {{ etage.nom }}
-                </h4>
-                <p v-if="etage.description" class="text-xs text-slate-500 mt-1 line-clamp-2">
-                  {{ etage.description }}
-                </p>
-                <div class="flex items-center gap-2 mt-2 text-[11px] text-slate-500">
-                  <i class="fa-solid fa-location-dot text-[#122D5A]"></i>
-                  <span>{{ etage.pins?.length || 0 }} emplacement(s) positionné(s)</span>
-                </div>
-              </div>
-
-              <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <button type="button" @click="openEtageModal(etage)"
-                  class="flex-1 px-3 py-2 bg-[#122D5A] hover:bg-[#0B1E3F] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs">
-                  <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
-                  <span>{{ etage.image_url ? 'Changer le plan' : 'Téléverser un plan' }}</span>
-                </button>
-                <button
-                  type="button"
-                  @click="etageABasculer = etage"
-                  aria-label="Désactiver cet étage"
-                  title="Désactiver cet étage"
-                  class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-red-50 hover:border-red-200 text-slate-400 hover:text-red-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
-                >
-                  <i class="fa-solid fa-ban text-xs" aria-hidden="true"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-else-if="etagesStore.loading" role="status" class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
-          <i class="fa-solid fa-spinner fa-spin text-slate-400 text-xl" aria-hidden="true"></i>
-          <p class="text-xs text-slate-500 font-medium">Chargement des étages...</p>
-        </div>
-
-        <div v-else-if="selectedAdminHospital" data-test="aucun-etage" class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
-          <i class="fa-solid fa-layer-group text-slate-300 text-2xl" aria-hidden="true"></i>
-          <div class="space-y-1">
-            <p class="text-sm font-semibold text-slate-700">Aucun étage pour {{ selectedAdminHospital.acronyme }}</p>
-            <p class="text-xs text-slate-500">Les étages de cet hôpital n’ont pas encore été créés.</p>
-          </div>
-          <button
-            type="button"
-            @click="openCreateEtageModal"
-            class="px-4 py-2 bg-fchu-paisible hover:bg-fchu-paisible-dark text-white font-semibold text-xs rounded-xl transition-colors inline-flex items-center gap-2 cursor-pointer"
-          >
-            <i class="fa-solid fa-plus text-[11px] text-fchu-espoir" aria-hidden="true"></i>
-            <span>Créer le premier étage</span>
-          </button>
-        </div>
-
-        <div
-          v-else-if="!hopitauxStore.chargement && !hopitauxStore.erreur && hopitauxStore.hopitaux.length === 0"
-          data-test="aucun-hopital"
-          class="text-center py-12 bg-white rounded-2xl border border-slate-200 p-6 space-y-2"
-        >
-          <i class="fa-solid fa-hospital text-slate-300 text-2xl" aria-hidden="true"></i>
-          <p class="text-sm font-semibold text-slate-700">Aucun hôpital</p>
-          <p class="text-xs text-slate-500">Ajoutez un hôpital pour gérer ses plans d’étages.</p>
-          <router-link
-            :to="{ name: 'admin-hopitaux' }"
-            class="inline-block text-xs font-semibold text-fchu-paisible underline hover:text-fchu-paisible-dark"
-          >
-            Gérer les hôpitaux
-          </router-link>
-        </div>
-
-        <details
-          v-if="selectedAdminHospital"
-          data-test="etages-inactifs"
-          class="bg-white border border-slate-200 rounded-2xl shadow-xs"
-        >
-          <summary class="px-4 py-3 text-sm font-bold text-slate-700 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-[#122D5A]">
-            Étages inactifs ({{ etagesInactifs.length }})
-          </summary>
-          <p v-if="etagesInactifs.length === 0" class="px-4 pb-4 text-xs text-slate-500">
-            Aucun étage inactif pour cet hôpital.
-          </p>
-          <ul v-else class="divide-y divide-slate-100 border-t border-slate-100">
-            <li
-              v-for="etage in etagesInactifs"
-              :key="etage.id"
-              class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div class="min-w-0">
-                <p class="text-sm font-semibold text-slate-900">{{ etage.nom }} · Niveau {{ etage.niveau }}</p>
-                <p class="text-xs text-slate-500">{{ etage.acronyme }} — {{ etage.hopital_nom }}</p>
-                <p v-if="formaterAdresse(etage)" class="text-xs text-slate-400">{{ formaterAdresse(etage) }}</p>
-              </div>
-              <button
-                type="button"
-                @click="etageABasculer = etage"
-                class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-              >
-                <i class="fa-solid fa-rotate-left text-[11px]" aria-hidden="true"></i>
-                <span>Réactiver</span>
-              </button>
-            </li>
-          </ul>
-        </details>
       </div>
     </main>
 
@@ -550,119 +389,18 @@
       :on-confirm="basculerPlot" @deleted="apresBascule" @close="plotABasculer = null" />
 
     <ConfirmDeleteModal
-      :is-open="etageABasculer !== null"
-      :title="basculeEtage.titre"
-      :item-name="etageABasculer?.nom || ''"
-      :item-details="etageABasculer ? `${etageABasculer.acronyme || selectedAdminHospital?.acronyme || ''} — Niveau ${etageABasculer.niveau}` : ''"
-      :consequences="basculeEtage.consequences"
-      :confirm-word="basculeEtage.mot"
-      :confirm-label="basculeEtage.bouton"
+      :is-open="utilisateurABasculer !== null"
+      :title="basculeUtilisateur.titre"
+      :item-name="utilisateurABasculer?.name || ''"
+      :item-details="utilisateurABasculer?.email || ''"
+      :consequences="basculeUtilisateur.consequences"
+      :confirm-word="basculeUtilisateur.mot"
+      :confirm-label="basculeUtilisateur.bouton"
       reversible
-      :on-confirm="basculerEtage"
-      @deleted="apresBasculeEtage"
-      @close="etageABasculer = null"
+      :on-confirm="basculerUtilisateur"
+      @deleted="apresBasculeUtilisateur"
+      @close="utilisateurABasculer = null"
     />
-
-    <Teleport to="body">
-      <Transition
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0"
-        leave-active-class="transition duration-150 ease-in"
-        leave-to-class="opacity-0"
-      >
-        <div
-          v-if="isCreateEtageModalOpen"
-          class="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4"
-          @keydown.esc.prevent="closeCreateEtageModal"
-          @click.self="closeCreateEtageModal"
-        >
-          <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl shadow-slate-950/20 border border-slate-200 overflow-hidden">
-            <div class="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100 bg-slate-50/70">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fchu-paisible text-fchu-espoir text-sm">
-                  <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-                </div>
-                <div class="min-w-0">
-                  <h3 class="text-sm font-bold text-slate-900 truncate">Ajouter un étage</h3>
-                  <p v-if="selectedAdminHospital" class="text-xs text-slate-500 truncate">
-                    {{ selectedAdminHospital.acronyme }} — {{ selectedAdminHospital.nom }}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Fermer"
-                @click="closeCreateEtageModal"
-                class="text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 p-1.5 rounded-lg transition-colors cursor-pointer"
-              >
-                <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
-              </button>
-            </div>
-
-            <form @submit.prevent="submitCreateEtage" class="p-6 space-y-4">
-              <div>
-                <label for="etage-niveau" class="block text-xs font-semibold text-slate-700 mb-1">
-                  Niveau
-                </label>
-                <input
-                  id="etage-niveau"
-                  v-model.number="createEtageForm.niveau"
-                  type="number"
-                  step="1"
-                  required
-                  placeholder="Ex. 0 pour Rez-de-chaussée, -1 pour Sous-sol"
-                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-fchu-paisible/15 focus:border-fchu-paisible outline-none transition-all"
-                />
-                <p class="mt-1 text-[11px] text-slate-500">
-                  Nombre entier : <code class="font-mono">-1</code> (sous-sol), <code class="font-mono">0</code> (rez-de-chaussée), <code class="font-mono">1</code>, <code class="font-mono">2</code>…
-                </p>
-              </div>
-
-              <div>
-                <label for="etage-nom" class="block text-xs font-semibold text-slate-700 mb-1">
-                  Nom de l’étage
-                </label>
-                <input
-                  id="etage-nom"
-                  v-model="createEtageForm.nom"
-                  type="text"
-                  required
-                  placeholder="Ex. Rez-de-chaussée, 2e étage — Chirurgie"
-                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-fchu-paisible/15 focus:border-fchu-paisible outline-none transition-all"
-                />
-              </div>
-
-              <p
-                v-if="createEtageError"
-                role="alert"
-                class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
-              >
-                {{ createEtageError }}
-              </p>
-
-              <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  :disabled="isCreatingEtage"
-                  @click="closeCreateEtageModal"
-                  class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  :disabled="isCreatingEtage"
-                  class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-fchu-paisible hover:bg-fchu-paisible-dark transition-colors cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
-                >
-                  <i v-if="isCreatingEtage" class="fa-solid fa-circle-notch fa-spin text-[11px]" aria-hidden="true"></i>
-                  <span>{{ isCreatingEtage ? 'Création…' : 'Créer l’étage' }}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
 
     <div v-if="isPlotModalOpen"
       class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -950,14 +688,6 @@
       </div>
     </div>
 
-    <EtageImageModal
-      :is-open="isEtageModalOpen"
-      :etage="selectedEtageForModal"
-      :hospital-name="selectedAdminHospital?.acronyme"
-      @close="isEtageModalOpen = false"
-      @updated="handleEtageUpdated"
-    />
-
     <ConfirmUserActionModal
       :is-open="Boolean(pendingUserAction)"
       :action="pendingUserAction?.action || 'promote'"
@@ -1149,11 +879,9 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.js'
 import { usePlotsStore } from '../stores/plots.js'
-import { useEtagesStore } from '../stores/etages.js'
 import { useEmplacementsStore } from '../stores/emplacements.js'
 import { useReservationStore } from '../stores/reservations.js'
 import { useHopitauxStore } from '../stores/hopitaux.js'
-import EtageImageModal from '../components/EtageImageModal.vue'
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal.vue'
 import ConfirmUserActionModal from '../components/ConfirmUserActionModal.vue'
 import MotDePasseTemporaire from '../components/MotDePasseTemporaire.vue'
@@ -1172,7 +900,6 @@ import { formaterAdresse } from '../utils/adresseHopital'
 const router = useRouter()
 const authStore = useAuthStore()
 const plotsStore = usePlotsStore()
-const etagesStore = useEtagesStore()
 const emplacementsStore = useEmplacementsStore()
 const reservationStore = useReservationStore()
 const hopitauxStore = useHopitauxStore()
@@ -1185,102 +912,9 @@ const confirmedReservationsCount = computed(
 )
 
 const premierAcronyme = () => hopitauxStore.hopitaux[0]?.acronyme ?? ''
-const selectedAdminHospital = ref(null)
-const selectedEtageForModal = ref(null)
-const isEtageModalOpen = ref(false)
-const isCreateEtageModalOpen = ref(false)
-const isCreatingEtage = ref(false)
-const createEtageError = ref('')
-const etageABasculer = ref(null)
-const createEtageForm = reactive({
-  niveau: 0,
-  nom: '',
-})
 
-const adminEtages = computed(() => etagesStore.etages.filter((e) => e.actif !== false))
-const etagesInactifs = computed(() => etagesStore.etages.filter((e) => e.actif === false))
-
-async function selectAdminHospital(hopital) {
-  selectedAdminHospital.value = hopital ?? null
-  await etagesStore.fetchEtagesByHospital(hopital?.id, true)
-}
-
-function openCreateEtageModal() {
-  if (!selectedAdminHospital.value) return
-  const niveaux = etagesStore.etages.map((e) => Number(e.niveau)).filter(Number.isInteger)
-  const prochainNiveau = niveaux.length > 0 ? Math.max(...niveaux) + 1 : 0
-  createEtageForm.niveau = prochainNiveau
-  createEtageForm.nom = ''
-  createEtageError.value = ''
-  isCreateEtageModalOpen.value = true
-}
-
-function closeCreateEtageModal() {
-  if (isCreatingEtage.value) return
-  isCreateEtageModalOpen.value = false
-  createEtageError.value = ''
-}
-
-async function submitCreateEtage() {
-  if (!selectedAdminHospital.value || isCreatingEtage.value) return
-  createEtageError.value = ''
-  isCreatingEtage.value = true
-  try {
-    await etagesStore.createEtage({
-      hopital_id: selectedAdminHospital.value.id,
-      niveau: Number(createEtageForm.niveau),
-      nom: createEtageForm.nom.trim(),
-    })
-    isCreateEtageModalOpen.value = false
-    showToast(`L’étage « ${createEtageForm.nom.trim()} » a été créé.`)
-  } catch (err) {
-    createEtageError.value = err?.message || "Impossible de créer l'étage."
-  } finally {
-    isCreatingEtage.value = false
-  }
-}
-
-const BASCULES_ETAGE = {
-  desactiver: {
-    titre: 'Désactiver cet étage ?',
-    mot: 'DESACTIVER',
-    bouton: 'Désactiver',
-    succes: 'désactivé',
-    consequences: [
-      'L’étage disparaît de la carte et des plans publics.',
-      'Son plan et ses repères d’emplacements sont conservés.',
-    ],
-  },
-  reactiver: {
-    titre: 'Réactiver cet étage ?',
-    mot: 'REACTIVER',
-    bouton: 'Réactiver',
-    succes: 'réactivé',
-    consequences: ['L’étage réapparaît sur la carte et dans les plans publics, avec son plan et ses repères.'],
-  },
-}
-const basculeEtage = computed(() => BASCULES_ETAGE[etageABasculer.value?.actif === false ? 'reactiver' : 'desactiver'])
-
-function basculerEtage() {
-  return etagesStore.changerActif(etageABasculer.value.id, etageABasculer.value.actif === false)
-}
-
-function apresBasculeEtage() {
-  showToast(`L’étage « ${etageABasculer.value.nom} » a été ${basculeEtage.value.succes}.`)
-}
-
-function openEtageModal(etage) {
-  selectedEtageForModal.value = etage
-  isEtageModalOpen.value = true
-}
-
-function handleEtageUpdated() {
-  selectAdminHospital(selectedAdminHospital.value)
-}
-
-async function chargerHopitaux() {
-  await hopitauxStore.fetchHopitaux(true)
-  if (!selectedAdminHospital.value) selectAdminHospital(hopitauxStore.hopitaux[0])
+function chargerHopitaux() {
+  return hopitauxStore.fetchHopitaux(true)
 }
 
 onMounted(() => {
@@ -1315,7 +949,7 @@ function formatShortPrice(val) {
   return `${new Intl.NumberFormat('fr-CA').format(val)} $`
 }
 
-const filteredPlots = computed(() => {
+const plotsRecherches = computed(() => {
   return plotsStore.plots.filter((p) => {
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase().trim()
@@ -1324,14 +958,16 @@ const filteredPlots = computed(() => {
       const matchHospital = p.hospital?.toLowerCase().includes(q)
       if (!matchName && !matchSector && !matchHospital) return false
     }
-    if (filterHospital.value && p.hospital !== filterHospital.value) return false
-    if (filterStatus.value === 'inactive') return p.actif === false
-    if (filterStatus.value && p.actif === false) return false
-    if (filterStatus.value === 'available' && !p.available) return false
-    if (filterStatus.value === 'reserved' && p.available) return false
-    return true
+    return !filterHospital.value || p.hospital === filterHospital.value
   })
 })
+const plotsInactifs = computed(() => plotsRecherches.value.filter((p) => p.actif === false))
+const filteredPlots = computed(() => plotsRecherches.value.filter((p) => {
+  if (p.actif === false) return false
+  if (filterStatus.value === 'available') return p.available
+  if (filterStatus.value === 'reserved') return !p.available
+  return true
+}))
 const { visibles: plotsVisibles, resteAfficher, afficherPlus } = useAffichageProgressif(filteredPlots)
 
 // TOGGLE DISPONIBILITÉ
@@ -1382,8 +1018,11 @@ function basculerPlot() {
   return plotsStore.changerActif(plotABasculer.value.id, plotABasculer.value.actif === false)
 }
 
+const titreEmplacementsInactifs = ref(null)
+
 function apresBascule() {
   showToast(`Emplacement « ${plotABasculer.value.name} » ${bascule.value.succes}.`, 'success')
+  titreEmplacementsInactifs.value?.focus()
 }
 
 // MODAL GESTION EMPLACEMENT
@@ -1542,9 +1181,7 @@ const pendingUserAction = ref(null)
 const pendingUserActionRoleDetail = computed(() => {
   const pending = pendingUserAction.value
   if (!pending) return ''
-  if (pending.action === 'promote') return 'Utilisateur → Administrateur'
-  if (pending.action === 'demote') return 'Administrateur → Utilisateur'
-  return pending.user?.admin ? 'Rôle actuel : Administrateur' : 'Rôle actuel : Utilisateur'
+  return pending.action === 'promote' ? 'Utilisateur → Administrateur' : 'Administrateur → Utilisateur'
 })
 
 function toggleAdminRole(user) {
@@ -1558,26 +1195,47 @@ function toggleAdminRole(user) {
   }
 }
 
-function deleteUserAccount(user) {
-  if (isCurrentUser(user)) return
-  pendingUserAction.value = {
-    action: 'delete',
-    user,
+const utilisateurABasculer = ref(null)
+
+const BASCULES_UTILISATEUR = {
+  desactiver: {
+    titre: 'Désactiver ce compte ?',
+    mot: 'DESACTIVER',
+    bouton: 'Désactiver',
+    succes: 'désactivé',
+    consequences: [
+      'Cet utilisateur ne pourra plus se connecter.',
+      'Ses réservations en cours et à venir seront annulées et les plages libérées.',
+    ],
+  },
+  reactiver: {
+    titre: 'Réactiver ce compte ?',
+    mot: 'REACTIVER',
+    bouton: 'Réactiver',
+    succes: 'réactivé',
+    consequences: [
+      'Cet utilisateur pourra de nouveau se connecter.',
+      'Ses réservations annulées ne sont pas restaurées.',
+    ],
+  },
+}
+const basculeUtilisateur = computed(() => BASCULES_UTILISATEUR[utilisateurABasculer.value?.actif === false ? 'reactiver' : 'desactiver'])
+
+async function basculerUtilisateur() {
+  const utilisateur = utilisateurABasculer.value
+  const res = await authStore.changerActif(utilisateur.id, !utilisateur.actif)
+  if (!res.success) {
+    throw new Error(res.message)
   }
+}
+
+function apresBasculeUtilisateur() {
+  showToast(`Compte de ${utilisateurABasculer.value.name} ${basculeUtilisateur.value.succes}.`)
 }
 
 async function executePendingUserAction() {
   const pending = pendingUserAction.value
   if (!pending) return
-
-  if (pending.action === 'delete') {
-    const res = await authStore.deleteUser(pending.user.id)
-    if (!res.success) {
-      throw new Error(res.message || 'Impossible de désactiver ce compte.')
-    }
-    showToast(`Compte de ${pending.user.name} désactivé.`)
-    return
-  }
 
   const res = await authStore.toggleUserAdmin(pending.user)
   if (!res.success) {

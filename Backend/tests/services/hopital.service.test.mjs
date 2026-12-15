@@ -48,6 +48,16 @@ describe('hopitalService.getHospitalById', () => {
       message: 'Aucun hôpital trouvé avec cet id',
     });
   });
+
+  it.each([
+    [false, 'rejects'],
+    [true, 'resolves'],
+  ])('un hôpital désactivé avec inclureInactifs = %s', async (tous, issue) => {
+    modele.findHospitalById.mockResolvedValue({ id: 9, actif: false });
+
+    const resultat = expect(hopitalService.getHospitalById('9', tous))[issue];
+    await (tous ? resultat.toMatchObject({ id: 9 }) : resultat.toMatchObject({ status: 404 }));
+  });
 });
 
 describe('hopitalService.getHospitalEmplacements', () => {

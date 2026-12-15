@@ -9,7 +9,8 @@ import {
   createUser,
   updateUserByAdmin,
   setTemporaryPassword,
-  updatePassword
+  updatePassword,
+  updateUserActif
 } from '../../src/models/auth.mjs';
 
 // Simuler la connexion PostgreSQL
@@ -185,6 +186,36 @@ describe('mot de passe temporaire (auth.model)', () => {
 
     expect(pool.query).toHaveBeenCalledWith(expect.stringContaining('WHERE id = $1'), [2]);
     expect(resultat).toEqual(utilisateur);
+  });
+});
+
+describe('updateUserActif', () => {
+  const requete = () => pool.query.mock.calls[0][0].replace(/\s+/g, ' ');
+
+  it.each([false, true])('change actif = %s et les réservations en une seule requête', async (actif) => {
+    pool.query.mockResolvedValue({ rows: [{ id: 5, actif }] });
+
+    expect(await updateUserActif(5, actif)).toEqual({ id: 5, actif });
+    expect(pool.query).toHaveBeenCalledOnce();
+    expect(pool.query.mock.calls[0][1]).toEqual([5, actif]);
+  });
+
+  it('annule seulement les réservations pending et confirmed non terminées d’un compte désactivé', async () => {
+    pool.query.mockResolvedValue({ rows: [] });
+
+    await updateUserActif(5, false);
+
+    expect(requete()).toMatch(
+      /UPDATE reservation SET statut = 'cancelled' WHERE utilisateur_id = \(SELECT id FROM utilisateur_modifie WHERE NOT actif\) AND statut IN \('pending', 'confirmed'\) AND date_fin >= CURRENT_DATE/
+    );
+  });
+
+  it('ne garde le dernier administrateur actif que pour une désactivation', async () => {
+    pool.query.mockResolvedValue({ rows: [] });
+
+    await updateUserActif(5, true);
+
+    expect(requete()).toMatch(/WHERE id = \$1 AND \(\$2::boolean OR \( role <> 'admin' OR NOT actif OR EXISTS/);
   });
 });
 

@@ -76,8 +76,8 @@ describe("findAllEtageByHopitalId", () => {
 
 describe("filtre des étages inactifs", () => {
   it.each([
-    ["par nom", () => findAllEtageByHospital("CHUL"), /AND etage\.actif/],
-    ["par hôpital", () => findAllEtageByHopitalId(4), /AND \(\$2 OR etage\.actif\)/],
+    ["par nom", () => findAllEtageByHospital("CHUL"), /AND etage\.actif AND hopital\.actif/],
+    ["par hôpital", () => findAllEtageByHopitalId(4), /AND \(\$2 OR \(etage\.actif AND hopital\.actif\)\)/],
   ])("exclut les inactifs de la liste %s et joint l'hôpital", async (_cas, appel, filtre) => {
     pool.query.mockResolvedValueOnce({ rows: [] });
     await appel();

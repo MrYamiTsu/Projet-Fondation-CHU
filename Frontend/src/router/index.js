@@ -97,6 +97,16 @@ const router = createRouter({
       component: ProfilView,
       meta: { requiresAuth: true },
     },
+    {
+      path: '/guide',
+      name: 'guide',
+      component: () => import('../views/GuideView.vue'),
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('../views/NotFoundView.vue'),
+    },
   ],
 })
 

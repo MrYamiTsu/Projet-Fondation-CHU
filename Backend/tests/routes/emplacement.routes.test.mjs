@@ -66,7 +66,6 @@ describe('PATCH /emplacements/:id/actif', () => {
     expect(res.status).toBe(status);
     expect(modele.updatePlotActif).not.toHaveBeenCalled();
   });
-});
 
   it('refuse en 409 de réactiver un emplacement dont l’hôpital est désactivé', async () => {
     modele.updatePlotActif.mockResolvedValue(undefined);
@@ -96,7 +95,6 @@ describe('PATCH /emplacements/:id/actif', () => {
   it.each([false, true])('enregistre actif = %s sans supprimer la ligne', async (actif) => {
     modele.updatePlotActif.mockResolvedValue({ id: 5, actif });
 
-  it('ne propose plus de DELETE sur un emplacement', async () => {
     const res = await request(app)
       .patch('/api/emplacements/5/actif')
       .set('Authorization', `Bearer ${tokenAdmin}`)
@@ -114,3 +112,4 @@ describe('PATCH /emplacements/:id/actif', () => {
 
     expect(res.status).toBe(404);
   });
+});

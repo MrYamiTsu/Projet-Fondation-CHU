@@ -96,6 +96,7 @@ describe('PATCH /emplacements/:id/actif', () => {
   it.each([false, true])('enregistre actif = %s sans supprimer la ligne', async (actif) => {
     modele.updatePlotActif.mockResolvedValue({ id: 5, actif });
 
+  it('ne propose plus de DELETE sur un emplacement', async () => {
     const res = await request(app)
       .patch('/api/emplacements/5/actif')
       .set('Authorization', `Bearer ${tokenAdmin}`)

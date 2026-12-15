@@ -895,6 +895,7 @@ import {
   formatMontant,
 } from '../composables/useCalculsEmplacement'
 import { validerPhoto } from '../utils/validationHopital'
+import { formaterAdresse } from '../utils/adresseHopital'
 
 const router = useRouter()
 const authStore = useAuthStore()

@@ -207,3 +207,110 @@ describe('AdminView — activation des comptes', () => {
     wrapper.unmount()
   })
 })
+
+describe('AdminView — activation d’un emplacement', () => {
+  it.each([
+    ['', 3],
+    ['available', 1],
+    ['reserved', 1],
+    ['inactive', 1],
+  ])('le filtre de statut « %s » garde %i emplacement(s), sans mêler les inactifs', async (statut, attendu) => {
+    const plotsStore = usePlotsStore()
+    plotsStore.plots = [
+      { id: 1, name: 'A', hospital: 'HDQ', available: true, actif: true },
+      { id: 2, name: 'B', hospital: 'HDQ', available: false, actif: true },
+      { id: 3, name: 'C', hospital: 'HDQ', available: true, actif: false },
+    ]
+    const wrapper = await monter()
+
+    await wrapper.findAll('select')[1].setValue(statut)
+
+    expect(wrapper.findAll('tbody button:is(:has(.fa-ban), :has(.fa-rotate-left))')).toHaveLength(attendu)
+  })
+
+  it.each([
+    ['désactive un emplacement actif', true, '.fa-ban', 'DESACTIVER', false],
+    ['réactive un emplacement inactif', false, '.fa-rotate-left', 'REACTIVER', true],
+  ])('%s seulement après la double confirmation', async (_cas, actif, icone, mot, attendu) => {
+    const plotsStore = usePlotsStore()
+    const changer = vi.spyOn(plotsStore, 'changerActif').mockResolvedValue()
+    plotsStore.plots = [{ id: 5, name: 'Aile A', hospital: 'HDQ', available: true, actif }]
+    const wrapper = mount(AdminView, { attachTo: document.body, global: { stubs: { RouterLink: true, EtageImageModal: true } } })
+    await flushPromises()
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    await wrapper.find(`tbody button:has(${icone})`).trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = mot
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(changer).not.toHaveBeenCalled()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+
+    expect(changer).toHaveBeenCalledWith(5, attendu)
+    expect(dialogue()).toBeNull()
+    wrapper.unmount()
+  })
+})
+
+describe('AdminView — étages inactifs', () => {
+  const ACTIF = { id: 1, nom: 'RDC', niveau: 0, actif: true, acronyme: 'HDQ', hopital_nom: 'L’Hôtel-Dieu de Québec', pins: [] }
+  const INACTIF = { ...ACTIF, id: 2, nom: 'Sous-sol', niveau: -1, actif: false, adresse: '11 côte du Palais', ville: 'Québec', province: 'QC' }
+
+  async function ouvrirPlans(etages) {
+    etagesStore.fetchEtagesByHospital.mockImplementation(async () => {
+      etagesStore.etages = etages
+    })
+    const wrapper = mount(AdminView, { attachTo: document.body, global: { stubs: { RouterLink: true, EtageImageModal: true } } })
+    await flushPromises()
+    await wrapper.findAll('button').find((bouton) => bouton.text() === "Plans d'étages").trigger('click')
+    return wrapper
+  }
+
+  it.each([
+    ['liste l’étage inactif avec les infos de son hôpital', [ACTIF, INACTIF], ['Sous-sol', 'HDQ', 'L’Hôtel-Dieu de Québec', '11 côte du Palais, Québec (QC)'], 1],
+    ['affiche un état vide sans étage inactif', [ACTIF], [], 0],
+  ])('%s', async (_cas, etages, textes, nbReactiver) => {
+    const wrapper = await ouvrirPlans(etages)
+    const section = wrapper.find('[data-test="etages-inactifs"]')
+
+    expect(section.element.open).toBe(false)
+    for (const texte of textes) expect(section.text()).toContain(texte)
+    expect(section.findAll('li button')).toHaveLength(nbReactiver)
+    expect(wrapper.findAll('button[aria-label="Désactiver cet étage"]')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['désactive un étage actif', 'button[aria-label="Désactiver cet étage"]', 'DESACTIVER', 1, false],
+    ['réactive un étage inactif', '[data-test="etages-inactifs"] li button', 'REACTIVER', 2, true],
+  ])('%s seulement après la double confirmation', async (_cas, selecteur, mot, id, attendu) => {
+    const changer = vi.spyOn(etagesStore, 'changerActif').mockResolvedValue()
+    const wrapper = await ouvrirPlans([ACTIF, INACTIF])
+    const dialogue = () => document.body.querySelector('[role="alertdialog"]')
+
+    await wrapper.find(selecteur).trigger('click')
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    const saisie = dialogue().querySelector('input')
+    saisie.value = 'AUTRE'
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+    expect(changer).not.toHaveBeenCalled()
+
+    saisie.value = mot
+    saisie.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogue().querySelectorAll('button')[1].click()
+    await flushPromises()
+
+    expect(changer).toHaveBeenCalledWith(id, attendu)
+    expect(dialogue()).toBeNull()
+    wrapper.unmount()
+  })
+})
